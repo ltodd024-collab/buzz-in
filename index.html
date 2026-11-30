@@ -11,20 +11,23 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
 --line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
---red:#e3262f;--red-d:#a3141c;--gold:#ffc928;--gold-d:#c48a00;--teal:light-dark(#0f6d70,#3fb8b0)}
+--red:#e3262f;--red-d:#a3141c;--gold:#ffc928;--gold-d:#c48a00;--teal:light-dark(#0f6d70,#3fb8b0);--ok:#1f9d55}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-button,input{font:inherit}
-.top{background:var(--red);color:#fff;padding:14px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.top h1{font:400 30px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,select{font:inherit}
+.top{background:var(--red);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font:400 28px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
 .top h1 a{color:inherit;text-decoration:none}
 .chip{background:rgba(0,0,0,.22);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
 .dot{width:9px;height:9px;border-radius:50%;background:#ddd}.dot.on{background:#7dffb0}.dot.off{background:#ffb3b3}
-.band{padding:clamp(22px,4vw,52px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.band{padding:clamp(18px,3.5vw,44px) max(5vw,16px);max-width:1240px;margin:0 auto}
 .hide{display:none!important}
-.btn{min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 18px;font-weight:700;cursor:pointer}
+.btn{min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 16px;font-weight:700;cursor:pointer}
 .btn.pri{background:var(--red);border-color:var(--red);color:#fff}
-.btn:focus-visible,input:focus-visible,.dome:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.dome:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.small{min-height:40px;padding:6px 12px;font-size:14px;border-width:1.5px}
 .note{color:var(--muted);font-size:14px}
 .warn{background:var(--card);border-left:4px solid var(--red);padding:12px 14px;border-radius:8px;margin:0 0 18px}
 /* landing */
@@ -33,58 +36,81 @@ button,input{font:inherit}
 .land label{display:block;font-weight:700;margin:20px 0 6px}
 .land input{width:100%;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 #code{text-transform:uppercase;letter-spacing:.2em;font-weight:700}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row .btn{flex:1 1 180px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row .btn{flex:1 1 160px}
 .or{display:flex;align-items:center;gap:12px;color:var(--muted);margin:30px 0 4px;font-size:14px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+/* scoreboard */
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tcard{border-radius:16px;padding:12px 14px;color:#fff;position:relative}
+.tcard .tn{font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.tcard .ts{font:400 clamp(34px,5vw,52px)/1 "Bowlby One",Impact,sans-serif;font-variant-numeric:tabular-nums;margin-top:4px}
+.tcard .adj{display:flex;gap:6px;margin-top:8px}
+.tcard .adj button{flex:1;min-height:36px;border:0;border-radius:8px;background:rgba(255,255,255,.22);color:#fff;font-weight:700;cursor:pointer}
+.tcard.out{opacity:.45}
+.tcard.mine{outline:3px solid var(--ink);outline-offset:2px}
+.mini .tcard{padding:8px 12px;border-radius:12px}.mini .tcard .ts{font-size:26px}.mini .tcard .tn{font-size:13px}
+/* host */
+.host{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(18px,3vw,34px);align-items:start;margin-top:22px}
+.segline{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.segline .qno{font:400 34px/1 "Bowlby One",Impact,sans-serif;color:var(--red)}
+.segline .sn{font-weight:700;font-size:18px}
+.segline .pts{margin-left:auto;font-weight:700;background:var(--card);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.board{background:var(--card);color:var(--ink);border-radius:22px;padding:clamp(18px,3vw,30px);min-height:190px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 8px 0 var(--line)}
+.board.gold{background:var(--gold);color:#2a1d00;box-shadow:0 8px 0 var(--gold-d)}
+.board.team{color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.board .lab{font-weight:700;margin:0}
+.board .big{font:400 clamp(36px,7vw,72px)/1.02 "Bowlby One",Impact,sans-serif;margin:6px 0;overflow-wrap:anywhere}
+.board.flash{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.95)}60%{transform:scale(1.02)}100%{transform:none}}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:22px}
+.acts .btn{min-height:56px;font-size:17px}
+ol.order{list-style:none;margin:18px 0 0;padding:0}
+ol.order li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:17px}
+.pos{font:400 20px/1 "Bowlby One",Impact,sans-serif;width:2.1em;color:var(--red);flex:none}
+.nm{flex:1;font-weight:700;overflow-wrap:anywhere}
+.sw{width:12px;height:12px;border-radius:50%;flex:none}
+.t{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;text-align:right;font-size:15px}
+li.wrong .nm,li.out .nm{text-decoration:line-through;opacity:.55}
+.panel{background:var(--card);border-radius:18px;padding:18px;display:grid;gap:14px}
+.panel h3{margin:0;font-size:16px}
+.joinbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.qr{background:#fff;border-radius:10px;padding:6px;width:120px;height:120px}.qr svg{width:100%;height:100%;display:block}
+.code{font:400 clamp(30px,3.6vw,42px)/1 "Bowlby One",Impact,sans-serif;letter-spacing:.08em;margin:2px 0 6px}
+.link{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin:0}
+.panel select,.panel input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:8px 10px;font-size:16px}
+.navrow{display:flex;gap:8px}.navrow select{flex:1}
+.roster{display:grid;gap:10px}
+.rteam b{display:flex;align-items:center;gap:8px;font-size:14px}
+.rteam div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pts:empty{display:none}
+.rteam span.sw{padding:0;border:0;background:none}
+.rteam span:not(.sw){background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:600}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+.setup{display:grid;gap:10px;margin-top:10px}
+.setup label{font-size:14px;font-weight:600;display:grid;gap:4px}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:600 12px Archivo,sans-serif}
 /* player */
 .play{display:flex;flex-direction:column;align-items:center;text-align:center}
-.who{font-weight:700;font-size:18px;margin:0}
-.dome{--s:min(74vw,340px);width:var(--s);height:var(--s);border-radius:50%;border:0;cursor:pointer;margin:18px 0 26px;
+.play .scores{width:min(100%,520px)}
+.who{font-weight:700;font-size:16px;margin:14px 0 0;display:flex;align-items:center;gap:8px}
+.pseg{margin:2px 0 0}
+.dome{--s:min(70vw,320px);width:var(--s);height:var(--s);border-radius:50%;border:0;cursor:pointer;margin:16px 0 24px;
  background:radial-gradient(circle at 35% 28%,#ff8a8f 0 8%,var(--red) 38%,var(--red-d) 100%);
  box-shadow:0 14px 0 #6e0c12,0 26px 40px rgba(0,0,0,.28),inset 0 -10px 24px rgba(0,0,0,.25);
- color:#fff;font:400 clamp(30px,9vw,48px)/1 "Bowlby One",Impact,sans-serif;transition:transform .06s,box-shadow .06s;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+ color:#fff;font:400 clamp(28px,8.5vw,46px)/1 "Bowlby One",Impact,sans-serif;transition:transform .06s,box-shadow .06s;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .dome:active:not(:disabled){transform:translateY(10px);box-shadow:0 4px 0 #6e0c12,0 10px 20px rgba(0,0,0,.25),inset 0 -6px 18px rgba(0,0,0,.3)}
 .dome.ready{animation:glow 1.6s ease-in-out infinite}
 .dome:disabled{cursor:default}
 .dome.idle{background:radial-gradient(circle at 35% 28%,#d6d0d1 0 8%,#9c9496 40%,#5f585a 100%);box-shadow:0 14px 0 #3d3738,0 26px 40px rgba(0,0,0,.2),inset 0 -10px 24px rgba(0,0,0,.25)}
 .dome.won{background:radial-gradient(circle at 35% 28%,#fff1b8 0 8%,var(--gold) 40%,var(--gold-d) 100%);box-shadow:0 14px 0 #7a5600,0 26px 40px rgba(0,0,0,.25),inset 0 -10px 24px rgba(0,0,0,.18);color:#2a1d00}
-.dome small{display:block;font:600 16px/1.3 Archivo,sans-serif;margin-top:8px}
+.dome small{display:block;font:600 15px/1.3 Archivo,sans-serif;margin-top:8px}
 @keyframes glow{50%{box-shadow:0 14px 0 #6e0c12,0 26px 60px rgba(227,38,47,.55),inset 0 -10px 24px rgba(0,0,0,.25)}}
-.state{font:400 26px/1.1 "Bowlby One",Impact,sans-serif;margin:0 0 6px;text-wrap:balance}
-.mini{list-style:none;padding:0;margin:18px 0 0;width:min(100%,360px);text-align:left}
-.mini li{display:flex;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}
-.mini li.me{font-weight:700}
-/* host */
-.host{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
-.board{background:var(--gold);color:#2a1d00;border-radius:22px;padding:clamp(20px,3vw,34px);min-height:220px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 10px 0 var(--gold-d)}
-.board.empty{background:var(--card);color:var(--ink);box-shadow:0 10px 0 var(--line)}
-.board .lab{font-weight:700;margin:0}
-.board .big{font:400 clamp(40px,8vw,80px)/1.02 "Bowlby One",Impact,sans-serif;margin:6px 0;overflow-wrap:anywhere}
-.board.flash{animation:pop .5s ease-out}
-@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:none}}
-ol.order{list-style:none;margin:22px 0 0;padding:0}
-ol.order li{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);font-size:18px}
-.pos{font:400 22px/1 "Bowlby One",Impact,sans-serif;width:2.2em;color:var(--red);flex:none}
-.nm{flex:1;font-weight:700;overflow-wrap:anywhere}
-.t{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;text-align:right}
-.x{min-width:44px;min-height:44px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:20px;border-radius:10px}
-.panel{background:var(--card);border-radius:18px;padding:20px;display:grid;gap:12px}
-.panel h3{margin:0;font-size:16px}
-.joinbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
-.qr{background:#fff;border-radius:10px;padding:6px;width:132px;height:132px}.qr svg{width:100%;height:100%;display:block}
-.code{font:400 clamp(30px,3.6vw,44px)/1 "Bowlby One",Impact,sans-serif;letter-spacing:.08em;margin:2px 0 6px}
-.link{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-.small{min-height:44px;padding:6px 14px;font-size:14px}
-.qrow{display:flex;align-items:baseline;gap:12px}
-.qn{font:400 40px/1 "Bowlby One",Impact,sans-serif}
-.open{font-weight:700;color:var(--teal)}.open.lock{color:var(--red)}
-.ctrls{display:grid;gap:10px}
-.chk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--red)}
-.roster{display:flex;flex-wrap:wrap;gap:8px}
-.roster span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
-.roster span.b{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
-kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:600 12px Archivo,sans-serif}
-@media(max-width:760px){.host{grid-template-columns:minmax(0,1fr)}.panel{order:-1}}
-@media(prefers-reduced-motion:reduce){.dome.ready,.board.flash{animation:none}}
+.state{font:400 24px/1.1 "Bowlby One",Impact,sans-serif;margin:0 0 6px;text-wrap:balance}
+.pick{display:grid;gap:10px;width:min(100%,420px);margin:18px 0}
+.pick button{min-height:60px;border:0;border-radius:14px;color:#fff;font:400 22px/1 "Bowlby One",Impact,sans-serif;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,40px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;transition:.25s;max-width:92vw;text-align:center;z-index:9;pointer-events:none}
+.toast.show{transform:translate(-50%,0);opacity:1}
+@media(max-width:820px){.host{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.dome.ready,.board.flash{animation:none}.toast{transition:none}}
 </style>
 </head>
 <body>
@@ -100,7 +126,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
     <h2>Join the game</h2>
     <p class="note">Enter the room code on the host's screen, or scan their QR code.</p>
     <label for="code">Room code</label>
-    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="ABCD">
+    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
     <label for="name">Your name</label>
     <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
@@ -109,48 +135,58 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
   </section>
 
   <section id="vPlay" class="play hide">
+    <div class="scores mini" id="pScores"></div>
     <p class="who" id="pName"></p>
-    <p class="note" id="pRound">&nbsp;</p>
+    <p class="note pseg" id="pSeg">&nbsp;</p>
+    <div class="pick hide" id="pick"></div>
     <button class="dome idle" id="dome" disabled>WAIT</button>
     <p class="state" id="pState">Connecting…</p>
     <p class="note" id="pSub">&nbsp;</p>
-    <ol class="mini" id="pOrder"></ol>
+    <button class="btn small hide" id="switchTeam" style="margin-top:14px">Switch team</button>
   </section>
 
   <section id="vHost" class="hide">
+    <div class="scores" id="hScores"></div>
     <div class="host">
       <div>
-        <div class="board empty" id="board">
-          <p class="lab" id="bLab">Buzzers are open</p>
-          <p class="big" id="bName">Nobody yet</p>
-          <p class="lab" id="bTime">&nbsp;</p>
+        <div class="segline"><span class="qno" id="qno">Q1</span><span class="sn" id="segName"></span><span class="pts" id="segPts"></span></div>
+        <div class="board" id="board"><p class="lab" id="bLab"></p><p class="big" id="bBig"></p><p class="lab" id="bSub">&nbsp;</p></div>
+        <div class="acts">
+          <button class="btn ok" id="aRight">✓ Correct</button>
+          <button class="btn pri" id="aWrong">✗ Wrong</button>
+          <button class="btn" id="aClue">Next clue</button>
+          <button class="btn" id="aSkip">Skip</button>
         </div>
         <ol class="order" id="order"></ol>
+        <p class="note" style="margin-top:14px"><kbd>C</kbd> correct · <kbd>W</kbd> wrong · <kbd>S</kbd> skip · <kbd>K</kbd> next clue · <kbd>U</kbd> undo</p>
       </div>
       <aside class="panel">
         <div class="joinbox">
           <div class="qr" id="qr"></div>
-          <div>
-            <h3>Room code</h3>
-            <p class="code" id="hCode">····</p>
-            <button class="btn small" id="copy">Copy join link</button>
-          </div>
+          <div><h3>Room code</h3><p class="code" id="hCode">····</p><button class="btn small" id="copy">Copy join link</button></div>
         </div>
         <p class="link" id="hLink"></p>
-        <div class="qrow"><h3>Question</h3><span class="qn" id="qn">1</span><span class="open" id="openLab">Open</span></div>
-        <div class="ctrls">
-          <button class="btn pri" id="next">Next question</button>
-          <button class="btn" id="lock">Lock buzzers</button>
-          <label class="chk"><input type="checkbox" id="auto"> Lock after first buzz</label>
-          <label class="chk"><input type="checkbox" id="snd" checked> Sound</label>
+        <div>
+          <h3 style="margin-bottom:6px">Jump to</h3>
+          <div class="navrow"><select id="jump" aria-label="Jump to segment"></select><button class="btn small" id="undo">Undo</button></div>
         </div>
-        <h3>Players here <span class="note" id="pCount"></span></h3>
-        <div class="roster" id="roster"><span>Waiting for players…</span></div>
-        <p class="note"><kbd>N</kbd> next question · <kbd>L</kbd> lock/unlock · <a href="#" id="newRoom">new room code</a></p>
+        <div><h3>Players <span class="note" id="pCount"></span></h3><div class="roster" id="roster" style="margin-top:8px"></div></div>
+        <details id="setupBox">
+          <summary>Game setup</summary>
+          <div class="setup">
+            <label>Format<select id="fmt"><option value="reach">Reach for the Top (3 rounds)</option><option value="quick">Quick game (open questions, 10 each)</option></select></label>
+            <label>Number of teams<select id="nTeams"><option>2</option><option>3</option><option>4</option></select></label>
+            <div id="tNames" class="setup"></div>
+            <label class="note" style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="snd" checked style="width:20px;height:20px;accent-color:var(--red)"> Sound</label>
+            <button class="btn small" id="resetGame">Start a new game (scores to 0)</button>
+            <a href="#" id="newRoom" class="note">Get a new room code</a>
+          </div>
+        </details>
       </aside>
     </div>
   </section>
 </main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="peerjs.min.js"></script>
 <script src="qrcode.js"></script>
@@ -158,6 +194,20 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 {
 const PREFIX = 'buzzin-ltg-';
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+const TEAMC = ['#2364d2', '#e0701a', '#178a4a', '#8a4fd8'];
+// [round, title, type, questions, points] \u2014 numbering matches a standard Reach for the Top pack (Q1\u2013Q86, tie-breakers Q87+)
+const REACH = [
+  [1,'Snapstart','buzz',4,10],[1,'Open question','buzz',3,10],[1,'Team question','team',4,10],[1,'Sequence','buzz',1,20],
+  [1,'Open question','buzz',4,10],[1,'Assigned questions','assigned',8,10],[1,'Snapout','buzz',4,10],
+  [2,'Snapstart','buzz',4,10],[2,'Open question','buzz',4,10],[2,'Who am I?','whoami',1,40],[2,'Open question','buzz',4,10],
+  [2,'Open question','buzz',4,10],[2,'Open question','buzz',4,10],[2,'Team question','team',4,10],[2,'Chain snapout','buzz',6,10],
+  [3,'Snapstart','buzz',4,10],[3,'Open question','buzz',3,10],[3,'Team question','team',4,10],[3,'Open question','buzz',3,10],
+  [3,'What am I?','whoami',1,40],[3,'Snapout to end the game','buzz',12,10],
+  [0,'Tie-breaker','buzz',4,10,'tie']
+];
+const QUICK = [[0,'Open question','buzz',999,10]];
+const plan = f => (f === 'quick' ? QUICK : REACH).map(a => ({ round: a[0], title: a[1], type: a[2], count: a[3], pts: a[4], tie: a[5] === 'tie' }));
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, 20);
@@ -166,16 +216,15 @@ const secs = ms => (ms / 1000).toFixed(2) + 's';
 const newRid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const genCode = () => Array.from({length:4}, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 const validCode = c => /^[A-Z]{4}$/.test(c);
+const tc = i => TEAMC[i] || '#777';
+const CLUES = 'ABCD';
 
 let mode = 'land', peer = null;
 function status(text, cls){ $('#conn').textContent = text; $('#dot').className = 'dot ' + (cls || ''); }
 function showErr(t){ $('#err').textContent = t || ''; $('#err').classList.toggle('hide', !t); }
-function show(m){
-  mode = m;
-  $('#vLand').classList.toggle('hide', m !== 'land');
-  $('#vPlay').classList.toggle('hide', m !== 'play');
-  $('#vHost').classList.toggle('hide', m !== 'host');
-}
+function show(m){ mode = m; for (const [v, k] of [['#vLand','land'],['#vPlay','play'],['#vHost','host']]) $(v).classList.toggle('hide', m !== k); }
+let toastT = null;
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600); }
 
 let ac = null;
 function tone(freq, dur, type){
@@ -185,27 +234,137 @@ function tone(freq, dur, type){
     if (ac.state === 'suspended') ac.resume();
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = type || 'square'; o.frequency.value = freq;
-    g.gain.setValueAtTime(.14, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    g.gain.setValueAtTime(.13, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur);
   } catch(e){}
 }
+const ding = () => { tone(880, .14, 'sine'); setTimeout(() => tone(1320, .25, 'sine'), 120); };
+const buzzSound = () => { tone(880, .18); setTimeout(() => tone(1320, .3), 140); };
+const nope = () => tone(160, .35, 'sawtooth');
 async function keepAwake(){ try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch(e){} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mode !== 'land') keepAwake(); });
 
-/* ================= HOST ================= */
-const H = { code: '', q: 1, rid: newRid(), open: true, order: [], seen: new Set(), openedAt: Date.now(), players: new Map(), idTries: 0 };
+/* ===================== HOST ===================== */
+const H = { code: '', players: new Map(), idTries: 0, undo: [] };
+let G = null;   // the game
+
+function freshGame(fmt, teams){
+  return { fmt, teams: teams || [{ n: 'Team A', s: 0 }, { n: 'Team B', s: 0 }], seg: 0, qi: 0, control: null, over: false, ps: {}, ev: null,
+           rid: '', phase: 'open', locked: [], order: [], clue: 0, openedAt: 0 };
+}
+const P_ = () => plan(G.fmt);
+const curSeg = () => P_()[G.seg];
+const curPts = () => { const s = curSeg(); return s.type === 'whoami' ? Math.max(10, s.pts - 10 * G.clue) : s.pts; };
+const qNum = () => P_().slice(0, G.seg).reduce((a, s) => a + s.count, 0) + G.qi + 1;
+const assignedTeam = () => { const n = G.teams.length, s = curSeg(); return Math.min(n - 1, Math.floor(G.qi * n / s.count)); };
+const answerer = () => G.order.find(o => o.st === 'answering') || null;
+function saveGame(){ store.set('bz-game-' + H.code, JSON.stringify(G)); }
+function snap(){ H.undo.push(JSON.stringify(G)); if (H.undo.length > 40) H.undo.shift(); }
+
+function newQuestion(){
+  const s = curSeg();
+  G.rid = newRid(); G.locked = []; G.order = []; G.clue = 0; G.openedAt = Date.now();
+  if (s.type === 'assigned') G.phase = 'assigned';
+  else if (s.type === 'team' && G.qi > 0) G.phase = 'control';
+  else G.phase = 'open';
+}
+function nextSegment(){
+  const pl = P_();
+  G.seg++; G.qi = 0; G.control = null;
+  const s = pl[G.seg];
+  const top = Math.max(...G.teams.map(t => t.s)), tied = G.teams.filter(t => t.s === top).length > 1;
+  if (!s || (s.tie && !tied)) { G.over = true; G.seg = Math.min(G.seg, pl.length - 1); return; }
+  newQuestion();
+}
+const isTied = () => { const top = Math.max(...G.teams.map(t => t.s)); return G.teams.filter(t => t.s === top).length > 1; };
+function advance(){
+  if (curSeg().tie && !isTied()) { G.over = true; return; }
+  G.qi++;
+  if (G.qi >= curSeg().count) nextSegment(); else newQuestion();
+}
+function commit(){ saveGame(); broadcast(); renderHost(); }
+
+function actCorrect(){
+  if (G.over) return;
+  const ans = answerer(), pts = curPts();
+  let team = null, who = '';
+  if (G.phase === 'answering' && ans) { team = ans.team; who = ans.n; }
+  else if (G.phase === 'control') team = G.control;
+  else if (G.phase === 'assigned') team = assignedTeam();
+  if (team == null || !G.teams[team]) return;
+  snap();
+  G.teams[team].s += pts;
+  if (who) { const k = who + '|' + team; G.ps[k] = (G.ps[k] || 0) + pts; ans.st = 'right'; }
+  G.ev = { k: newRid(), kind: 'right', n: who, team, pts };
+  if (curSeg().type === 'team' && G.qi === 0) G.control = team;
+  ding(); advance(); commit(); flash();
+}
+function actWrong(){
+  if (G.over) return;
+  const ans = answerer();
+  if (G.phase === 'answering' && ans) {
+    snap();
+    ans.st = 'wrong';
+    if (!G.locked.includes(ans.team)) G.locked.push(ans.team);
+    for (const o of G.order) if (o.st === 'waiting' && G.locked.includes(o.team)) o.st = 'out';
+    G.ev = { k: newRid(), kind: 'wrong', n: ans.n, team: ans.team, pts: 0 };
+    const next = G.order.find(o => o.st === 'waiting');
+    const anyLeft = G.teams.some((t, i) => !G.locked.includes(i));
+    if (next) next.st = 'answering';
+    else G.phase = anyLeft ? 'open' : 'done';
+    nope(); commit();
+  } else if (G.phase === 'control' || G.phase === 'assigned') {
+    snap();
+    const team = G.phase === 'control' ? G.control : assignedTeam();
+    G.ev = { k: newRid(), kind: 'wrong', n: '', team, pts: 0 };
+    nope(); advance(); commit();
+  }
+}
+function actSkip(){
+  if (G.over) return;
+  snap();
+  G.ev = { k: newRid(), kind: 'skip', n: '', team: null, pts: 0 };
+  // nobody won the team-question scramble: the rest of that team question isn't played
+  if (curSeg().type === 'team' && G.qi === 0) nextSegment(); else advance();
+  commit();
+}
+function actClue(){
+  if (G.over || curSeg().type !== 'whoami' || G.clue >= 3) return;
+  snap();
+  G.clue++; G.locked = []; G.order = []; G.phase = 'open'; G.rid = newRid(); G.openedAt = Date.now();
+  tone(660, .07, 'sine'); commit();
+}
+function actUndo(){ const s = H.undo.pop(); if (!s) return; G = JSON.parse(s); G.ev = { k: newRid(), kind: 'undo', n: '', team: null, pts: 0 }; syncSetup(); commit(); toast('Undone'); }
+function jumpTo(i){
+  snap(); G.seg = i; G.qi = 0; G.control = null; G.over = false; G.ev = null; newQuestion(); commit();
+}
+function adjust(team, d){ snap(); G.teams[team].s += d; commit(); }
+function flash(){ const b = $('#board'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
+
+function onBuzz(conn, d){
+  const p = H.players.get(conn.peer);
+  if (!p || G.over || p.team == null || !G.teams[p.team]) return;
+  if (!['open', 'answering'].includes(G.phase) || d.rid !== G.rid) return;
+  if (G.locked.includes(p.team) || G.order.some(o => o.id === conn.peer)) return;
+  const first = !answerer();
+  G.order.push({ id: conn.peer, n: p.name, team: p.team, ms: Date.now() - G.openedAt, st: first ? 'answering' : 'waiting' });
+  if (first) { G.phase = 'answering'; buzzSound(); flash(); } else tone(520, .08, 'triangle');
+  commit();
+}
 
 function startHost(fresh){
   show('host'); tone(1, .01, 'sine'); keepAwake();
   H.code = (!fresh && validCode(store.get('bz-host-code') || '')) ? store.get('bz-host-code') : genCode();
   store.set('bz-host-code', H.code);
+  let saved = null; try { saved = JSON.parse(store.get('bz-game-' + H.code) || 'null'); } catch(e){}
+  if (saved && saved.teams && saved.fmt) G = saved;
+  else { G = freshGame('reach'); newQuestion(); }
+  H.undo = [];
   const url = location.origin + location.pathname + '?room=' + H.code;
-  $('#hCode').textContent = H.code;
-  $('#hLink').textContent = url;
+  $('#hCode').textContent = H.code; $('#hLink').textContent = url;
   try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
   history.replaceState(null, '', location.pathname + '#host');
-  openHostPeer();
-  renderHost();
+  syncSetup(); openHostPeer(); commit();
 }
 function openHostPeer(){
   if (peer) { try { peer.destroy(); } catch(e){} }
@@ -213,7 +372,7 @@ function openHostPeer(){
   peer = new Peer(PREFIX + H.code, Object.assign({ debug: 0 }, window.BUZZ_PEER_OPTS));
   peer.on('open', () => { H.idTries = 0; showErr(''); status('Live \u00b7 room ' + H.code, 'on'); });
   peer.on('connection', conn => {
-    conn.on('open', () => { H.players.set(conn.peer, { conn, name: 'Player' }); sendState(conn); renderHost(); });
+    conn.on('open', () => { H.players.set(conn.peer, { conn, name: 'Player', team: null }); sendState(conn); renderHost(); });
     conn.on('data', d => onHostData(conn, d));
     conn.on('close', () => { H.players.delete(conn.peer); renderHost(); });
     conn.on('error', () => {});
@@ -221,7 +380,6 @@ function openHostPeer(){
   peer.on('disconnected', () => { status('Reconnecting\u2026'); setTimeout(() => { try { if (peer && !peer.destroyed) peer.reconnect(); } catch(e){} }, 1500); });
   peer.on('error', e => {
     if (e.type === 'unavailable-id') {
-      // the room is still registered from a moment ago; retry, then give up and pick a new code
       if (++H.idTries < 5) { status('Reclaiming room\u2026'); setTimeout(openHostPeer, 3000); }
       else { H.idTries = 0; startHost(true); }
     } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
@@ -230,65 +388,139 @@ function openHostPeer(){
     }
   });
 }
-function stateMsg(){ return { t: 'state', q: H.q, rid: H.rid, open: H.open, order: H.order.map(o => ({ id: o.id, n: o.name, ms: o.ms })) }; }
-function sendState(conn){ try { if (conn.open) conn.send(stateMsg()); } catch(e){} }
-function broadcast(){ const m = stateMsg(); for (const p of H.players.values()) { try { if (p.conn.open) p.conn.send(m); } catch(e){} } }
 function onHostData(conn, d){
   if (!d || typeof d !== 'object') return;
-  const p = H.players.get(conn.peer) || { conn, name: 'Player' };
-  if (d.t === 'hello') { p.name = clean(d.name) || 'Player'; H.players.set(conn.peer, p); renderHost(); return; }
-  if (d.t === 'buzz') {
-    if (!H.open || d.rid !== H.rid || H.seen.has(conn.peer)) return;
-    H.seen.add(conn.peer);
-    const wasEmpty = !H.order.length;
-    H.order.push({ id: conn.peer, name: p.name, ms: Date.now() - H.openedAt });
-    if (wasEmpty) { tone(880, .18); setTimeout(() => tone(1320, .3), 140); const b = $('#board'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
-    else tone(520, .08, 'triangle');
-    if ($('#auto').checked) H.open = false;
-    broadcast(); renderHost();
-  }
+  const p = H.players.get(conn.peer) || { conn, name: 'Player', team: null };
+  H.players.set(conn.peer, p);
+  const teamOk = t => Number.isInteger(t) && t >= 0 && t < G.teams.length;
+  if (d.t === 'hello') { p.name = clean(d.name) || 'Player'; p.team = teamOk(d.team) ? d.team : null; renderHost(); return; }
+  if (d.t === 'team') { p.team = teamOk(d.team) ? d.team : null; renderHost(); return; }
+  if (d.t === 'buzz') onBuzz(conn, d);
 }
-function nextQ(){ H.q++; H.rid = newRid(); H.order = []; H.seen.clear(); H.open = true; H.openedAt = Date.now(); tone(660, .07, 'sine'); broadcast(); renderHost(); }
-function toggleLock(){ H.open = !H.open; if (H.open && !H.order.length) H.openedAt = Date.now(); broadcast(); renderHost(); }
-$('#next').addEventListener('click', nextQ);
-$('#lock').addEventListener('click', toggleLock);
-$('#order').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; H.order.splice(+b.dataset.i, 1); broadcast(); renderHost(); });
-$('#newRoom').addEventListener('click', e => { e.preventDefault(); H.players.clear(); H.order = []; H.seen.clear(); startHost(true); });
+function stateMsg(){
+  const s = curSeg();
+  return { t: 'state', rid: G.rid, over: G.over, teams: G.teams.map(t => ({ n: t.n, s: t.s })),
+    seg: { title: s.title, round: s.round, type: s.type, count: s.count }, qi: G.qi, qn: qNum(), pts: curPts(),
+    phase: G.phase, locked: G.locked, control: G.control, at: s.type === 'assigned' ? assignedTeam() : null, clue: G.clue,
+    order: G.order.map(o => ({ id: o.id, n: o.n, team: o.team, st: o.st })), ev: G.ev };
+}
+function sendState(conn){ try { if (conn.open) conn.send(stateMsg()); } catch(e){} }
+function broadcast(){ const m = stateMsg(); for (const p of H.players.values()) { try { if (p.conn.open) p.conn.send(m); } catch(e){} } }
+
+/* host rendering */
+function scoreCards(teams, opts){
+  const top = Math.max(...teams.map(t => t.s));
+  return teams.map((t, i) => `<div class="tcard${opts.out && opts.out.includes(i) ? ' out' : ''}${opts.mine === i ? ' mine' : ''}" style="background:${tc(i)}">
+    <div class="tn">${esc(t.n)}${opts.over && t.s === top ? ' \u2605' : ''}</div><div class="ts">${esc(t.s)}</div>
+    ${opts.adj ? `<div class="adj"><button data-adj="${i}" data-d="-10" aria-label="Minus 10 for ${esc(t.n)}">\u221210</button><button data-adj="${i}" data-d="10" aria-label="Plus 10 for ${esc(t.n)}">+10</button></div>` : ''}</div>`).join('');
+}
+function setBoard(kind, lab, big, sub, color){
+  const b = $('#board');
+  b.className = 'board' + (kind === 'gold' ? ' gold' : kind === 'team' ? ' team' : '');
+  b.style.background = kind === 'team' ? color : '';
+  $('#bLab').textContent = lab; $('#bBig').textContent = big; $('#bSub').textContent = sub || '\u00a0';
+}
+function renderHost(){
+  if (!G) return;
+  const s = curSeg(), pts = curPts(), ans = answerer(), tn = i => (G.teams[i] || {}).n || 'Team';
+  $('#hScores').innerHTML = scoreCards(G.teams, { adj: true, out: G.phase === 'answering' || G.phase === 'open' ? G.locked : [], over: G.over });
+  const roundTxt = s.round ? `Round ${s.round} \u00b7 ` : '';
+  const partTxt = s.type === 'team' ? (G.qi === 0 ? ' \u00b7 scramble' : ` \u00b7 part ${G.qi + 1} of ${s.count}`) :
+                  s.type === 'whoami' ? ` \u00b7 clue ${CLUES[G.clue]}` : s.count > 1 && s.count < 999 ? ` \u00b7 ${G.qi + 1} of ${s.count}` : '';
+  $('#qno').textContent = G.over ? 'END' : 'Q' + qNum();
+  $('#segName').textContent = G.over ? 'Game over' : roundTxt + s.title + partTxt;
+  $('#segPts').textContent = G.over ? '' : pts + ' pts';
+
+  if (G.over) {
+    const top = Math.max(...G.teams.map(t => t.s)), w = G.teams.filter(t => t.s === top);
+    setBoard('gold', 'Final', w.length > 1 ? "It's a tie!" : w[0].n + ' wins!', G.teams.map(t => `${t.n} ${t.s}`).join(' \u00b7 '));
+  } else if (G.phase === 'answering' && ans) {
+    setBoard('gold', 'Answering for ' + pts, ans.n, tn(ans.team) + (G.order[0] === ans ? ` \u00b7 buzzed in ${secs(ans.ms)}` : ' \u00b7 rebound'));
+  } else if (G.phase === 'open') {
+    const reb = G.locked.length ? 'Rebound \u2014 ' + G.teams.map((t, i) => G.locked.includes(i) ? null : t.n).filter(Boolean).join(' & ') + ' only' : 'Read the question';
+    setBoard('', s.type === 'whoami' ? `Clue ${CLUES[G.clue]} \u00b7 worth ${pts}` : 'Buzzers open', 'Buzz in!', reb);
+  } else if (G.phase === 'control') {
+    setBoard('team', `${tn(G.control)} has the team question`, `Part ${G.qi + 1}`, 'No buzzing \u2014 their team confers and answers', tc(G.control));
+  } else if (G.phase === 'assigned') {
+    const at = assignedTeam();
+    setBoard('team', 'Assigned question', tn(at), 'No buzzing \u2014 only this team answers', tc(at));
+  } else if (G.phase === 'done') {
+    setBoard('', 'Nobody got it', 'No points', s.type === 'whoami' && G.clue < 3 ? 'Give the next clue, or skip' : 'Tap Skip for the next question');
+  }
+  const canJudge = !G.over && ((G.phase === 'answering' && ans) || G.phase === 'control' || G.phase === 'assigned');
+  $('#aRight').disabled = !canJudge; $('#aWrong').disabled = !canJudge;
+  $('#aRight').textContent = canJudge ? `\u2713 Correct +${pts}` : '\u2713 Correct';
+  $('#aClue').classList.toggle('hide', s.type !== 'whoami' || G.over);
+  $('#aClue').disabled = G.clue >= 3;
+  $('#aClue').textContent = G.clue >= 3 ? 'Last clue' : `Next clue (${pts - 10})`;
+  $('#aSkip').disabled = G.over;
+  $('#aSkip').textContent = G.phase === 'done' ? 'Next question' : 'Skip';
+  $('#undo').disabled = !H.undo.length;
+
+  const f = G.order[0];
+  const stTxt = { answering: 'answering', waiting: 'in line', wrong: 'wrong', out: 'team out', right: 'correct' };
+  $('#order').innerHTML = G.order.map((o, i) => `<li class="${esc(o.st)}"><span class="pos">#${i + 1}</span><span class="sw" style="background:${tc(o.team)}"></span><span class="nm">${esc(o.n)}</span><span class="t">${esc(stTxt[o.st] || '')} \u00b7 ${i ? '+' + esc(secs(o.ms - f.ms)) : esc(secs(o.ms))}</span></li>`).join('');
+
+  // jump list
+  let n = 1;
+  const pl = P_();
+  const opts = pl.map((sg, i) => { const lab = `${sg.count < 999 ? 'Q' + n + ' \u00b7 ' : ''}${sg.round ? 'R' + sg.round + ' ' : ''}${sg.title}`; n += sg.count; return `<option value="${i}"${i === G.seg ? ' selected' : ''}>${esc(lab)}</option>`; }).join('');
+  if ($('#jump').dataset.k !== G.fmt + G.seg) { $('#jump').innerHTML = opts; $('#jump').dataset.k = G.fmt + G.seg; }
+
+  // roster
+  const list = [...H.players.values()];
+  $('#pCount').textContent = list.length ? `(${list.length})` : '';
+  const groups = G.teams.map((t, i) => ({ n: t.n, i, ps: list.filter(p => p.team === i) }));
+  const none = list.filter(p => p.team == null || !G.teams[p.team]);
+  $('#roster').innerHTML = list.length ? groups.map(g => `<div class="rteam"><b><span class="sw" style="background-color:${tc(g.i)}"></span>${esc(g.n)}</b><div>${g.ps.map(p => `<span>${esc(p.name)} \u00b7 ${esc(G.ps[p.name + '|' + g.i] || 0)}</span>`).join('') || '<span class="note">nobody yet</span>'}</div></div>`).join('')
+    + (none.length ? `<div class="rteam"><b>Picking a team</b><div>${none.map(p => `<span>${esc(p.name)}</span>`).join('')}</div></div>` : '')
+    : '<span class="note">Waiting for players \u2014 share the code or QR</span>';
+}
+
+/* setup */
+function syncSetup(){
+  $('#fmt').value = G.fmt; $('#nTeams').value = String(G.teams.length);
+  $('#tNames').innerHTML = G.teams.map((t, i) => `<label>Team ${i + 1} name<input type="text" maxlength="20" data-tn="${i}" value="${esc(t.n)}"></label>`).join('');
+}
+$('#tNames').addEventListener('input', e => { const i = +e.target.dataset.tn; if (!G.teams[i]) return; G.teams[i].n = clean(e.target.value) || 'Team ' + 'ABCD'[i]; saveGame(); broadcast(); renderHost(); });
+$('#nTeams').addEventListener('change', () => {
+  const n = +$('#nTeams').value; snap();
+  while (G.teams.length < n) G.teams.push({ n: 'Team ' + 'ABCD'[G.teams.length], s: 0 });
+  G.teams.length = n;
+  for (const p of H.players.values()) if (p.team != null && p.team >= n) p.team = null;
+  G.locked = G.locked.filter(t => t < n); if (G.control != null && G.control >= n) G.control = null;
+  syncSetup(); commit();
+});
+$('#fmt').addEventListener('change', () => { snap(); const teams = G.teams.map(t => ({ n: t.n, s: 0 })); G = freshGame($('#fmt').value, teams); newQuestion(); commit(); toast('Format changed \u2014 scores reset'); });
+let resetArm = 0;
+$('#resetGame').addEventListener('click', () => {
+  if (Date.now() - resetArm > 3000) { resetArm = Date.now(); $('#resetGame').textContent = 'Tap again to confirm'; setTimeout(() => $('#resetGame').textContent = 'Start a new game (scores to 0)', 3000); return; }
+  snap(); const teams = G.teams.map(t => ({ n: t.n, s: 0 })); G = freshGame(G.fmt, teams); newQuestion(); commit();
+  $('#resetGame').textContent = 'Start a new game (scores to 0)'; resetArm = 0; toast('New game \u2014 scores reset');
+});
+$('#newRoom').addEventListener('click', e => { e.preventDefault(); H.players.clear(); startHost(true); });
+$('#aRight').addEventListener('click', actCorrect);
+$('#aWrong').addEventListener('click', actWrong);
+$('#aSkip').addEventListener('click', actSkip);
+$('#aClue').addEventListener('click', actClue);
+$('#undo').addEventListener('click', actUndo);
+$('#jump').addEventListener('change', () => jumpTo(+$('#jump').value));
+$('#hScores').addEventListener('click', e => { const b = e.target.closest('[data-adj]'); if (b) adjust(+b.dataset.adj, +b.dataset.d); });
 $('#copy').addEventListener('click', async () => {
-  const url = $('#hLink').textContent;
-  try { await navigator.clipboard.writeText(url); $('#copy').textContent = 'Copied!'; }
+  try { await navigator.clipboard.writeText($('#hLink').textContent); $('#copy').textContent = 'Copied!'; }
   catch(e) { $('#copy').textContent = 'Copy the link below'; }
   setTimeout(() => $('#copy').textContent = 'Copy join link', 1800);
 });
 
-function renderHost(){
-  $('#qn').textContent = H.q;
-  $('#openLab').textContent = H.open ? '\u25cf Open' : '\u25cf Locked';
-  $('#openLab').classList.toggle('lock', !H.open);
-  $('#lock').textContent = H.open ? 'Lock buzzers' : 'Unlock buzzers';
-  const f = H.order[0];
-  $('#board').classList.toggle('empty', !f);
-  $('#bLab').textContent = f ? 'First in' : (H.open ? 'Buzzers are open' : 'Buzzers are locked');
-  $('#bName').textContent = f ? f.name : 'Nobody yet';
-  $('#bTime').textContent = f ? `${secs(f.ms)} after the question opened` : '\u00a0';
-  $('#order').innerHTML = H.order.map((o, i) =>
-    `<li><span class="pos">#${i + 1}</span><span class="nm">${esc(o.name)}</span><span class="t">${i ? '+' + esc(secs(o.ms - f.ms)) : esc(secs(o.ms))}</span><button class="x" data-i="${i}" aria-label="Remove ${esc(o.name)}">\u00d7</button></li>`).join('');
-  const list = [...H.players.entries()];
-  $('#pCount').textContent = list.length ? `(${list.length})` : '';
-  $('#roster').innerHTML = list.length ? list.map(([id, p]) => {
-    const i = H.order.findIndex(o => o.id === id);
-    return `<span class="${i >= 0 ? 'b' : ''}">${i >= 0 ? '#' + (i + 1) + ' ' : ''}${esc(p.name)}</span>`;
-  }).join('') : '<span>Waiting for players\u2026</span>';
-}
-
-/* ================= PLAYER ================= */
-const P = { code: '', name: '', conn: null, S: null, buzzed: null, retry: null, tries: 0 };
+/* ===================== PLAYER ===================== */
+const P = { code: '', name: '', team: null, conn: null, S: null, pending: null, retry: null, tries: 0, lastEv: null };
+const myId = () => peer && peer.id;
 
 function startPlayer(code, name){
   P.code = code; P.name = name; store.set('bz-name', name);
+  const t = parseInt(store.get('bz-team-' + code), 10); P.team = Number.isInteger(t) ? t : null;
   show('play'); tone(1, .01, 'sine'); keepAwake();
   history.replaceState(null, '', location.pathname + '?room=' + code + '#play');
-  $('#pName').textContent = name + ' \u00b7 room ' + code;
   status('Connecting\u2026');
   if (peer) { try { peer.destroy(); } catch(e){} }
   peer = new Peer(Object.assign({ debug: 0 }, window.BUZZ_PEER_OPTS));
@@ -296,14 +528,11 @@ function startPlayer(code, name){
   peer.on('disconnected', () => { setTimeout(() => { try { if (peer && !peer.destroyed) peer.reconnect(); } catch(e){} }, 1500); });
   peer.on('error', e => {
     if (e.type === 'peer-unavailable') {
-      P.S = null; renderPlay();
-      status('Looking for room\u2026', 'off');
+      P.S = null; renderPlay(); status('Looking for room\u2026', 'off');
       $('#pState').textContent = `Can't find room ${code}`;
       $('#pSub').textContent = 'Check the code, or wait for the host to open the game. Retrying\u2026';
       scheduleRetry();
-    } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
-      status('Offline', 'off'); scheduleRetry();
-    }
+    } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { status('Offline', 'off'); scheduleRetry(); }
   });
   renderPlay();
 }
@@ -315,52 +544,103 @@ function connectToHost(){
   if (P.conn) { try { P.conn.close(); } catch(e){} }
   const conn = peer.connect(PREFIX + P.code, { reliable: true });
   P.conn = conn;
-  conn.on('open', () => { P.tries = 0; status('Live \u00b7 room ' + P.code, 'on'); conn.send({ t: 'hello', name: P.name }); });
-  conn.on('data', d => { if (d && d.t === 'state' && typeof d.rid === 'string') { P.S = d; renderPlay(); } });
+  conn.on('open', () => { P.tries = 0; status('Live \u00b7 room ' + P.code, 'on'); conn.send({ t: 'hello', name: P.name, team: P.team }); });
+  conn.on('data', d => { if (d && d.t === 'state' && typeof d.rid === 'string' && Array.isArray(d.teams)) { onState(d); } });
   conn.on('close', () => { if (P.conn !== conn) return; P.S = null; status('Reconnecting\u2026'); renderPlay(); scheduleRetry(); });
   conn.on('error', () => {});
 }
+function onState(S){
+  const first = !P.S;
+  P.S = S;
+  if (P.team != null && !S.teams[P.team]) P.team = null;
+  const ev = S.ev;
+  if (ev && ev.k !== P.lastEv) {
+    if (!first) {
+      const tName = ev.team != null && S.teams[ev.team] ? S.teams[ev.team].n : '';
+      if (ev.kind === 'right') { toast(`\u2713 ${ev.n ? ev.n + ' \u00b7 ' : ''}${tName} +${ev.pts}`); if (ev.team === P.team) ding(); }
+      else if (ev.kind === 'wrong') toast(`\u2717 ${ev.n || tName} \u2014 not quite`);
+      else if (ev.kind === 'undo') toast('The host undid the last call');
+    }
+    P.lastEv = ev.k;
+  }
+  renderPlay();
+}
+function pickTeam(i){
+  P.team = i; store.set('bz-team-' + P.code, String(i));
+  try { P.conn && P.conn.open && P.conn.send({ t: 'team', team: i }); } catch(e){}
+  renderPlay();
+}
 function buzz(){
   const S = P.S;
-  if (!S || !S.open || P.buzzed === S.rid || !P.conn || !P.conn.open) return;
-  P.buzzed = S.rid;
+  if (!S || !canBuzz(S) || !P.conn || !P.conn.open) return;
+  P.pending = S.rid;
   try { P.conn.send({ t: 'buzz', rid: S.rid }); } catch(e){}
   tone(740, .12);
   try { navigator.vibrate && navigator.vibrate(60); } catch(e){}
   renderPlay();
 }
+function canBuzz(S){
+  if (S.over || P.team == null || !['open', 'answering'].includes(S.phase)) return false;
+  if (S.locked.includes(P.team) || P.pending === S.rid) return false;
+  if (S.order.some(o => o.id === myId())) return false;
+  const ans = S.order.find(o => o.st === 'answering');
+  return !(ans && ans.team === P.team);
+}
 $('#dome').addEventListener('pointerdown', e => { e.preventDefault(); buzz(); });
 $('#dome').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); buzz(); } });
+$('#pick').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) pickTeam(+b.dataset.pick); });
+$('#switchTeam').addEventListener('click', () => { P.team = null; renderPlay(); });
 
 function renderPlay(){
-  const d = $('#dome'), S = P.S;
-  let cls = 'idle', label = 'WAIT', st = 'Connecting\u2026', sub = '\u00a0', dis = true, ord = [];
+  const S = P.S, d = $('#dome');
+  const tn = i => S && S.teams[i] ? S.teams[i].n : 'Team';
+  $('#pName').innerHTML = `${P.team != null && S ? `<span class="sw" style="background:${tc(P.team)}"></span>` : ''}${esc(P.name)}${P.team != null && S ? ' \u00b7 ' + esc(tn(P.team)) : ''}`;
+  $('#pScores').innerHTML = S ? scoreCards(S.teams, { mine: P.team, out: S.locked, over: S.over }) : '';
+  const needPick = S && P.team == null;
+  $('#pick').classList.toggle('hide', !needPick);
+  d.classList.toggle('hide', !!needPick);
+  $('#switchTeam').classList.toggle('hide', !S || needPick);
+  if (needPick) {
+    $('#pick').innerHTML = S.teams.map((t, i) => `<button data-pick="${i}" style="background:${tc(i)}">${esc(t.n)}</button>`).join('');
+    $('#pState').textContent = 'Pick your team'; $('#pSub').textContent = '\u00a0'; $('#pSeg').textContent = '\u00a0';
+    return;
+  }
+  let cls = 'idle', label = 'WAIT', st = 'Connecting\u2026', sub = '\u00a0', small = '';
   if (S) {
-    ord = Array.isArray(S.order) ? S.order.filter(o => o && typeof o === 'object') : [];
-    $('#pRound').textContent = 'Question ' + (+S.q || 1);
-    const i = ord.findIndex(o => o.id === (peer && peer.id));
-    if (P.buzzed === S.rid) {
-      cls = 'won';
-      if (i === 0) { label = '#1'; st = 'You were first!'; sub = 'Answer away.'; }
-      else if (i > 0) { label = '#' + (i + 1); st = `You're #${i + 1}`; sub = 'First in: ' + clean(ord[0].n); }
-      else { label = '\u2026'; st = 'Buzzed!'; sub = 'Waiting for the host\u2026'; }
-    } else if (S.open) {
-      cls = 'ready'; label = 'BUZZ'; dis = false; st = 'Buzzers open';
-      sub = ord.length ? `${ord.length} already buzzed \u2014 you can still get in line.` : 'Tap the button or press space.';
-    } else { label = 'LOCKED'; st = 'Buzzers locked'; sub = 'Hang tight for the next question.'; }
-  } else $('#pRound').textContent = '\u00a0';
+    const sg = S.seg;
+    $('#pSeg').textContent = S.over ? 'Game over' : `Q${S.qn} \u00b7 ${sg.round ? 'Round ' + sg.round + ' \u00b7 ' : ''}${sg.title}${sg.type === 'whoami' ? ' \u00b7 clue ' + CLUES[S.clue] : ''} \u00b7 ${S.pts} pts`;
+    const mine = S.order.find(o => o.id === myId()), ans = S.order.find(o => o.st === 'answering');
+    if (S.over) {
+      const top = Math.max(...S.teams.map(t => t.s)), w = S.teams.filter(t => t.s === top);
+      label = 'FINAL'; st = w.length > 1 ? "It's a tie!" : w[0].n + ' wins!'; sub = S.teams.map(t => `${t.n} ${t.s}`).join(' \u00b7 ');
+      if (w.length === 1 && S.teams[P.team] === w[0]) cls = 'won';
+    } else if (S.phase === 'control' || S.phase === 'assigned') {
+      const t = S.phase === 'control' ? S.control : S.at;
+      if (t === P.team) { cls = 'won'; label = 'YOUR'; small = 'team'; st = "Your team's question"; sub = 'No buzzing \u2014 talk it over and answer out loud.'; }
+      else { label = 'WAIT'; st = `${tn(t)}'s question`; sub = 'Sit tight \u2014 no buzzing on this one.'; }
+    } else if (mine && mine.st === 'answering') { cls = 'won'; label = 'GO!'; st = "You're answering!"; sub = `For ${S.pts} points.`; }
+    else if (mine && mine.st === 'waiting') { const k = S.order.indexOf(mine) + 1; cls = 'won'; label = '#' + k; small = 'in line'; st = `You're #${k} in line`; sub = ans ? `${ans.n} is answering.` : ''; }
+    else if (mine && mine.st === 'wrong') { label = 'MISSED'; st = 'Not quite'; sub = 'It goes to the other team on the rebound.'; }
+    else if (S.locked.includes(P.team)) { label = 'OUT'; st = 'Your team is out on this one'; sub = 'Wait for the next question.'; }
+    else if (ans && ans.team === P.team) { label = 'WAIT'; st = `${ans.n} is answering`; sub = 'For your team \u2014 fingers crossed.'; }
+    else if (P.pending === S.rid && !mine) { cls = 'won'; label = '\u2026'; st = 'Buzzed!'; sub = 'Waiting for the host\u2026'; }
+    else if (canBuzz(S)) {
+      cls = 'ready'; label = 'BUZZ'; st = S.locked.length ? 'Rebound \u2014 your chance!' : 'Buzzers open';
+      sub = ans ? `${ans.n} is answering \u2014 buzz to get in line.` : 'Tap the button or press space.';
+    } else { st = S.phase === 'done' ? 'Nobody got it' : 'Waiting for the next question'; sub = '\u00a0'; }
+  } else $('#pSeg').textContent = '\u00a0';
   if (S || $('#pState').textContent === 'Connecting\u2026') { $('#pState').textContent = st; $('#pSub').textContent = sub; }
-  d.className = 'dome ' + cls; d.disabled = dis;
-  d.innerHTML = esc(label) + (cls === 'won' && label.startsWith('#') ? '<small>in line</small>' : '');
-  $('#pOrder').innerHTML = ord.map((o, k) => `<li class="${o.id === (peer && peer.id) ? 'me' : ''}"><span class="pos">#${k + 1}</span><span class="nm">${esc(clean(o.n) || 'Player')}</span><span class="t">${k ? '+' + esc(secs((+o.ms || 0) - (+ord[0].ms || 0))) : ''}</span></li>`).join('');
+  d.className = 'dome ' + cls; d.disabled = cls !== 'ready';
+  d.innerHTML = esc(label) + (small ? `<small>${esc(small)}</small>` : '');
 }
 
-/* ================= keys + start ================= */
+/* ===================== keys + start ===================== */
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.repeat) return;
+  if (['INPUT', 'SELECT'].includes(e.target.tagName) || e.repeat || e.metaKey || e.ctrlKey) return;
   if (mode === 'play' && e.code === 'Space') { e.preventDefault(); buzz(); }
-  if (mode === 'host' && (e.key === 'n' || e.key === 'N')) nextQ();
-  if (mode === 'host' && (e.key === 'l' || e.key === 'L')) toggleLock();
+  if (mode !== 'host') return;
+  const k = e.key.toLowerCase();
+  if (k === 'c') actCorrect(); else if (k === 'w') actWrong(); else if (k === 's') actSkip(); else if (k === 'k') actClue(); else if (k === 'u') actUndo();
 });
 $('#goPlay').addEventListener('click', () => {
   const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''), n = clean($('#name').value);
