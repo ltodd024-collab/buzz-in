@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buzz In</title>
+<meta name="theme-color" content="#e3262f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
+--line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
+--red:#e3262f;--red-d:#a3141c;--gold:#ffc928;--gold-d:#c48a00;--teal:light-dark(#0f6d70,#3fb8b0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit}
+.top{background:var(--red);color:#fff;padding:14px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font:400 30px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
+.top h1 a{color:inherit;text-decoration:none}
+.chip{background:rgba(0,0,0,.22);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#ddd}.dot.on{background:#7dffb0}.dot.off{background:#ffb3b3}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.hide{display:none!important}
+.btn{min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 18px;font-weight:700;cursor:pointer}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:focus-visible,input:focus-visible,.dome:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.note{color:var(--muted);font-size:14px}
+.warn{background:var(--card);border-left:4px solid var(--red);padding:12px 14px;border-radius:8px;margin:0 0 18px}
+/* landing */
+.land{max-width:520px}
+.land h2{font:400 clamp(32px,6vw,48px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 10px;text-wrap:balance}
+.land label{display:block;font-weight:700;margin:20px 0 6px}
+.land input{width:100%;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+#code{text-transform:uppercase;letter-spacing:.2em;font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row .btn{flex:1 1 180px}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);margin:30px 0 4px;font-size:14px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+/* player */
+.play{display:flex;flex-direction:column;align-items:center;text-align:center}
+.who{font-weight:700;font-size:18px;margin:0}
+.dome{--s:min(74vw,340px);width:var(--s);height:var(--s);border-radius:50%;border:0;cursor:pointer;margin:18px 0 26px;
+ background:radial-gradient(circle at 35% 28%,#ff8a8f 0 8%,var(--red) 38%,var(--red-d) 100%);
+ box-shadow:0 14px 0 #6e0c12,0 26px 40px rgba(0,0,0,.28),inset 0 -10px 24px rgba(0,0,0,.25);
+ color:#fff;font:400 clamp(30px,9vw,48px)/1 "Bowlby One",Impact,sans-serif;transition:transform .06s,box-shadow .06s;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.dome:active:not(:disabled){transform:translateY(10px);box-shadow:0 4px 0 #6e0c12,0 10px 20px rgba(0,0,0,.25),inset 0 -6px 18px rgba(0,0,0,.3)}
+.dome.ready{animation:glow 1.6s ease-in-out infinite}
+.dome:disabled{cursor:default}
+.dome.idle{background:radial-gradient(circle at 35% 28%,#d6d0d1 0 8%,#9c9496 40%,#5f585a 100%);box-shadow:0 14px 0 #3d3738,0 26px 40px rgba(0,0,0,.2),inset 0 -10px 24px rgba(0,0,0,.25)}
+.dome.won{background:radial-gradient(circle at 35% 28%,#fff1b8 0 8%,var(--gold) 40%,var(--gold-d) 100%);box-shadow:0 14px 0 #7a5600,0 26px 40px rgba(0,0,0,.25),inset 0 -10px 24px rgba(0,0,0,.18);color:#2a1d00}
+.dome small{display:block;font:600 16px/1.3 Archivo,sans-serif;margin-top:8px}
+@keyframes glow{50%{box-shadow:0 14px 0 #6e0c12,0 26px 60px rgba(227,38,47,.55),inset 0 -10px 24px rgba(0,0,0,.25)}}
+.state{font:400 26px/1.1 "Bowlby One",Impact,sans-serif;margin:0 0 6px;text-wrap:balance}
+.mini{list-style:none;padding:0;margin:18px 0 0;width:min(100%,360px);text-align:left}
+.mini li{display:flex;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}
+.mini li.me{font-weight:700}
+/* host */
+.host{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+.board{background:var(--gold);color:#2a1d00;border-radius:22px;padding:clamp(20px,3vw,34px);min-height:220px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 10px 0 var(--gold-d)}
+.board.empty{background:var(--card);color:var(--ink);box-shadow:0 10px 0 var(--line)}
+.board .lab{font-weight:700;margin:0}
+.board .big{font:400 clamp(40px,8vw,80px)/1.02 "Bowlby One",Impact,sans-serif;margin:6px 0;overflow-wrap:anywhere}
+.board.flash{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:none}}
+ol.order{list-style:none;margin:22px 0 0;padding:0}
+ol.order li{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);font-size:18px}
+.pos{font:400 22px/1 "Bowlby One",Impact,sans-serif;width:2.2em;color:var(--red);flex:none}
+.nm{flex:1;font-weight:700;overflow-wrap:anywhere}
+.t{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;text-align:right}
+.x{min-width:44px;min-height:44px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:20px;border-radius:10px}
+.panel{background:var(--card);border-radius:18px;padding:20px;display:grid;gap:12px}
+.panel h3{margin:0;font-size:16px}
+.joinbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.qr{background:#fff;border-radius:10px;padding:6px;width:132px;height:132px}.qr svg{width:100%;height:100%;display:block}
+.code{font:400 clamp(30px,3.6vw,44px)/1 "Bowlby One",Impact,sans-serif;letter-spacing:.08em;margin:2px 0 6px}
+.link{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.small{min-height:44px;padding:6px 14px;font-size:14px}
+.qrow{display:flex;align-items:baseline;gap:12px}
+.qn{font:400 40px/1 "Bowlby One",Impact,sans-serif}
+.open{font-weight:700;color:var(--teal)}.open.lock{color:var(--red)}
+.ctrls{display:grid;gap:10px}
+.chk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--red)}
+.roster{display:flex;flex-wrap:wrap;gap:8px}
+.roster span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
+.roster span.b{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:600 12px Archivo,sans-serif}
+@media(max-width:760px){.host{grid-template-columns:minmax(0,1fr)}.panel{order:-1}}
+@media(prefers-reduced-motion:reduce){.dome.ready,.board.flash{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><a href="./">Buzz In</a></h1>
+  <span class="chip"><span class="dot" id="dot"></span><span id="conn">Ready</span></span>
+</header>
+
+<main class="band">
+  <p class="warn hide" id="err"></p>
+
+  <section id="vLand" class="land">
+    <h2>Join the game</h2>
+    <p class="note">Enter the room code on the host's screen, or scan their QR code.</p>
+    <label for="code">Room code</label>
+    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="ABCD">
+    <label for="name">Your name</label>
+    <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
+    <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
+    <p class="or">or</p>
+    <div class="row"><button class="btn" id="goHost">Host a game</button></div>
+  </section>
+
+  <section id="vPlay" class="play hide">
+    <p class="who" id="pName"></p>
+    <p class="note" id="pRound">&nbsp;</p>
+    <button class="dome idle" id="dome" disabled>WAIT</button>
+    <p class="state" id="pState">Connecting…</p>
+    <p class="note" id="pSub">&nbsp;</p>
+    <ol class="mini" id="pOrder"></ol>
+  </section>
+
+  <section id="vHost" class="hide">
+    <div class="host">
+      <div>
+        <div class="board empty" id="board">
+          <p class="lab" id="bLab">Buzzers are open</p>
+          <p class="big" id="bName">Nobody yet</p>
+          <p class="lab" id="bTime">&nbsp;</p>
+        </div>
+        <ol class="order" id="order"></ol>
+      </div>
+      <aside class="panel">
+        <div class="joinbox">
+          <div class="qr" id="qr"></div>
+          <div>
+            <h3>Room code</h3>
+            <p class="code" id="hCode">····</p>
+            <button class="btn small" id="copy">Copy join link</button>
+          </div>
+        </div>
+        <p class="link" id="hLink"></p>
+        <div class="qrow"><h3>Question</h3><span class="qn" id="qn">1</span><span class="open" id="openLab">Open</span></div>
+        <div class="ctrls">
+          <button class="btn pri" id="next">Next question</button>
+          <button class="btn" id="lock">Lock buzzers</button>
+          <label class="chk"><input type="checkbox" id="auto"> Lock after first buzz</label>
+          <label class="chk"><input type="checkbox" id="snd" checked> Sound</label>
+        </div>
+        <h3>Players here <span class="note" id="pCount"></span></h3>
+        <div class="roster" id="roster"><span>Waiting for players…</span></div>
+        <p class="note"><kbd>N</kbd> next question · <kbd>L</kbd> lock/unlock · <a href="#" id="newRoom">new room code</a></p>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<script src="peerjs.min.js"></script>
+<script src="qrcode.js"></script>
+<script>
+{
+const PREFIX = 'buzzin-ltg-';
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, 20);
+const store = { get(k){ try { return localStorage.getItem(k) } catch(e){ return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch(e){} } };
+const secs = ms => (ms / 1000).toFixed(2) + 's';
+const newRid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const genCode = () => Array.from({length:4}, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
+const validCode = c => /^[A-Z]{4}$/.test(c);
+
+let mode = 'land', peer = null;
+function status(text, cls){ $('#conn').textContent = text; $('#dot').className = 'dot ' + (cls || ''); }
+function showErr(t){ $('#err').textContent = t || ''; $('#err').classList.toggle('hide', !t); }
+function show(m){
+  mode = m;
+  $('#vLand').classList.toggle('hide', m !== 'land');
+  $('#vPlay').classList.toggle('hide', m !== 'play');
+  $('#vHost').classList.toggle('hide', m !== 'host');
+}
+
+let ac = null;
+function tone(freq, dur, type){
+  if (mode === 'host' && !$('#snd').checked) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type || 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(.14, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur);
+  } catch(e){}
+}
+async function keepAwake(){ try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch(e){} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mode !== 'land') keepAwake(); });
+
+/* ================= HOST ================= */
+const H = { code: '', q: 1, rid: newRid(), open: true, order: [], seen: new Set(), openedAt: Date.now(), players: new Map(), idTries: 0 };
+
+function startHost(fresh){
+  show('host'); tone(1, .01, 'sine'); keepAwake();
+  H.code = (!fresh && validCode(store.get('bz-host-code') || '')) ? store.get('bz-host-code') : genCode();
+  store.set('bz-host-code', H.code);
+  const url = location.origin + location.pathname + '?room=' + H.code;
+  $('#hCode').textContent = H.code;
+  $('#hLink').textContent = url;
+  try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
+  history.replaceState(null, '', location.pathname + '#host');
+  openHostPeer();
+  renderHost();
+}
+function openHostPeer(){
+  if (peer) { try { peer.destroy(); } catch(e){} }
+  status('Opening room\u2026');
+  peer = new Peer(PREFIX + H.code, Object.assign({ debug: 0 }, window.BUZZ_PEER_OPTS));
+  peer.on('open', () => { H.idTries = 0; showErr(''); status('Live \u00b7 room ' + H.code, 'on'); });
+  peer.on('connection', conn => {
+    conn.on('open', () => { H.players.set(conn.peer, { conn, name: 'Player' }); sendState(conn); renderHost(); });
+    conn.on('data', d => onHostData(conn, d));
+    conn.on('close', () => { H.players.delete(conn.peer); renderHost(); });
+    conn.on('error', () => {});
+  });
+  peer.on('disconnected', () => { status('Reconnecting\u2026'); setTimeout(() => { try { if (peer && !peer.destroyed) peer.reconnect(); } catch(e){} }, 1500); });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') {
+      // the room is still registered from a moment ago; retry, then give up and pick a new code
+      if (++H.idTries < 5) { status('Reclaiming room\u2026'); setTimeout(openHostPeer, 3000); }
+      else { H.idTries = 0; startHost(true); }
+    } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
+      status('Offline', 'off'); showErr("Can't reach the connection service. Check your internet \u2014 retrying\u2026");
+      setTimeout(openHostPeer, 4000);
+    }
+  });
+}
+function stateMsg(){ return { t: 'state', q: H.q, rid: H.rid, open: H.open, order: H.order.map(o => ({ id: o.id, n: o.name, ms: o.ms })) }; }
+function sendState(conn){ try { if (conn.open) conn.send(stateMsg()); } catch(e){} }
+function broadcast(){ const m = stateMsg(); for (const p of H.players.values()) { try { if (p.conn.open) p.conn.send(m); } catch(e){} } }
+function onHostData(conn, d){
+  if (!d || typeof d !== 'object') return;
+  const p = H.players.get(conn.peer) || { conn, name: 'Player' };
+  if (d.t === 'hello') { p.name = clean(d.name) || 'Player'; H.players.set(conn.peer, p); renderHost(); return; }
+  if (d.t === 'buzz') {
+    if (!H.open || d.rid !== H.rid || H.seen.has(conn.peer)) return;
+    H.seen.add(conn.peer);
+    const wasEmpty = !H.order.length;
+    H.order.push({ id: conn.peer, name: p.name, ms: Date.now() - H.openedAt });
+    if (wasEmpty) { tone(880, .18); setTimeout(() => tone(1320, .3), 140); const b = $('#board'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
+    else tone(520, .08, 'triangle');
+    if ($('#auto').checked) H.open = false;
+    broadcast(); renderHost();
+  }
+}
+function nextQ(){ H.q++; H.rid = newRid(); H.order = []; H.seen.clear(); H.open = true; H.openedAt = Date.now(); tone(660, .07, 'sine'); broadcast(); renderHost(); }
+function toggleLock(){ H.open = !H.open; if (H.open && !H.order.length) H.openedAt = Date.now(); broadcast(); renderHost(); }
+$('#next').addEventListener('click', nextQ);
+$('#lock').addEventListener('click', toggleLock);
+$('#order').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; H.order.splice(+b.dataset.i, 1); broadcast(); renderHost(); });
+$('#newRoom').addEventListener('click', e => { e.preventDefault(); H.players.clear(); H.order = []; H.seen.clear(); startHost(true); });
+$('#copy').addEventListener('click', async () => {
+  const url = $('#hLink').textContent;
+  try { await navigator.clipboard.writeText(url); $('#copy').textContent = 'Copied!'; }
+  catch(e) { $('#copy').textContent = 'Copy the link below'; }
+  setTimeout(() => $('#copy').textContent = 'Copy join link', 1800);
+});
+
+function renderHost(){
+  $('#qn').textContent = H.q;
+  $('#openLab').textContent = H.open ? '\u25cf Open' : '\u25cf Locked';
+  $('#openLab').classList.toggle('lock', !H.open);
+  $('#lock').textContent = H.open ? 'Lock buzzers' : 'Unlock buzzers';
+  const f = H.order[0];
+  $('#board').classList.toggle('empty', !f);
+  $('#bLab').textContent = f ? 'First in' : (H.open ? 'Buzzers are open' : 'Buzzers are locked');
+  $('#bName').textContent = f ? f.name : 'Nobody yet';
+  $('#bTime').textContent = f ? `${secs(f.ms)} after the question opened` : '\u00a0';
+  $('#order').innerHTML = H.order.map((o, i) =>
+    `<li><span class="pos">#${i + 1}</span><span class="nm">${esc(o.name)}</span><span class="t">${i ? '+' + esc(secs(o.ms - f.ms)) : esc(secs(o.ms))}</span><button class="x" data-i="${i}" aria-label="Remove ${esc(o.name)}">\u00d7</button></li>`).join('');
+  const list = [...H.players.entries()];
+  $('#pCount').textContent = list.length ? `(${list.length})` : '';
+  $('#roster').innerHTML = list.length ? list.map(([id, p]) => {
+    const i = H.order.findIndex(o => o.id === id);
+    return `<span class="${i >= 0 ? 'b' : ''}">${i >= 0 ? '#' + (i + 1) + ' ' : ''}${esc(p.name)}</span>`;
+  }).join('') : '<span>Waiting for players\u2026</span>';
+}
+
+/* ================= PLAYER ================= */
+const P = { code: '', name: '', conn: null, S: null, buzzed: null, retry: null, tries: 0 };
+
+function startPlayer(code, name){
+  P.code = code; P.name = name; store.set('bz-name', name);
+  show('play'); tone(1, .01, 'sine'); keepAwake();
+  history.replaceState(null, '', location.pathname + '?room=' + code + '#play');
+  $('#pName').textContent = name + ' \u00b7 room ' + code;
+  status('Connecting\u2026');
+  if (peer) { try { peer.destroy(); } catch(e){} }
+  peer = new Peer(Object.assign({ debug: 0 }, window.BUZZ_PEER_OPTS));
+  peer.on('open', connectToHost);
+  peer.on('disconnected', () => { setTimeout(() => { try { if (peer && !peer.destroyed) peer.reconnect(); } catch(e){} }, 1500); });
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') {
+      P.S = null; renderPlay();
+      status('Looking for room\u2026', 'off');
+      $('#pState').textContent = `Can't find room ${code}`;
+      $('#pSub').textContent = 'Check the code, or wait for the host to open the game. Retrying\u2026';
+      scheduleRetry();
+    } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
+      status('Offline', 'off'); scheduleRetry();
+    }
+  });
+  renderPlay();
+}
+function scheduleRetry(){
+  if (P.retry) return;
+  P.retry = setTimeout(() => { P.retry = null; if (peer && peer.open) connectToHost(); else if (peer && peer.disconnected && !peer.destroyed) { try { peer.reconnect(); } catch(e){} } }, Math.min(2000 + P.tries++ * 500, 6000));
+}
+function connectToHost(){
+  if (P.conn) { try { P.conn.close(); } catch(e){} }
+  const conn = peer.connect(PREFIX + P.code, { reliable: true });
+  P.conn = conn;
+  conn.on('open', () => { P.tries = 0; status('Live \u00b7 room ' + P.code, 'on'); conn.send({ t: 'hello', name: P.name }); });
+  conn.on('data', d => { if (d && d.t === 'state' && typeof d.rid === 'string') { P.S = d; renderPlay(); } });
+  conn.on('close', () => { if (P.conn !== conn) return; P.S = null; status('Reconnecting\u2026'); renderPlay(); scheduleRetry(); });
+  conn.on('error', () => {});
+}
+function buzz(){
+  const S = P.S;
+  if (!S || !S.open || P.buzzed === S.rid || !P.conn || !P.conn.open) return;
+  P.buzzed = S.rid;
+  try { P.conn.send({ t: 'buzz', rid: S.rid }); } catch(e){}
+  tone(740, .12);
+  try { navigator.vibrate && navigator.vibrate(60); } catch(e){}
+  renderPlay();
+}
+$('#dome').addEventListener('pointerdown', e => { e.preventDefault(); buzz(); });
+$('#dome').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); buzz(); } });
+
+function renderPlay(){
+  const d = $('#dome'), S = P.S;
+  let cls = 'idle', label = 'WAIT', st = 'Connecting\u2026', sub = '\u00a0', dis = true, ord = [];
+  if (S) {
+    ord = Array.isArray(S.order) ? S.order.filter(o => o && typeof o === 'object') : [];
+    $('#pRound').textContent = 'Question ' + (+S.q || 1);
+    const i = ord.findIndex(o => o.id === (peer && peer.id));
+    if (P.buzzed === S.rid) {
+      cls = 'won';
+      if (i === 0) { label = '#1'; st = 'You were first!'; sub = 'Answer away.'; }
+      else if (i > 0) { label = '#' + (i + 1); st = `You're #${i + 1}`; sub = 'First in: ' + clean(ord[0].n); }
+      else { label = '\u2026'; st = 'Buzzed!'; sub = 'Waiting for the host\u2026'; }
+    } else if (S.open) {
+      cls = 'ready'; label = 'BUZZ'; dis = false; st = 'Buzzers open';
+      sub = ord.length ? `${ord.length} already buzzed \u2014 you can still get in line.` : 'Tap the button or press space.';
+    } else { label = 'LOCKED'; st = 'Buzzers locked'; sub = 'Hang tight for the next question.'; }
+  } else $('#pRound').textContent = '\u00a0';
+  if (S || $('#pState').textContent === 'Connecting\u2026') { $('#pState').textContent = st; $('#pSub').textContent = sub; }
+  d.className = 'dome ' + cls; d.disabled = dis;
+  d.innerHTML = esc(label) + (cls === 'won' && label.startsWith('#') ? '<small>in line</small>' : '');
+  $('#pOrder').innerHTML = ord.map((o, k) => `<li class="${o.id === (peer && peer.id) ? 'me' : ''}"><span class="pos">#${k + 1}</span><span class="nm">${esc(clean(o.n) || 'Player')}</span><span class="t">${k ? '+' + esc(secs((+o.ms || 0) - (+ord[0].ms || 0))) : ''}</span></li>`).join('');
+}
+
+/* ================= keys + start ================= */
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.repeat) return;
+  if (mode === 'play' && e.code === 'Space') { e.preventDefault(); buzz(); }
+  if (mode === 'host' && (e.key === 'n' || e.key === 'N')) nextQ();
+  if (mode === 'host' && (e.key === 'l' || e.key === 'L')) toggleLock();
+});
+$('#goPlay').addEventListener('click', () => {
+  const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''), n = clean($('#name').value);
+  if (!validCode(c)) { $('#code').focus(); showErr('Room codes are 4 letters.'); return; }
+  if (!n) { $('#name').focus(); showErr('Type your name first.'); return; }
+  showErr(''); startPlayer(c, n);
+});
+$('#name').addEventListener('keydown', e => { if (e.key === 'Enter') $('#goPlay').click(); });
+$('#goHost').addEventListener('click', () => startHost(false));
+
+if (typeof Peer === 'undefined') showErr("The connection library didn't load. Refresh the page.");
+const q = new URLSearchParams(location.search), room = (q.get('room') || '').toUpperCase();
+$('#name').value = clean(store.get('bz-name')) || '';
+if (validCode(room)) $('#code').value = room;
+if (location.hash === '#host') startHost(false);
+else if (location.hash === '#play' && validCode(room) && clean(store.get('bz-name'))) startPlayer(room, clean(store.get('bz-name')));
+else { show('land'); if (validCode(room)) $('#name').focus(); }
+}
+</script>
+</body>
+</html>
