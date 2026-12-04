@@ -57,6 +57,10 @@ h3{margin:18px 0 8px;font-size:16px}
 .clock.low .ct{color:var(--gold)}
 .pic{position:relative;width:100%;aspect-ratio:4/3;max-height:60vh;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
 .pic img{max-width:100%;max-height:100%;object-fit:contain}
+.txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:#1a1517;color:#fff;gap:10px}
+.txt .tq{font:400 clamp(34px,7vw,80px)/1.05 "Bowlby One",Impact,sans-serif;overflow-wrap:anywhere;text-wrap:balance}
+.txt .tp{font-size:clamp(15px,2vw,20px);opacity:.75}
+.tile .im .tq2{font-weight:700;font-size:15px;padding:8px;text-align:center;color:#1a1517}
 .label{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;font:400 clamp(22px,4vw,40px)/1.1 "Bowlby One",Impact,sans-serif;padding:10px 18px;border-radius:12px;text-align:center;max-width:92%}
 .label.pass{background:var(--red)}
 .peek{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.75);color:#fff;font-weight:700;padding:6px 10px;border-radius:8px;font-size:15px}
@@ -100,7 +104,7 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
     <p class="note" id="loadNote">&nbsp;</p>
     <div class="row">
       <button class="btn pri" id="go" disabled>Start duel</button>
-      <button class="btn small" id="check" disabled>Check pictures</button>
+      <button class="btn small" id="check" disabled>Check the deck</button>
     </div>
     <details style="margin-top:22px"><summary style="font-weight:700;cursor:pointer;min-height:32px">Player names &amp; scores</summary>
       <div class="names" id="names" style="margin-top:10px"></div>
@@ -112,7 +116,7 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
   <section id="vDuel" class="hide duel">
     <div class="clocks" id="clocks"></div>
     <div class="pic" id="pic">
-      <img id="img" alt="">
+      <img id="img" alt=""><div class="txt hide" id="txt"><div class="tq" id="tq"></div><div class="tp" id="tp"></div></div>
       <div class="label hide" id="label"></div>
       <div class="peek hide" id="peek"></div>
       <div class="over" id="ready"><div class="big" id="readyTitle"></div><div id="readySub"></div><button class="btn pri" id="startClock" style="margin-top:10px">Start the clock</button></div>
@@ -151,6 +155,7 @@ const DECKS = {
   flags: { name: 'Flags of the world', items: ['Canada|Flag of Canada','United States|Flag of the United States','Mexico|Flag of Mexico','Brazil|Flag of Brazil','Argentina|Flag of Argentina','United Kingdom|Flag of the United Kingdom','France|Flag of France','Germany|Flag of Germany','Italy|Flag of Italy','Spain|Flag of Spain','Portugal|Flag of Portugal','Ireland|Flag of Ireland','Netherlands|Flag of the Netherlands','Belgium|Flag of Belgium','Switzerland|Flag of Switzerland','Sweden|Flag of Sweden','Norway|Flag of Norway','Denmark|Flag of Denmark','Finland|Flag of Finland','Iceland|Flag of Iceland','Greece|Flag of Greece','Turkey|Flag of Turkey','Russia|Flag of Russia','Ukraine|Flag of Ukraine','Poland|Flag of Poland','Japan|Flag of Japan','China|Flag of China','South Korea|Flag of South Korea','India|Flag of India','Pakistan|Flag of Pakistan','Australia|Flag of Australia','New Zealand|Flag of New Zealand','South Africa|Flag of South Africa','Egypt|Flag of Egypt','Kenya|Flag of Kenya','Nigeria|Flag of Nigeria','Jamaica|Flag of Jamaica','Cuba|Flag of Cuba','Israel|Flag of Israel','Saudi Arabia|Flag of Saudi Arabia','Philippines|Flag of the Philippines','Vietnam|Flag of Vietnam','Thailand|Flag of Thailand','Nepal|Flag of Nepal','Chile|Flag of Chile','Colombia|Flag of Colombia','Peru|Flag of Peru'] },
   clothing: { name: 'Clothing', items: ['Fedora','Kilt','Poncho','Beret','Sombrero','Tuxedo','Overalls','Cardigan|Cardigan (sweater)','Kimono','Tuque|Knit cap','Flip-flops','Trench coat','Hoodie','Turtleneck|Polo neck','Bow tie','Suspenders','Cowboy boot','Sari','Bandana','Mitten','Fanny pack|Waist bag','Leg warmers|Leg warmer','Parka','Moccasin','Top hat','Baseball cap','Tutu|Tutu (clothing)','Vest|Waistcoat','Balaclava|Balaclava (clothing)','Clogs|Clog','Espadrille','Raincoat','Bathrobe','Leotard','Sarong','Beanie|Beanie (seamed cap)','Toga','Jumpsuit','Apron'] },
   cheese: { name: 'Cheeses of the world', items: ['Brie','Camembert','Cheddar|Cheddar cheese','Gouda|Gouda cheese','Edam','Emmental','Gruyère|Gruyère cheese','Roquefort','Stilton|Stilton cheese','Gorgonzola','Parmesan|Parmigiano-Reggiano','Mozzarella','Feta','Halloumi','Manchego','Havarti','Pecorino Romano','Ricotta','Cottage cheese','Cream cheese','Paneer','Provolone','Burrata','Raclette','Oka|Oka cheese','Monterey Jack','Colby|Colby cheese','Mascarpone','Limburger','Wensleydale|Wensleydale cheese','Cheese curds|Cheese curd','Blue cheese','Queso fresco','Boursin|Boursin cheese','Swiss cheese|Swiss cheese (North America)'] },
+  characters: { name: 'Characters', text: true, prompt: 'Name the movie or story', items: [["Gollum", "The Lord of the Rings"],["Darth Vader", "Star Wars"],["Hermione Granger", "Harry Potter"],["Jack Sparrow", "Pirates of the Caribbean"],["Buzz Lightyear", "Toy Story"],["Scar", "The Lion King"],["Hannibal Lecter", "The Silence of the Lambs"],["Marty McFly", "Back to the Future"],["Ellen Ripley", "Alien"],["Sarah Connor", "The Terminator"],["Neo", "The Matrix"],["Katniss Everdeen", "The Hunger Games"],["Olaf", "Frozen"],["Dorothy Gale", "The Wizard of Oz"],["Atticus Finch", "To Kill a Mockingbird"],["Captain Ahab", "Moby-Dick"],["Ebenezer Scrooge", "A Christmas Carol"],["Elizabeth Bennet", "Pride and Prejudice"],["Holden Caulfield", "The Catcher in the Rye"],["Willy Wonka", "Charlie and the Chocolate Factory"],["Vito Corleone", "The Godfather"],["Jack Torrance", "The Shining"],["Norman Bates", "Psycho"],["Hans Gruber", "Die Hard"],["Maximus", "Gladiator"],["Jack Dawson", "Titanic"],["Lord Farquaad", "Shrek"],["Dory", "Finding Nemo"],["Ursula", "The Little Mermaid"],["Gaston", "Beauty and the Beast"],["Jafar", "Aladdin"],["Cruella de Vil", "101 Dalmatians"],["Captain Hook", "Peter Pan"],["Mad Hatter", "Alice in Wonderland"],["Bilbo Baggins", "The Hobbit"],["The Dude", "The Big Lebowski"],["Tyler Durden", "Fight Club"],["Andy Dufresne", "The Shawshank Redemption"],["Jules Winnfield", "Pulp Fiction"],["Ron Burgundy", "Anchorman"],["Regina George", "Mean Girls"],["Elle Woods", "Legally Blonde"],["Danny Zuko", "Grease"],["Maverick", "Top Gun"],["Ethan Hunt", "Mission: Impossible"],["Optimus Prime", "Transformers"],["Elliott", "E.T. the Extra-Terrestrial"],["Chief Brody", "Jaws"],["Dr. Alan Grant", "Jurassic Park"],["Big Brother", "Nineteen Eighty-Four (1984)"],["Jean Valjean", "Les Misérables"],["Quasimodo", "The Hunchback of Notre-Dame"],["Pennywise", "It"],["Annie Wilkes", "Misery"],["Jo March", "Little Women"],["Anne Shirley", "Anne of Green Gables"],["Mowgli", "The Jungle Book"],["Aslan", "The Chronicles of Narnia"],["Bella Swan", "Twilight"],["Lightning McQueen", "Cars"],["Remy", "Ratatouille"],["Carl Fredricksen", "Up"],["Mike Wazowski", "Monsters, Inc."],["Gru", "Despicable Me"],["Po", "Kung Fu Panda"],["Hiccup", "How to Train Your Dragon"],["Mr. Miyagi", "The Karate Kid"],["Rick Deckard", "Blade Runner"],["HAL 9000", "2001: A Space Odyssey"],["Captain Nemo", "Twenty Thousand Leagues Under the Seas"]] },
   food: { name: 'Food', items: ['Poutine','Pizza','Sushi','Taco','Hamburger','Lasagna','Pad thai','Croissant','Butter tart','Nanaimo bar','Ramen','Paella','Falafel','Pierogi','Spring roll','Bagel','Pancake','Waffle','Churro','Burrito','Hot dog','Fish and chips','Shepherd\'s pie','Macaron','Pretzel','Samosa','Tiramisu','Cheesecake','Doughnut','Mac and cheese|Macaroni and cheese','Caesar salad','Peking duck','Guacamole','Nachos','Shawarma','Crêpe','Tourtière','Montreal smoked meat|Montreal-style smoked meat','Pho','Bánh mì','Lobster roll','Butter chicken','Eggs Benedict','Grilled cheese|Cheese sandwich','Chicken nuggets|Chicken nugget','Dumplings|Dumpling','Banana split','Fondue','Gnocchi','Baklava'] }
 };
 const parse = s => { const [a, t] = s.split('|'); return { a, t: t || a }; };
@@ -167,6 +172,7 @@ function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add(
 /* ---------- pictures from Wikipedia (free licences only) ---------- */
 async function loadDeck(key){
   if (cache[key]) return cache[key];
+  if (DECKS[key].text) return (cache[key] = DECKS[key].items.map(([q, a]) => ({ q, a })));
   try { const c = JSON.parse(sessionStorage.getItem('bz-duel-' + key) || 'null'); if (c && c.length) return (cache[key] = c); } catch(e){}
   const items = DECKS[key].items.map(parse), out = [];
   for (let i = 0; i < items.length; i += 45) {
@@ -206,7 +212,7 @@ $('#names').addEventListener('input', e => { const i = +e.target.dataset.n; S.pl
 $('#resetWins').addEventListener('click', () => { S.players.forEach(p => p.w = 0); save(); renderPlayers(); });
 
 function renderCats(){
-  $('#cats').innerHTML = Object.entries(DECKS).map(([k, d]) => `<button class="cat${k === cat ? ' sel' : ''}" data-c="${k}">${esc(d.name)}<small>${cache[k] ? playable(k).length + ' pictures' : DECKS[k].items.length + ' items'}</small></button>`).join('');
+  $('#cats').innerHTML = Object.entries(DECKS).map(([k, d]) => `<button class="cat${k === cat ? ' sel' : ''}" data-c="${k}">${esc(d.name)}<small>${DECKS[k].text ? 'Name only · ' + DECKS[k].items.length + ' cards' : cache[k] ? playable(k).length + ' pictures' : DECKS[k].items.length + ' items'}</small></button>`).join('');
 }
 $('#cats').addEventListener('click', async e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
@@ -215,7 +221,7 @@ $('#cats').addEventListener('click', async e => {
   try {
     await loadDeck(cat);
     const n = playable(cat).length;
-    $('#loadNote').textContent = n ? `${n} pictures ready for ${DECKS[cat].name}.` : 'No pictures came back for this category.';
+    $('#loadNote').textContent = n ? `${n} ${DECKS[cat].text ? 'cards' : 'pictures'} ready for ${DECKS[cat].name}.` : 'No pictures came back for this category.';
     $('#go').disabled = $('#check').disabled = !n;
   } catch(err) { $('#loadNote').textContent = "Couldn't reach Wikipedia for pictures. Check the internet connection and tap the category again."; }
   renderCats();
@@ -228,7 +234,7 @@ function openCheck(){
 }
 function renderGrid(){
   const rem = S.removed[cat] || [];
-  $('#grid').innerHTML = (cache[cat] || []).map(x => `<div class="tile${rem.includes(x.a) ? ' off' : ''}"><div class="im"><img loading="lazy" src="${esc(x.src)}" alt="${esc(x.a)}"></div><div class="tt"><a href="https://en.wikipedia.org/wiki/File:${encodeURIComponent(x.file)}" target="_blank" rel="noopener">${esc(x.a)}</a><button data-x="${esc(x.a)}" aria-label="${rem.includes(x.a) ? 'Put back' : 'Remove'} ${esc(x.a)}">${rem.includes(x.a) ? '↺' : '✕'}</button></div></div>`).join('');
+  $('#grid').innerHTML = (cache[cat] || []).map(x => `<div class="tile${rem.includes(x.a) ? ' off' : ''}"><div class="im">${x.q ? `<span class="tq2">${esc(x.q)}</span>` : `<img loading="lazy" src="${esc(x.src)}" alt="${esc(x.a)}">`}</div><div class="tt">${x.q ? `<span>${esc(x.a)}</span>` : `<a href="https://en.wikipedia.org/wiki/File:${encodeURIComponent(x.file)}" target="_blank" rel="noopener">${esc(x.a)}</a>`}<button data-x="${esc(x.a)}" aria-label="${rem.includes(x.a) ? 'Put back' : 'Remove'} ${esc(x.a)}">${rem.includes(x.a) ? '↺' : '✕'}</button></div></div>`).join('');
 }
 $('#grid').addEventListener('click', e => {
   const b = e.target.closest('[data-x]'); if (!b) return;
@@ -237,7 +243,7 @@ $('#grid').addEventListener('click', e => {
   save(); renderGrid();
 });
 $('#check').addEventListener('click', openCheck);
-$('#checkBack').addEventListener('click', () => { $('#vCheck').classList.add('hide'); $('#vSetup').classList.remove('hide'); const n = playable(cat).length; $('#loadNote').textContent = `${n} pictures ready for ${DECKS[cat].name}.`; renderCats(); });
+$('#checkBack').addEventListener('click', () => { $('#vCheck').classList.add('hide'); $('#vSetup').classList.remove('hide'); const n = playable(cat).length; $('#loadNote').textContent = `${n} ${DECKS[cat].text ? 'cards' : 'pictures'} ready for ${DECKS[cat].name}.`; renderCats(); });
 $('#checkReload').addEventListener('click', async () => { delete cache[cat]; try { sessionStorage.removeItem('bz-duel-' + cat); } catch(e){} try { await loadDeck(cat); } catch(e){} renderGrid(); });
 
 /* ---------- duel ---------- */
@@ -251,13 +257,15 @@ function startDuel(){
   $('#ready').classList.remove('hide'); $('#done').classList.add('hide'); $('#label').classList.add('hide');
   $('#readyTitle').textContent = DECKS[cat].name;
   $('#readySub').textContent = `${S.players[pair[0]].n} goes first, then ${S.players[pair[1]].n}.`;
-  $('#img').removeAttribute('src');
+  $('#img').removeAttribute('src'); $('#txt').classList.add('hide');
   renderClocks(); setBtns(); renderPlayers(); window.scrollTo(0, 0);
 }
 function current(){ return D.deck[D.i % D.deck.length]; }
 function showPic(){
-  const x = current(); $('#img').src = x.src; $('#img').alt = 'Mystery picture';
-  for (let k = 1; k <= 3; k++) { const n = D.deck[(D.i + k) % D.deck.length]; if (n) { const im = new Image(); im.src = n.src; } }
+  const x = current();
+  if (x.q) { $('#img').classList.add('hide'); $('#txt').classList.remove('hide'); $('#tq').textContent = x.q; $('#tp').textContent = DECKS[cat].prompt || ''; }
+  else { $('#txt').classList.add('hide'); $('#img').classList.remove('hide'); $('#img').src = x.src; $('#img').alt = 'Mystery picture';
+    for (let k = 1; k <= 3; k++) { const n = D.deck[(D.i + k) % D.deck.length]; if (n && n.src) { const im = new Image(); im.src = n.src; } } }
   (S.used[cat] = S.used[cat] || []).includes(x.a) || S.used[cat].push(x.a); save();
 }
 function renderClocks(){
