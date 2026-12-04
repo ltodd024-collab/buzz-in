@@ -117,10 +117,11 @@ li.done .si{opacity:.5}
         <label style="flex:0 1 110px">Points<input id="ePts" type="number" min="0" step="10"></label>
       </div>
       <label>YouTube karaoke link<input id="eUrl" inputmode="url" placeholder="https://youtu.be/…"></label>
-      <p class="note" style="margin:0">Play the video below with its own controls. When you hear the lead-in you want, tap <b>Set start here</b>. When the line you want players to sing is about to start, tap <b>Set stop here</b>. Nudge it until the screen stops just before the lyric appears.</p>
+      <p class="note" style="margin:0">Play the video below with its own controls. When you hear the lead-in you want, tap <b>Set start here</b>. Karaoke videos show the next line early, so tap <b>Hide screen here</b> the moment that line first appears on screen (the screen goes black but the music keeps playing). Then tap <b>Set stop here</b> right before the line is sung (the music pauses). Use <b>Test the stop</b> and the nudge buttons to fine-tune.</p>
       <div class="marks">
         <div class="mark"><span class="note">Start (lead-in)</span><span class="tv" id="eStartV">—</span><button class="btn small" id="eStartSet">Set start here</button><div class="nudge"><button class="btn small" data-n="start" data-d="-1">−1s</button><button class="btn small" data-n="start" data-d="1">+1s</button></div></div>
-        <div class="mark"><span class="note">Stop (hide lyrics)</span><span class="tv" id="eStopV">—</span><button class="btn small pri" id="eStopSet">Set stop here</button><div class="nudge"><button class="btn small" data-n="stop" data-d="-0.5">−0.5s</button><button class="btn small" data-n="stop" data-d="0.5">+0.5s</button></div></div>
+        <div class="mark"><span class="note">Hide screen (music keeps playing)</span><span class="tv" id="eHideV">—</span><button class="btn small" id="eHideSet">Hide screen here</button><div class="nudge"><button class="btn small" data-n="hide" data-d="-0.5">−0.5s</button><button class="btn small" data-n="hide" data-d="0.5">+0.5s</button></div></div>
+        <div class="mark"><span class="note">Stop (music pauses)</span><span class="tv" id="eStopV">—</span><button class="btn small pri" id="eStopSet">Set stop here</button><div class="nudge"><button class="btn small" data-n="stop" data-d="-0.5">−0.5s</button><button class="btn small" data-n="stop" data-d="0.5">+0.5s</button></div></div>
       </div>
       <div class="row"><button class="btn small" id="eTest">Test the stop</button><button class="btn small ok" id="eSave">Save song</button><button class="btn small" id="eCancel">Cancel</button><button class="btn small" id="eDelete">Delete song</button></div>
     </div>
@@ -154,6 +155,7 @@ try { S = JSON.parse(store.get('bz-lyrics') || 'null'); } catch(e) { S = null; }
 if (!S || !Array.isArray(S.songs)) S = { songs: DEFAULT, teams: [{ n: 'Team A', s: 0 }, { n: 'Team B', s: 0 }], sel: 0, done: [] };
 const save = () => store.set('bz-lyrics', JSON.stringify(S));
 const ready = s => ytId(s.url) && s.stop != null;
+const hideAt = s => s.hide != null && s.hide <= s.stop ? s.hide : Math.max(0, s.stop - 3);
 
 let cur = -1, mode = 'list', draft = null, player = null, apiReady = false, poll = null, phase = 'idle', revealTimer = null;
 
@@ -211,21 +213,23 @@ function openPlay(i){
 }
 function setPhase(p){
   phase = p;
-  $('#blackout').classList.toggle('hide', p !== 'stopped' && p !== 'judged');
+  $('#blackout').classList.toggle('hide', !['hidden', 'stopped', 'judged'].includes(p));
+  document.querySelector('#blackout .big').textContent = p === 'hidden' ? 'Listen…' : "What's the next line?";
   $('#pPlay').textContent = p === 'idle' ? '▶ Play to the stop' : '↺ Replay lead-in';
-  $('#pPlay').disabled = p === 'playing';
+  $('#pPlay').disabled = p === 'playing' || p === 'hidden';
   $('#pReveal').disabled = !(p === 'stopped' || p === 'judged');
   $('#pRight').disabled = $('#pWrong').disabled = p !== 'stopped';
   const t = S.teams[S.sel] ? S.teams[S.sel].n : 'Team';
-  $('#boSub').textContent = p === 'judged' ? 'Tap Reveal to hear the real line' : `${t}, sing the next line — then the host reveals`;
-  $('#playHint').textContent = { idle: 'Pick the team answering above, then play.', playing: 'Playing the lead-in… the screen will black out at the stop.', stopped: 'Lyrics hidden. Let them sing, then mark it or reveal.', judged: 'Marked. Reveal to check the real line, or go to the next song.', revealed: 'Revealed. Next song when you’re ready.' }[p];
+  $('#boSub').textContent = p === 'judged' ? 'Tap Reveal to hear the real line' : p === 'hidden' ? `${t}, get ready to sing the next line` : `${t}, sing the next line — then the host reveals`;
+  $('#playHint').textContent = { idle: 'Pick the team answering above, then play.', playing: 'Playing the lead-in… the screen will black out before the next line shows.', hidden: 'Screen hidden — music still playing until the stop.', stopped: 'Lyrics hidden. Let them sing, then mark it or reveal.', judged: 'Marked. Reveal to check the real line, or go to the next song.', revealed: 'Revealed. Next song when you’re ready.' }[p];
 }
 $('#pPlay').addEventListener('click', () => {
   const s = S.songs[cur]; if (!player || !s) return;
   const lead = s.start != null ? s.start : Math.max(0, s.stop - 20);
   stopPoll(); setPhase('playing');
   try { player.seekTo(lead, true); player.playVideo(); } catch(e){}
-  poll = setInterval(() => { if (now() >= s.stop - 0.05) { try { player.pauseVideo(); } catch(e){} stopPoll(); setPhase('stopped'); } }, 40);
+  const hide = hideAt(s);
+  poll = setInterval(() => { const t = now(); if (t >= s.stop - 0.05) { try { player.pauseVideo(); } catch(e){} stopPoll(); setPhase('stopped'); } else if (t >= hide && phase === 'playing') setPhase('hidden'); }, 40);
 });
 $('#pReveal').addEventListener('click', () => {
   const s = S.songs[cur]; stopPoll(); setPhase('revealed');
@@ -256,9 +260,10 @@ function openEdit(i){
   if (ytId(draft.url)) loadVideo(ytId(draft.url), draft.start || 0);
   renderMarks(); show('edit');
 }
-function renderMarks(){ $('#eStartV').textContent = fmt(draft.start); $('#eStopV').textContent = fmt(draft.stop); }
+function renderMarks(){ $('#eStartV').textContent = fmt(draft.start); $('#eHideV').textContent = draft.hide != null ? fmt(draft.hide) : (draft.stop != null ? fmt(Math.max(0, draft.stop - 3)) + ' (auto)' : '—'); $('#eStopV').textContent = fmt(draft.stop); }
 $('#eUrl').addEventListener('change', () => { draft.url = $('#eUrl').value.trim(); const id = ytId(draft.url); if (id) loadVideo(id, 0); else vidError(2); });
 $('#eStartSet').addEventListener('click', () => { draft.start = Math.round(now() * 10) / 10; renderMarks(); });
+$('#eHideSet').addEventListener('click', () => { draft.hide = Math.round(now() * 10) / 10; renderMarks(); });
 $('#eStopSet').addEventListener('click', () => { draft.stop = Math.round(now() * 10) / 10; try { player.pauseVideo(); } catch(e){} renderMarks(); });
 document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.n; if (draft[k] == null) draft[k] = Math.round(now() * 10) / 10;
@@ -268,13 +273,16 @@ $('#eTest').addEventListener('click', () => {
   if (draft.stop == null || !player) return;
   const lead = draft.start != null ? draft.start : Math.max(0, draft.stop - 8);
   stopPoll(); $('#blackout').classList.add('hide');
-  try { player.seekTo(Math.max(lead, draft.stop - 8), true); player.playVideo(); } catch(e){}
-  poll = setInterval(() => { if (now() >= draft.stop - 0.05) { try { player.pauseVideo(); } catch(e){} stopPoll(); $('#blackout').classList.remove('hide'); setTimeout(() => $('#blackout').classList.add('hide'), 1500); } }, 40);
+  const hide = hideAt(draft);
+  document.querySelector('#blackout .big').textContent = 'Listen…'; $('#boSub').textContent = 'Test: screen hidden, music playing';
+  try { player.seekTo(Math.max(lead, Math.min(hide, draft.stop) - 6), true); player.playVideo(); } catch(e){}
+  poll = setInterval(() => { const t = now(); if (t >= hide) $('#blackout').classList.remove('hide'); if (t >= draft.stop - 0.05) { try { player.pauseVideo(); } catch(e){} stopPoll(); document.querySelector('#blackout .big').textContent = "What's the next line?"; $('#boSub').textContent = 'Test: music paused at the stop'; setTimeout(() => $('#blackout').classList.add('hide'), 2500); } }, 40);
 });
 $('#eSave').addEventListener('click', () => {
   draft.title = $('#eTitle').value.trim(); draft.artist = $('#eArtist').value.trim(); draft.url = $('#eUrl').value.trim();
   draft.pts = Math.max(0, parseInt($('#ePts').value, 10) || 0);
   if (draft.start != null && draft.stop != null && draft.start >= draft.stop) draft.start = null;
+  if (draft.hide != null && draft.stop != null && draft.hide > draft.stop) draft.hide = draft.stop;
   S.songs[cur] = draft; save(); show('list');
 });
 $('#eCancel').addEventListener('click', () => show('list'));
