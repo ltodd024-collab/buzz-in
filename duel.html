@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buzz In · Category Duel</title>
+<meta name="theme-color" content="#e3262f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
+--line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
+--red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0);--ok:#1f9d55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,select{font:inherit}
+.top{background:var(--red);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font:400 26px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
+.top a{color:#fff;font-weight:700;font-size:14px}
+.band{padding:clamp(14px,3vw,32px) max(4vw,14px);max-width:1200px;margin:0 auto}
+.hide{display:none!important}
+.btn{min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.small{min-height:40px;padding:6px 12px;font-size:14px;border-width:1.5px}
+.note{color:var(--muted);font-size:14px}
+.warn{background:var(--card);border-left:4px solid var(--red);padding:12px 14px;border-radius:8px;margin:12px 0}
+h2{font:400 clamp(24px,4vw,36px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 8px}
+h3{margin:18px 0 8px;font-size:16px}
+/* players */
+.players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pcard{border-radius:14px;padding:10px 12px;color:#fff;border:3px solid transparent;cursor:pointer;text-align:left}
+.pcard.in{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+.pcard .pn{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.pcard .pw{font:400 clamp(24px,4vw,36px)/1 "Bowlby One",Impact,sans-serif}
+.pcard .pw small{font:600 12px Archivo,sans-serif;opacity:.9}
+/* categories */
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cat{min-height:72px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer;padding:10px;text-align:left}
+.cat.sel{border-color:var(--red);background:var(--red);color:#fff}
+.cat small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.row label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.row select,.names input{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:6px 10px;font-size:16px}
+.names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.names input{width:100%}
+/* duel */
+.duel{display:grid;gap:12px}
+.clocks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.clock{border-radius:16px;padding:12px 14px;color:#fff;opacity:.45;transition:opacity .15s}
+.clock.on{opacity:1;box-shadow:0 0 0 4px var(--gold)}
+.clock .cn{font-weight:700;overflow-wrap:anywhere}
+.clock .ct{font:400 clamp(40px,8vw,72px)/1 "Bowlby One",Impact,sans-serif;font-variant-numeric:tabular-nums}
+.clock.low .ct{color:var(--gold)}
+.pic{position:relative;width:100%;aspect-ratio:4/3;max-height:60vh;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.pic img{max-width:100%;max-height:100%;object-fit:contain}
+.label{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;font:400 clamp(22px,4vw,40px)/1.1 "Bowlby One",Impact,sans-serif;padding:10px 18px;border-radius:12px;text-align:center;max-width:92%}
+.label.pass{background:var(--red)}
+.peek{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.75);color:#fff;font-weight:700;padding:6px 10px;border-radius:8px;font-size:15px}
+.over{position:absolute;inset:0;background:rgba(13,10,11,.9);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:20px}
+.over .big{font:400 clamp(30px,6vw,60px)/1.05 "Bowlby One",Impact,sans-serif;color:var(--gold)}
+.acts{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.acts .btn{min-height:64px;font-size:18px}
+.toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-20px);opacity:0;background:var(--ok);color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;transition:.2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+/* deck check */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.tile{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);font-size:13px}
+.tile .im{aspect-ratio:1;background:#fff;display:flex;align-items:center;justify-content:center}
+.tile img{max-width:100%;max-height:100%;object-fit:contain}
+.tile .tt{padding:6px 8px;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.tile.off{opacity:.35}
+.tile button{border:0;background:none;color:var(--red);font-weight:700;cursor:pointer;min-height:32px}
+.tile a{color:var(--muted)}
+footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
+@media(max-width:600px){.acts{grid-template-columns:1fr 1fr}.acts .btn:first-child{grid-column:1/-1}.names{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.toast,.clock{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Category Duel</h1><a href="./">Buzz In</a></header>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<main class="band">
+  <div class="players" id="players"></div>
+
+  <!-- SETUP -->
+  <section id="vSetup">
+    <h3>Next duel</h3>
+    <p class="note" id="pairNote"></p>
+    <h3>Pick a category</h3>
+    <div class="cats" id="cats"></div>
+    <div class="row">
+      <label>Clock <select id="secs"><option>30</option><option selected>45</option><option>60</option></select> seconds each</label>
+      <label>Pass costs <select id="pen"><option>2</option><option selected>3</option><option>5</option></select> seconds</label>
+    </div>
+    <p class="note" id="loadNote">&nbsp;</p>
+    <div class="row">
+      <button class="btn pri" id="go" disabled>Start duel</button>
+      <button class="btn small" id="check" disabled>Check pictures</button>
+    </div>
+    <details style="margin-top:22px"><summary style="font-weight:700;cursor:pointer;min-height:32px">Player names &amp; scores</summary>
+      <div class="names" id="names" style="margin-top:10px"></div>
+      <div class="row"><button class="btn small" id="resetWins">Reset wins</button></div>
+    </details>
+  </section>
+
+  <!-- DUEL -->
+  <section id="vDuel" class="hide duel">
+    <div class="clocks" id="clocks"></div>
+    <div class="pic" id="pic">
+      <img id="img" alt="">
+      <div class="label hide" id="label"></div>
+      <div class="peek hide" id="peek"></div>
+      <div class="over" id="ready"><div class="big" id="readyTitle"></div><div id="readySub"></div><button class="btn pri" id="startClock" style="margin-top:10px">Start the clock</button></div>
+      <div class="over hide" id="done"><div class="big" id="doneTitle"></div><div id="doneSub"></div><button class="btn pri" id="nextDuel" style="margin-top:10px">Next duel</button></div>
+    </div>
+    <div class="acts">
+      <button class="btn ok" id="right">✓ Correct</button>
+      <button class="btn pri" id="pass">Pass</button>
+      <button class="btn" id="peekBtn">Hold: answer</button>
+    </div>
+    <div class="row"><button class="btn small" id="quit">End duel early</button><span class="note"><b>C</b> or space = correct · <b>P</b> = pass · hold <b>A</b> = see answer</span></div>
+  </section>
+
+  <!-- CHECK -->
+  <section id="vCheck" class="hide">
+    <h2 id="checkTitle"></h2>
+    <p class="note">Tap ✕ on any picture that's wrong, unclear or gives the answer away. It's left out of the game on this device.</p>
+    <div class="row"><button class="btn small" id="checkBack">← Back</button><button class="btn small" id="checkReload">Reload pictures</button></div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+<footer class="note">Pictures load from Wikipedia and Wikimedia Commons, freely licensed images only. In "Check pictures," tap a name to see the image's source and license.</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k){ try { return localStorage.getItem(k) } catch(e){ return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch(e){} } };
+const COLORS = ['#2364d2', '#e0701a', '#178a4a'];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// "Answer" or "Answer|Wikipedia article title"
+const DECKS = {
+  instruments: { name: 'Musical instruments', items: ['Violin','Cello','Double bass','Harp','Trumpet','Trombone','French horn','Tuba','Clarinet','Flute','Saxophone','Oboe','Bassoon','Accordion','Banjo','Ukulele','Harmonica','Bagpipes','Xylophone','Triangle|Triangle (musical instrument)','Tambourine','Bongos|Bongo drum','Sitar','Didgeridoo','Theremin','Mandolin','Piccolo','Glockenspiel','Steel drum|Steelpan','Maracas|Maraca','Harpsichord','Pipe organ','Electric guitar','Acoustic guitar','Drum kit','Keytar','Kazoo','Bugle','Sousaphone','Castanets'] },
+  dogs: { name: 'Dog breeds', items: ['Beagle','Poodle','Golden Retriever','Labrador Retriever','German Shepherd','Dachshund','Bulldog','French Bulldog','Pug','Chihuahua|Chihuahua (dog)','Siberian Husky','Border Collie','Dalmatian|Dalmatian dog','Great Dane','St. Bernard|St. Bernard (dog)','Boxer|Boxer (dog)','Rottweiler','Shih Tzu','Pomeranian|Pomeranian dog','Corgi|Pembroke Welsh Corgi','Bernese Mountain Dog','Newfoundland|Newfoundland dog','Basset Hound','Bloodhound','Greyhound','Doberman|Dobermann','Yorkshire Terrier','Shiba Inu','Chow Chow','Afghan Hound','Bichon Frisé','Australian Shepherd','Nova Scotia Duck Tolling Retriever','Weimaraner','Schnauzer|Miniature Schnauzer','Samoyed|Samoyed dog','Bull Terrier','Shar Pei','Maltese|Maltese dog','Jack Russell Terrier'] },
+  flags: { name: 'Flags of the world', items: ['Canada|Flag of Canada','United States|Flag of the United States','Mexico|Flag of Mexico','Brazil|Flag of Brazil','Argentina|Flag of Argentina','United Kingdom|Flag of the United Kingdom','France|Flag of France','Germany|Flag of Germany','Italy|Flag of Italy','Spain|Flag of Spain','Portugal|Flag of Portugal','Ireland|Flag of Ireland','Netherlands|Flag of the Netherlands','Belgium|Flag of Belgium','Switzerland|Flag of Switzerland','Sweden|Flag of Sweden','Norway|Flag of Norway','Denmark|Flag of Denmark','Finland|Flag of Finland','Iceland|Flag of Iceland','Greece|Flag of Greece','Turkey|Flag of Turkey','Russia|Flag of Russia','Ukraine|Flag of Ukraine','Poland|Flag of Poland','Japan|Flag of Japan','China|Flag of China','South Korea|Flag of South Korea','India|Flag of India','Pakistan|Flag of Pakistan','Australia|Flag of Australia','New Zealand|Flag of New Zealand','South Africa|Flag of South Africa','Egypt|Flag of Egypt','Kenya|Flag of Kenya','Nigeria|Flag of Nigeria','Jamaica|Flag of Jamaica','Cuba|Flag of Cuba','Israel|Flag of Israel','Saudi Arabia|Flag of Saudi Arabia','Philippines|Flag of the Philippines','Vietnam|Flag of Vietnam','Thailand|Flag of Thailand','Nepal|Flag of Nepal','Chile|Flag of Chile','Colombia|Flag of Colombia','Peru|Flag of Peru'] },
+  clothing: { name: 'Clothing', items: ['Fedora','Kilt','Poncho','Beret','Sombrero','Tuxedo','Overalls','Cardigan|Cardigan (sweater)','Kimono','Tuque|Knit cap','Flip-flops','Trench coat','Hoodie','Turtleneck|Polo neck','Bow tie','Suspenders','Cowboy boot','Sari','Bandana','Mitten','Fanny pack|Waist bag','Leg warmers|Leg warmer','Parka','Moccasin','Top hat','Baseball cap','Tutu|Tutu (clothing)','Vest|Waistcoat','Balaclava|Balaclava (clothing)','Clogs|Clog','Espadrille','Raincoat','Bathrobe','Leotard','Sarong','Beanie|Beanie (seamed cap)','Toga','Jumpsuit','Apron'] },
+  cheese: { name: 'Cheeses of the world', items: ['Brie','Camembert','Cheddar|Cheddar cheese','Gouda|Gouda cheese','Edam','Emmental','Gruyère|Gruyère cheese','Roquefort','Stilton|Stilton cheese','Gorgonzola','Parmesan|Parmigiano-Reggiano','Mozzarella','Feta','Halloumi','Manchego','Havarti','Pecorino Romano','Ricotta','Cottage cheese','Cream cheese','Paneer','Provolone','Burrata','Raclette','Oka|Oka cheese','Monterey Jack','Colby|Colby cheese','Mascarpone','Limburger','Wensleydale|Wensleydale cheese','Cheese curds|Cheese curd','Blue cheese','Queso fresco','Boursin|Boursin cheese','Swiss cheese|Swiss cheese (North America)'] },
+  food: { name: 'Food', items: ['Poutine','Pizza','Sushi','Taco','Hamburger','Lasagna','Pad thai','Croissant','Butter tart','Nanaimo bar','Ramen','Paella','Falafel','Pierogi','Spring roll','Bagel','Pancake','Waffle','Churro','Burrito','Hot dog','Fish and chips','Shepherd\'s pie','Macaron','Pretzel','Samosa','Tiramisu','Cheesecake','Doughnut','Mac and cheese|Macaroni and cheese','Caesar salad','Peking duck','Guacamole','Nachos','Shawarma','Crêpe','Tourtière','Montreal smoked meat|Montreal-style smoked meat','Pho','Bánh mì','Lobster roll','Butter chicken','Eggs Benedict','Grilled cheese|Cheese sandwich','Chicken nuggets|Chicken nugget','Dumplings|Dumpling','Banana split','Fondue','Gnocchi','Baklava'] }
+};
+const parse = s => { const [a, t] = s.split('|'); return { a, t: t || a }; };
+
+let S;
+try { S = JSON.parse(store.get('bz-duel') || 'null'); } catch(e) { S = null; }
+if (!S || !Array.isArray(S.players)) S = { players: [{ n: 'Player 1', w: 0 }, { n: 'Player 2', w: 0 }, { n: 'Player 3', w: 0 }], turn: 0, removed: {}, used: {} };
+const save = () => store.set('bz-duel', JSON.stringify(S));
+const PAIRS = [[0, 1], [1, 2], [2, 0]];
+let pair = PAIRS[S.turn % 3].slice(), cat = null, cache = {}, D = null;
+
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1100); }
+
+/* ---------- pictures from Wikipedia (free licences only) ---------- */
+async function loadDeck(key){
+  if (cache[key]) return cache[key];
+  try { const c = JSON.parse(sessionStorage.getItem('bz-duel-' + key) || 'null'); if (c && c.length) return (cache[key] = c); } catch(e){}
+  const items = DECKS[key].items.map(parse), out = [];
+  for (let i = 0; i < items.length; i += 45) {
+    const chunk = items.slice(i, i + 45);
+    const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize=900&pilicense=free&titles=' + encodeURIComponent(chunk.map(x => x.t).join('|'));
+    const r = await fetch(url); if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json(), q = j.query || {};
+    const fwd = {}; for (const m of [...(q.normalized || []), ...(q.redirects || [])]) fwd[m.from] = m.to;
+    const resolve = t => { let k = t, n = 0; while (fwd[k] && n++ < 5) k = fwd[k]; return k; };
+    const pages = {}; for (const p of q.pages || []) pages[p.title] = p;
+    for (const it of chunk) {
+      const p = pages[resolve(it.t)];
+      if (p && p.thumbnail && p.thumbnail.source) out.push({ a: it.a, src: p.thumbnail.source, file: p.pageimage || '', page: p.title });
+    }
+  }
+  try { sessionStorage.setItem('bz-duel-' + key, JSON.stringify(out)); } catch(e){}
+  return (cache[key] = out);
+}
+const playable = key => (cache[key] || []).filter(x => !(S.removed[key] || []).includes(x.a));
+
+/* ---------- setup ---------- */
+function renderPlayers(){
+  const inDuel = $('#vSetup').classList.contains('hide') ? pair : pair;
+  $('#players').innerHTML = S.players.map((p, i) => `<button class="pcard${inDuel.includes(i) ? ' in' : ''}" data-p="${i}" style="background:${COLORS[i]}"><div class="pn">${esc(p.n)}</div><div class="pw">${esc(p.w)} <small>win${p.w === 1 ? '' : 's'}</small></div></button>`).join('');
+  $('#pairNote').innerHTML = `<b>${esc(S.players[pair[0]].n)}</b> vs <b>${esc(S.players[pair[1]].n)}</b> · ${esc(S.players[3 - pair[0] - pair[1]].n)} sits out. Tap the players above to change who duels.`;
+}
+$('#players').addEventListener('click', e => {
+  if (!$('#vDuel').classList.contains('hide')) return;
+  const b = e.target.closest('[data-p]'); if (!b) return; const i = +b.dataset.p;
+  if (pair.includes(i)) return;
+  pair = [pair[1], i]; renderPlayers();
+});
+function renderNames(){
+  $('#names').innerHTML = S.players.map((p, i) => `<input maxlength="20" data-n="${i}" value="${esc(p.n)}" aria-label="Player ${i + 1} name">`).join('');
+}
+$('#names').addEventListener('input', e => { const i = +e.target.dataset.n; S.players[i].n = e.target.value.trim().slice(0, 20) || 'Player ' + (i + 1); save(); renderPlayers(); });
+$('#resetWins').addEventListener('click', () => { S.players.forEach(p => p.w = 0); save(); renderPlayers(); });
+
+function renderCats(){
+  $('#cats').innerHTML = Object.entries(DECKS).map(([k, d]) => `<button class="cat${k === cat ? ' sel' : ''}" data-c="${k}">${esc(d.name)}<small>${cache[k] ? playable(k).length + ' pictures' : DECKS[k].items.length + ' items'}</small></button>`).join('');
+}
+$('#cats').addEventListener('click', async e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  cat = b.dataset.c; renderCats(); $('#go').disabled = $('#check').disabled = true;
+  $('#loadNote').textContent = 'Loading pictures…';
+  try {
+    await loadDeck(cat);
+    const n = playable(cat).length;
+    $('#loadNote').textContent = n ? `${n} pictures ready for ${DECKS[cat].name}.` : 'No pictures came back for this category.';
+    $('#go').disabled = $('#check').disabled = !n;
+  } catch(err) { $('#loadNote').textContent = "Couldn't reach Wikipedia for pictures. Check the internet connection and tap the category again."; }
+  renderCats();
+});
+
+/* ---------- check pictures ---------- */
+function openCheck(){
+  $('#vSetup').classList.add('hide'); $('#vCheck').classList.remove('hide');
+  $('#checkTitle').textContent = DECKS[cat].name; renderGrid();
+}
+function renderGrid(){
+  const rem = S.removed[cat] || [];
+  $('#grid').innerHTML = (cache[cat] || []).map(x => `<div class="tile${rem.includes(x.a) ? ' off' : ''}"><div class="im"><img loading="lazy" src="${esc(x.src)}" alt="${esc(x.a)}"></div><div class="tt"><a href="https://en.wikipedia.org/wiki/File:${encodeURIComponent(x.file)}" target="_blank" rel="noopener">${esc(x.a)}</a><button data-x="${esc(x.a)}" aria-label="${rem.includes(x.a) ? 'Put back' : 'Remove'} ${esc(x.a)}">${rem.includes(x.a) ? '↺' : '✕'}</button></div></div>`).join('');
+}
+$('#grid').addEventListener('click', e => {
+  const b = e.target.closest('[data-x]'); if (!b) return;
+  const a = b.dataset.x, rem = S.removed[cat] = S.removed[cat] || [];
+  const k = rem.indexOf(a); if (k >= 0) rem.splice(k, 1); else rem.push(a);
+  save(); renderGrid();
+});
+$('#check').addEventListener('click', openCheck);
+$('#checkBack').addEventListener('click', () => { $('#vCheck').classList.add('hide'); $('#vSetup').classList.remove('hide'); const n = playable(cat).length; $('#loadNote').textContent = `${n} pictures ready for ${DECKS[cat].name}.`; renderCats(); });
+$('#checkReload').addEventListener('click', async () => { delete cache[cat]; try { sessionStorage.removeItem('bz-duel-' + cat); } catch(e){} try { await loadDeck(cat); } catch(e){} renderGrid(); });
+
+/* ---------- duel ---------- */
+function startDuel(){
+  const secs = +$('#secs').value, pool = playable(cat);
+  const used = S.used[cat] || [];
+  let fresh = pool.filter(x => !used.includes(x.a));
+  if (fresh.length < 12) { S.used[cat] = []; fresh = pool; }
+  D = { deck: shuffle(fresh), i: 0, t: [secs, secs], on: 0, run: false, passing: false, last: performance.now(), pen: +$('#pen').value, raf: 0 };
+  $('#vSetup').classList.add('hide'); $('#vDuel').classList.remove('hide');
+  $('#ready').classList.remove('hide'); $('#done').classList.add('hide'); $('#label').classList.add('hide');
+  $('#readyTitle').textContent = DECKS[cat].name;
+  $('#readySub').textContent = `${S.players[pair[0]].n} goes first, then ${S.players[pair[1]].n}.`;
+  $('#img').removeAttribute('src');
+  renderClocks(); setBtns(); renderPlayers(); window.scrollTo(0, 0);
+}
+function current(){ return D.deck[D.i % D.deck.length]; }
+function showPic(){
+  const x = current(); $('#img').src = x.src; $('#img').alt = 'Mystery picture';
+  for (let k = 1; k <= 3; k++) { const n = D.deck[(D.i + k) % D.deck.length]; if (n) { const im = new Image(); im.src = n.src; } }
+  (S.used[cat] = S.used[cat] || []).includes(x.a) || S.used[cat].push(x.a); save();
+}
+function renderClocks(){
+  $('#clocks').innerHTML = pair.map((p, k) => `<div class="clock${D.on === k ? ' on' : ''}${D.t[k] <= 10 ? ' low' : ''}" style="background:${COLORS[p]}"><div class="cn">${esc(S.players[p].n)}</div><div class="ct">${Math.max(0, D.t[k]).toFixed(1)}</div></div>`).join('');
+}
+function setBtns(){
+  const live = D && D.run;
+  $('#right').disabled = !live || D.passing; $('#pass').disabled = !live || D.passing; $('#peekBtn').disabled = !live;
+}
+function tick(now){
+  if (!D || !D.run) return;
+  const dt = (now - D.last) / 1000; D.last = now;
+  D.t[D.on] -= dt;
+  if (D.t[D.on] <= 0) { D.t[D.on] = 0; return finish(1 - D.on); }
+  renderClocks(); D.raf = requestAnimationFrame(tick);
+}
+$('#startClock').addEventListener('click', () => {
+  $('#ready').classList.add('hide'); showPic();
+  D.run = true; D.last = performance.now(); D.raf = requestAnimationFrame(tick); setBtns();
+});
+function correct(){
+  if (!D || !D.run || D.passing) return;
+  toast('✓ ' + current().a);
+  D.i++; D.on = 1 - D.on; showPic(); renderClocks(); hidePeek();
+}
+function pass(){
+  if (!D || !D.run || D.passing) return;
+  D.passing = true; setBtns(); hidePeek();
+  const l = $('#label'); l.textContent = current().a; l.className = 'label pass';
+  setTimeout(() => { if (!D || !D.run) return; l.classList.add('hide'); D.passing = false; D.i++; showPic(); setBtns(); }, D.pen * 1000);
+}
+function finish(winnerK){
+  D.run = false; cancelAnimationFrame(D.raf); renderClocks(); setBtns(); hidePeek();
+  const w = pair[winnerK], l = pair[1 - winnerK];
+  if (winnerK != null) { S.players[w].w++; }
+  S.turn++; save();
+  $('#label').textContent = current().a; $('#label').className = 'label';
+  $('#done').classList.remove('hide');
+  $('#doneTitle').textContent = winnerK == null ? 'Duel ended' : `${S.players[w].n} wins!`;
+  $('#doneSub').textContent = winnerK == null ? '' : `${S.players[l].n} ran out of time.`;
+  renderPlayers();
+}
+$('#right').addEventListener('click', correct);
+$('#pass').addEventListener('click', pass);
+function showPeek(){ if (!D || !D.run) return; const p = $('#peek'); p.textContent = current().a; p.classList.remove('hide'); }
+function hidePeek(){ $('#peek').classList.add('hide'); }
+$('#peekBtn').addEventListener('pointerdown', e => { e.preventDefault(); showPeek(); });
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('#peekBtn').addEventListener(ev, hidePeek);
+$('#quit').addEventListener('click', () => { if (!D) return; if (D.run) { D.run = false; cancelAnimationFrame(D.raf); S.turn++; save(); } backToSetup(); });
+$('#nextDuel').addEventListener('click', backToSetup);
+function backToSetup(){
+  $('#vDuel').classList.add('hide'); $('#vSetup').classList.remove('hide');
+  pair = PAIRS[S.turn % 3].slice(); D = null; renderPlayers(); renderCats();
+}
+$('#go').addEventListener('click', startDuel);
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT'].includes(e.target.tagName) || e.repeat) return;
+  if ($('#vDuel').classList.contains('hide')) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ' || k === 'c') { e.preventDefault(); if (!$('#ready').classList.contains('hide')) $('#startClock').click(); else correct(); }
+  else if (k === 'p') pass();
+  else if (k === 'a') showPeek();
+});
+document.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'a') hidePeek(); });
+
+renderPlayers(); renderNames(); renderCats();
+}
+</script>
+</body>
+</html>
