@@ -87,13 +87,25 @@ h3{margin:18px 0 8px;font-size:16px}
 .tile.off{opacity:.35}
 .tile button{border:0;background:none;color:var(--red);font-weight:700;cursor:pointer;min-height:32px}
 .tile a{color:var(--muted)}
+.chip{background:rgba(0,0,0,.22);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#ddd}.dot.on{background:#7dffb0}.dot.off{background:#ffb3b3}
+.joinbox2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border-radius:16px;padding:14px;margin:14px 0 4px}
+.qr{background:#fff;border-radius:10px;padding:6px;width:118px;height:118px}.qr svg{width:100%;height:100%;display:block}
+.code{font:400 30px/1 "Bowlby One",Impact,sans-serif;letter-spacing:.08em;margin:0 0 4px}
+.link{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:0 0 6px}
+.scat{font:400 clamp(22px,3vw,34px)/1.1 "Bowlby One",Impact,sans-serif;margin:0;text-align:center}
+.pic.big{aspect-ratio:auto;height:min(64vh,62vw)}
+@media(max-width:600px){.top h1{font-size:20px}.chip{font-size:12px;padding:4px 10px}}
+.land{max-width:460px}
+body.screen .band{max-width:1500px}
+body.screen footer{display:none}
 footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
 @media(max-width:600px){.names{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.toast,.clock{transition:none}}
 </style>
 </head>
 <body>
-<header class="top"><h1>Category Showdown</h1><a href="./">Buzz In</a></header>
+<header class="top"><h1>Category Showdown</h1><span class="chip" id="chip"><span class="dot" id="dot"></span><span id="conn">Starting…</span></span><a href="./">Buzz In</a></header>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <main class="band">
@@ -101,6 +113,16 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
 
   <!-- SETUP -->
   <section id="vSetup">
+    <div class="joinbox2" id="joinbox">
+      <div class="qr" id="qr"></div>
+      <div>
+        <b>Player screen</b>
+        <p class="note" style="margin:2px 0 6px">Open this on the TV or players' phones. It shows the pictures and clocks, never the answers.</p>
+        <p class="code" id="scrCode">····</p>
+        <p class="link" id="scrLink"></p>
+        <button class="btn small" id="copyLink">Copy link</button>
+      </div>
+    </div>
     <h3>Next round</h3>
     <p class="note" id="pairNote"></p>
     <h3>Pick a category</h3>
@@ -144,9 +166,28 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
     <div class="row"><button class="btn small" id="checkBack">← Back</button><button class="btn small" id="checkReload">Reload pictures</button></div>
     <div class="grid" id="grid"></div>
   </section>
+  <!-- PLAYER SCREEN -->
+  <section id="vScreen" class="hide duel">
+    <p class="scat" id="scCat"></p>
+    <div class="clocks" id="scClocks"></div>
+    <div class="pic big" id="scPic">
+      <img id="scImg" alt="" class="hide">
+      <div class="txt hide" id="scTxt"><div class="tq" id="scTq"></div><div class="tp" id="scTp"></div></div>
+      <div class="label hide" id="scLabel"></div>
+      <div class="over" id="scOver"><div class="big" id="scOverT">Connecting…</div><div id="scOverS"></div></div>
+    </div>
+  </section>
+  <section id="vJoin" class="hide land">
+    <h2>Player screen</h2>
+    <p class="note">Enter the 4-letter code from the game master's phone.</p>
+    <input id="joinCode" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="width:100%;font-size:22px;letter-spacing:.2em;text-transform:uppercase;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)">
+    <div class="row"><button class="btn pri" id="joinGo">Connect</button></div>
+  </section>
 </main>
 <footer class="note">Pictures load from Wikipedia and Wikimedia Commons, freely licensed images only. In "Check pictures," tap a name to see the image's source and license.</footer>
 
+<script src="peerjs.min.js"></script>
+<script src="qrcode.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -203,6 +244,7 @@ const playable = key => (cache[key] || []).filter(x => !(S.removed[key] || []).i
 
 /* ---------- setup ---------- */
 function renderPlayers(){
+  setTimeout(sync, 0);
   const f = firstUp();
   $('#players').innerHTML = S.players.map((p, i) => `<button class="pcard${i === f && !D ? ' in' : ''}" data-p="${i}" style="background:${COLORS[i]}"><div class="pn">${esc(p.n)}</div><div class="pw">${esc(p.w)} <small>win${p.w === 1 ? '' : 's'}</small></div></button>`).join('');
   const order = [0, 1, 2].map(k => S.players[(f + k) % 3].n);
@@ -230,7 +272,7 @@ $('#cats').addEventListener('click', async e => {
     await loadDeck(cat);
     const n = playable(cat).length;
     $('#loadNote').textContent = n ? `${n} ${DECKS[cat].text ? 'cards' : 'pictures'} ready for ${DECKS[cat].name}.` : 'No pictures came back for this category.';
-    $('#go').disabled = $('#check').disabled = !n;
+    $('#go').disabled = $('#check').disabled = !n; sync();
   } catch(err) { $('#loadNote').textContent = "Couldn't reach Wikipedia for pictures. Check the internet connection and tap the category again."; }
   renderCats();
 });
@@ -266,7 +308,7 @@ function startDuel(){
   $('#readyTitle').textContent = DECKS[cat].name;
   $('#readySub').textContent = `${S.players[D.on].n} goes first, then ${S.players[(D.on + 1) % 3].n}, then ${S.players[(D.on + 2) % 3].n}.`;
   $('#img').removeAttribute('src'); $('#txt').classList.add('hide');
-  renderClocks(); setBtns(); renderPlayers(); renderAns(); window.scrollTo(0, 0);
+  renderClocks(); setBtns(); renderPlayers(); renderAns(); window.scrollTo(0, 0); sync();
 }
 function current(){ return D.deck[D.i % D.deck.length]; }
 function showPic(){
@@ -295,7 +337,7 @@ function setBtns(){
 }
 const nextAlive = from => { for (let k = 1; k <= 3; k++) { const p = (from + k) % 3; if (D.alive[p]) return p; } return from; };
 const aliveCount = () => D.alive.filter(Boolean).length;
-function runClock(){ D.run = true; D.last = performance.now(); cancelAnimationFrame(D.raf); D.raf = requestAnimationFrame(tick); setBtns(); }
+function runClock(){ D.run = true; D.last = performance.now(); cancelAnimationFrame(D.raf); D.raf = requestAnimationFrame(tick); setBtns(); sync(); }
 function pauseClock(){ D.run = false; cancelAnimationFrame(D.raf); setBtns(); }
 function tick(now){
   if (!D || !D.run) return;
@@ -309,7 +351,7 @@ function correct(){
   if (!D || !D.run || D.busy) return;
   // freeze all clocks, show the answer in green for 1 second, then the next player gets a new picture
   pauseClock(); D.busy = true; setBtns();
-  const l = $('#label'); l.textContent = '✓ ' + current().a; l.className = 'label right';
+  const l = $('#label'); l.textContent = '✓ ' + current().a; l.className = 'label right'; sync();
   setTimeout(() => {
     if (!D || !D.busy) return;
     l.classList.add('hide'); D.busy = false; D.i++; D.on = nextAlive(D.on); showPic(); renderClocks(); runClock();
@@ -319,16 +361,16 @@ function pass(){
   if (!D || !D.run || D.busy) return;
   // same player keeps going; their clock keeps running while the answer shows
   D.busy = true; setBtns();
-  const who = D.on, l = $('#label'); l.textContent = current().a; l.className = 'label pass';
+  const who = D.on, l = $('#label'); l.textContent = current().a; l.className = 'label pass'; sync();
   setTimeout(() => {
     if (!D || !D.busy || D.on !== who || !D.alive[who]) return;
-    l.classList.add('hide'); D.busy = false; D.i++; showPic(); setBtns();
+    l.classList.add('hide'); D.busy = false; D.i++; showPic(); setBtns(); sync();
   }, D.pen * 1000);
 }
 function eliminate(p){
   pauseClock(); D.busy = true; D.alive[p] = false; D.outOrder.push(p); renderClocks(); setBtns();
   if (aliveCount() === 1) return finish(D.alive.indexOf(true), p);
-  const l = $('#label'); l.textContent = `${S.players[p].n} is out!`; l.className = 'label pass';
+  const l = $('#label'); l.textContent = `${S.players[p].n} is out!`; l.className = 'label pass'; sync();
   setTimeout(() => {
     if (!D) return;
     l.classList.add('hide'); D.busy = false; D.i++; D.on = nextAlive(p); showPic(); renderClocks(); runClock();
@@ -343,7 +385,7 @@ function finish(w, lastOut){
   $('#doneTitle').textContent = w == null ? 'Round ended' : `${S.players[w].n} wins!`;
   const second = lastOut != null ? S.players[lastOut].n : '';
   $('#doneSub').textContent = w == null ? '' : `${second} was the last one out.`;
-  renderClocks(); renderPlayers(); renderAns();
+  renderClocks(); renderPlayers(); renderAns(); sync();
 }
 $('#right').addEventListener('click', correct);
 $('#pass').addEventListener('click', pass);
@@ -352,7 +394,7 @@ $('#nextDuel').addEventListener('click', backToSetup);
 function backToSetup(){
   if (D) cancelAnimationFrame(D.raf);
   D = null; $('#vDuel').classList.add('hide'); $('#vSetup').classList.remove('hide');
-  renderPlayers(); renderCats();
+  renderPlayers(); renderCats(); sync();
 }
 $('#go').addEventListener('click', startDuel);
 document.addEventListener('keydown', e => {
@@ -363,7 +405,123 @@ document.addEventListener('keydown', e => {
   else if (k === 'p') pass();
 });
 
-renderPlayers(); renderNames(); renderCats();
+/* ---------- linking: game master ↔ player screens ---------- */
+const PREFIX = 'buzzin-ltg-show-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+const validCode = c => /^[A-Z]{4}$/.test(c);
+const genCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
+const peerOpts = () => Object.assign({ debug: 0 }, window.BUZZ_PEER_OPTS);
+function status(t, c){ $('#conn').textContent = t; $('#dot').className = 'dot ' + (c || ''); }
+const GM = { code: '', peer: null, conns: new Map(), tries: 0 };
+function snap(){
+  const ready = !$('#ready').classList.contains('hide'), done = !$('#done').classList.contains('hide');
+  const phase = !D ? 'setup' : ready ? 'ready' : done ? 'done' : 'live';
+  const l = $('#label'), x = D && phase !== 'ready' ? current() : null;
+  return { t: 's', phase, names: S.players.map(p => p.n), wins: S.players.map(p => p.w), cat: cat ? DECKS[cat].name : '',
+    first: S.players[D ? D.on : firstUp()].n,
+    card: x ? (x.q ? { q: x.q, p: DECKS[cat].prompt || '' } : { src: x.src }) : null,
+    clocks: D ? { t: D.t.map(v => Math.max(0, v)), alive: D.alive, on: D.on, run: !!D.run } : null,
+    label: D && !l.classList.contains('hide') ? { text: l.textContent, cls: l.className } : null,
+    done: done ? { title: $('#doneTitle').textContent, sub: $('#doneSub').textContent } : null,
+    readySub: $('#readySub').textContent };
+}
+function sync(){
+  if (!GM.conns.size) return;
+  const m = snap();
+  for (const c of GM.conns.values()) { try { if (c.open) c.send(m); } catch(e){} }
+}
+function updCount(){ const n = GM.conns.size; status(GM.peer && GM.peer.open ? `Room ${GM.code} · ${n} screen${n === 1 ? '' : 's'}` : 'Connecting…', GM.peer && GM.peer.open ? 'on' : ''); }
+function startGM(fresh){
+  const saved = store.get('bz-duel-code') || '';
+  GM.code = !fresh && validCode(saved) ? saved : genCode(); store.set('bz-duel-code', GM.code);
+  const url = location.origin + location.pathname + '?screen=' + GM.code;
+  $('#scrCode').textContent = GM.code; $('#scrLink').textContent = url;
+  try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
+  if (typeof Peer === 'undefined') { status('Offline', 'off'); return; }
+  openGM();
+}
+function openGM(){
+  if (GM.peer) { try { GM.peer.destroy(); } catch(e){} }
+  status('Connecting…');
+  GM.peer = new Peer(PREFIX + GM.code, peerOpts());
+  GM.peer.on('open', () => { GM.tries = 0; updCount(); });
+  GM.peer.on('connection', c => {
+    c.on('open', () => { GM.conns.set(c.peer, c); try { c.send(snap()); } catch(e){} updCount(); });
+    c.on('close', () => { GM.conns.delete(c.peer); updCount(); });
+    c.on('error', () => {});
+  });
+  GM.peer.on('disconnected', () => { status('Reconnecting…'); setTimeout(() => { try { if (GM.peer && !GM.peer.destroyed) GM.peer.reconnect(); } catch(e){} }, 1500); });
+  GM.peer.on('error', e => {
+    if (e.type === 'unavailable-id') { if (++GM.tries < 5) setTimeout(openGM, 3000); else { GM.tries = 0; startGM(true); } }
+    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { status('Offline', 'off'); setTimeout(openGM, 4000); }
+  });
+}
+setInterval(() => { if (D && D.run) sync(); }, 1000);
+$('#copyLink').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#scrLink').textContent); $('#copyLink').textContent = 'Copied!'; } catch(e) { $('#copyLink').textContent = 'Copy the link above'; }
+  setTimeout(() => $('#copyLink').textContent = 'Copy link', 1600);
+});
+
+/* ---------- player screen ---------- */
+const SC = { code: '', peer: null, conn: null, s: null, at: 0, retry: null };
+function startScreen(code){
+  document.body.classList.add('screen');
+  for (const v of ['#vSetup', '#vDuel', '#vCheck', '#players']) $(v).classList.add('hide');
+  $('#vScreen').classList.remove('hide');
+  SC.code = code; status('Connecting…');
+  history.replaceState(null, '', location.pathname + '?screen=' + code);
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch(e){}
+  if (typeof Peer === 'undefined') { $('#scOverT').textContent = "Couldn't load"; $('#scOverS').textContent = 'Refresh the page.'; return; }
+  SC.peer = new Peer(peerOpts());
+  SC.peer.on('open', scConnect);
+  SC.peer.on('disconnected', () => setTimeout(() => { try { if (SC.peer && !SC.peer.destroyed) SC.peer.reconnect(); } catch(e){} }, 1500));
+  SC.peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { status('Looking for game…', 'off'); $('#scOverT').textContent = `Waiting for room ${code}`; $('#scOverS').textContent = 'Open Category Showdown on the game master phone.'; scRetry(); }
+    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { status('Offline', 'off'); scRetry(); }
+  });
+  requestAnimationFrame(scTick);
+}
+function scRetry(){ if (SC.retry) return; SC.retry = setTimeout(() => { SC.retry = null; if (SC.peer && SC.peer.open) scConnect(); }, 2500); }
+function scConnect(){
+  if (SC.conn) { try { SC.conn.close(); } catch(e){} }
+  const c = SC.peer.connect(PREFIX + SC.code, { reliable: true }); SC.conn = c;
+  c.on('open', () => status('Room ' + SC.code, 'on'));
+  c.on('data', m => { if (m && m.t === 's') { SC.s = m; SC.at = performance.now(); renderScreen(); } });
+  c.on('close', () => { if (SC.conn !== c) return; status('Reconnecting…'); scRetry(); });
+  c.on('error', () => {});
+}
+function renderScreen(){
+  const m = SC.s; if (!m) return;
+  $('#scCat').textContent = m.cat || 'Category Showdown';
+  const over = $('#scOver');
+  if (m.phase === 'setup') { over.classList.remove('hide'); $('#scOverT').textContent = m.cat ? m.cat : 'Get ready'; $('#scOverS').textContent = m.cat ? `${m.first} goes first. Waiting for the game master to start.` : 'Waiting for the game master to pick a category.'; }
+  else if (m.phase === 'ready') { over.classList.remove('hide'); $('#scOverT').textContent = m.cat; $('#scOverS').textContent = m.readySub; }
+  else if (m.phase === 'done') { over.classList.remove('hide'); $('#scOverT').textContent = m.done ? m.done.title : ''; $('#scOverS').textContent = m.done ? m.done.sub : ''; }
+  else over.classList.add('hide');
+  const c = m.card;
+  $('#scImg').classList.toggle('hide', !(c && c.src)); $('#scTxt').classList.toggle('hide', !(c && c.q));
+  if (c && c.src && $('#scImg').getAttribute('src') !== c.src) $('#scImg').src = c.src;
+  if (c && c.q) { $('#scTq').textContent = c.q; $('#scTp').textContent = c.p || ''; }
+  const l = $('#scLabel');
+  if (m.label && m.phase === 'live') { l.textContent = m.label.text; l.className = String(m.label.cls || 'label').replace(/[^a-z ]/g, ''); }
+  else l.className = 'label hide';
+  scClocks();
+}
+function scClocks(){
+  const m = SC.s; if (!m) return;
+  if (!m.clocks) { $('#scClocks').innerHTML = m.names.map((n, i) => `<div class="clock" style="background:${COLORS[i]};opacity:1"><div class="cn">${esc(n)}</div><div class="ct">${esc(m.wins[i])} <small style="font:600 14px Archivo">wins</small></div></div>`).join(''); return; }
+  const k = m.clocks, el = (performance.now() - SC.at) / 1000;
+  $('#scClocks').innerHTML = m.names.map((n, i) => {
+    const out = !k.alive[i]; let t = +k.t[i] || 0;
+    if (k.run && k.on === i) t = Math.max(0, t - el);
+    return `<div class="clock${k.on === i && !out && m.phase === 'live' ? ' on' : ''}${out ? ' out' : ''}${!out && t <= 10 ? ' low' : ''}" style="background:${COLORS[i]}"><div class="cn">${esc(n)}</div><div class="ct">${out ? 'OUT' : t.toFixed(1)}</div></div>`;
+  }).join('');
+}
+function scTick(){ if (SC.s && SC.s.clocks && SC.s.clocks.run) scClocks(); requestAnimationFrame(scTick); }
+$('#joinGo').addEventListener('click', () => { const c = $('#joinCode').value.toUpperCase().replace(/[^A-Z]/g, ''); if (validCode(c)) { $('#vJoin').classList.add('hide'); startScreen(c); } });
+
+const scrParam = (new URLSearchParams(location.search).get('screen') || '').toUpperCase();
+if (validCode(scrParam)) startScreen(scrParam);
+else { startGM(false); renderPlayers(); renderNames(); renderCats(); }
 }
 </script>
 </body>
