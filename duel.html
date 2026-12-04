@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Buzz In · Category Duel</title>
+<title>Buzz In · Category Showdown</title>
 <meta name="theme-color" content="#e3262f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
@@ -49,11 +49,18 @@ h3{margin:18px 0 8px;font-size:16px}
 .names input{width:100%}
 /* duel */
 .duel{display:grid;gap:12px}
-.clocks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.clocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.clock.out{opacity:.25;filter:grayscale(1)}
+.clock.out .ct{font-size:clamp(22px,4vw,34px)}
+.hostAns{display:flex;align-items:center;gap:12px;background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:10px 14px}
+.hostAns .hl{font-size:13px;font-weight:700;color:var(--muted);text-transform:none}
+.hostAns .hv{flex:1;font:400 clamp(20px,3vw,28px)/1.1 "Bowlby One",Impact,sans-serif;overflow-wrap:anywhere}
+.hostAns .hs{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;min-height:44px}
+.hostAns .hs input{width:20px;height:20px;accent-color:var(--red)}
 .clock{border-radius:16px;padding:12px 14px;color:#fff;opacity:.45;transition:opacity .15s}
 .clock.on{opacity:1;box-shadow:0 0 0 4px var(--gold)}
 .clock .cn{font-weight:700;overflow-wrap:anywhere}
-.clock .ct{font:400 clamp(40px,8vw,72px)/1 "Bowlby One",Impact,sans-serif;font-variant-numeric:tabular-nums}
+.clock .ct{font:400 clamp(30px,6vw,60px)/1 "Bowlby One",Impact,sans-serif;font-variant-numeric:tabular-nums}
 .clock.low .ct{color:var(--gold)}
 .pic{position:relative;width:100%;aspect-ratio:4/3;max-height:60vh;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
 .pic img{max-width:100%;max-height:100%;object-fit:contain}
@@ -86,7 +93,7 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
 </style>
 </head>
 <body>
-<header class="top"><h1>Category Duel</h1><a href="./">Buzz In</a></header>
+<header class="top"><h1>Category Showdown</h1><a href="./">Buzz In</a></header>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <main class="band">
@@ -94,7 +101,7 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
 
   <!-- SETUP -->
   <section id="vSetup">
-    <h3>Next duel</h3>
+    <h3>Next round</h3>
     <p class="note" id="pairNote"></p>
     <h3>Pick a category</h3>
     <div class="cats" id="cats"></div>
@@ -104,7 +111,7 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
     </div>
     <p class="note" id="loadNote">&nbsp;</p>
     <div class="row">
-      <button class="btn pri" id="go" disabled>Start duel</button>
+      <button class="btn pri" id="go" disabled>Start round</button>
       <button class="btn small" id="check" disabled>Check the deck</button>
     </div>
     <details style="margin-top:22px"><summary style="font-weight:700;cursor:pointer;min-height:32px">Player names &amp; scores</summary>
@@ -119,15 +126,15 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
     <div class="pic" id="pic">
       <img id="img" alt=""><div class="txt hide" id="txt"><div class="tq" id="tq"></div><div class="tp" id="tp"></div></div>
       <div class="label hide" id="label"></div>
-      <div class="peek hide" id="peek"></div>
-      <div class="over" id="ready"><div class="big" id="readyTitle"></div><div id="readySub"></div><button class="btn pri" id="startClock" style="margin-top:10px">Start the clock</button></div>
-      <div class="over hide" id="done"><div class="big" id="doneTitle"></div><div id="doneSub"></div><button class="btn pri" id="nextDuel" style="margin-top:10px">Next duel</button></div>
+            <div class="over" id="ready"><div class="big" id="readyTitle"></div><div id="readySub"></div><button class="btn pri" id="startClock" style="margin-top:10px">Start the clock</button></div>
+      <div class="over hide" id="done"><div class="big" id="doneTitle"></div><div id="doneSub"></div><button class="btn pri" id="nextDuel" style="margin-top:10px">Next round</button></div>
     </div>
     <div class="acts">
       <button class="btn ok" id="right">✓ Correct</button>
       <button class="btn pri" id="pass">✗ Pass</button>
     </div>
-    <div class="row"><button class="btn small" id="peekBtn">Hold to see answer</button><button class="btn small" id="quit">End duel early</button><span class="note"><b>C</b> or space = correct · <b>P</b> = pass · hold <b>A</b> = see answer</span></div>
+    <div class="hostAns" id="hostAns"><span class="hl">Answer</span><span class="hv" id="hostAnsV">—</span><label class="hs"><input type="checkbox" id="showAns"> Show</label></div>
+    <div class="row"><button class="btn small" id="quit">End round early</button><span class="note"><b>C</b> or space = correct · <b>P</b> = pass</span></div>
   </section>
 
   <!-- CHECK -->
@@ -164,8 +171,9 @@ let S;
 try { S = JSON.parse(store.get('bz-duel') || 'null'); } catch(e) { S = null; }
 if (!S || !Array.isArray(S.players)) S = { players: [{ n: 'Player 1', w: 0 }, { n: 'Player 2', w: 0 }, { n: 'Player 3', w: 0 }], turn: 0, removed: {}, used: {} };
 const save = () => store.set('bz-duel', JSON.stringify(S));
-const PAIRS = [[0, 1], [1, 2], [2, 0]];
-let pair = PAIRS[S.turn % 3].slice(), cat = null, cache = {}, D = null;
+if (S.showAns == null) S.showAns = true;
+let cat = null, cache = {}, D = null;
+const firstUp = () => S.turn % 3;
 
 function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1100); }
 
@@ -195,15 +203,15 @@ const playable = key => (cache[key] || []).filter(x => !(S.removed[key] || []).i
 
 /* ---------- setup ---------- */
 function renderPlayers(){
-  const inDuel = $('#vSetup').classList.contains('hide') ? pair : pair;
-  $('#players').innerHTML = S.players.map((p, i) => `<button class="pcard${inDuel.includes(i) ? ' in' : ''}" data-p="${i}" style="background:${COLORS[i]}"><div class="pn">${esc(p.n)}</div><div class="pw">${esc(p.w)} <small>win${p.w === 1 ? '' : 's'}</small></div></button>`).join('');
-  $('#pairNote').innerHTML = `<b>${esc(S.players[pair[0]].n)}</b> vs <b>${esc(S.players[pair[1]].n)}</b> · ${esc(S.players[3 - pair[0] - pair[1]].n)} sits out. Tap the players above to change who duels.`;
+  const f = firstUp();
+  $('#players').innerHTML = S.players.map((p, i) => `<button class="pcard${i === f && !D ? ' in' : ''}" data-p="${i}" style="background:${COLORS[i]}"><div class="pn">${esc(p.n)}</div><div class="pw">${esc(p.w)} <small>win${p.w === 1 ? '' : 's'}</small></div></button>`).join('');
+  const order = [0, 1, 2].map(k => S.players[(f + k) % 3].n);
+  $('#pairNote').innerHTML = `All three play, taking turns in a circle: <b>${esc(order[0])}</b> → ${esc(order[1])} → ${esc(order[2])}. Tap a player above to change who starts.`;
 }
 $('#players').addEventListener('click', e => {
-  if (!$('#vDuel').classList.contains('hide')) return;
-  const b = e.target.closest('[data-p]'); if (!b) return; const i = +b.dataset.p;
-  if (pair.includes(i)) return;
-  pair = [pair[1], i]; renderPlayers();
+  if (D) return;
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  S.turn = +b.dataset.p; save(); renderPlayers();
 });
 function renderNames(){
   $('#names').innerHTML = S.players.map((p, i) => `<input maxlength="20" data-n="${i}" value="${esc(p.n)}" aria-label="Player ${i + 1} name">`).join('');
@@ -246,19 +254,19 @@ $('#check').addEventListener('click', openCheck);
 $('#checkBack').addEventListener('click', () => { $('#vCheck').classList.add('hide'); $('#vSetup').classList.remove('hide'); const n = playable(cat).length; $('#loadNote').textContent = `${n} ${DECKS[cat].text ? 'cards' : 'pictures'} ready for ${DECKS[cat].name}.`; renderCats(); });
 $('#checkReload').addEventListener('click', async () => { delete cache[cat]; try { sessionStorage.removeItem('bz-duel2-' + cat); } catch(e){} try { await loadDeck(cat); } catch(e){} renderGrid(); });
 
-/* ---------- duel ---------- */
+/* ---------- round: three players in a circle ---------- */
 function startDuel(){
   const secs = +$('#secs').value, pool = playable(cat);
   const used = S.used[cat] || [];
   let fresh = pool.filter(x => !used.includes(x.a));
-  if (fresh.length < 12) { S.used[cat] = []; fresh = pool; }
-  D = { deck: shuffle(fresh), i: 0, t: [secs, secs], on: 0, run: false, passing: false, last: performance.now(), pen: +$('#pen').value, raf: 0 };
+  if (fresh.length < 15) { S.used[cat] = []; fresh = pool; }
+  D = { deck: shuffle(fresh), i: 0, t: [secs, secs, secs], alive: [true, true, true], on: firstUp(), run: false, busy: false, last: performance.now(), pen: +$('#pen').value, raf: 0, outOrder: [] };
   $('#vSetup').classList.add('hide'); $('#vDuel').classList.remove('hide');
   $('#ready').classList.remove('hide'); $('#done').classList.add('hide'); $('#label').classList.add('hide');
   $('#readyTitle').textContent = DECKS[cat].name;
-  $('#readySub').textContent = `${S.players[pair[0]].n} goes first, then ${S.players[pair[1]].n}.`;
+  $('#readySub').textContent = `${S.players[D.on].n} goes first, then ${S.players[(D.on + 1) % 3].n}, then ${S.players[(D.on + 2) % 3].n}.`;
   $('#img').removeAttribute('src'); $('#txt').classList.add('hide');
-  renderClocks(); setBtns(); renderPlayers(); window.scrollTo(0, 0);
+  renderClocks(); setBtns(); renderPlayers(); renderAns(); window.scrollTo(0, 0);
 }
 function current(){ return D.deck[D.i % D.deck.length]; }
 function showPic(){
@@ -267,64 +275,84 @@ function showPic(){
   else { $('#txt').classList.add('hide'); $('#img').classList.remove('hide'); $('#img').src = x.src; $('#img').alt = 'Mystery picture';
     for (let k = 1; k <= 3; k++) { const n = D.deck[(D.i + k) % D.deck.length]; if (n && n.src) { const im = new Image(); im.src = n.src; } } }
   (S.used[cat] = S.used[cat] || []).includes(x.a) || S.used[cat].push(x.a); save();
+  renderAns();
 }
+function renderAns(){
+  $('#showAns').checked = !!S.showAns;
+  const live = D && $('#ready').classList.contains('hide') && $('#done').classList.contains('hide');
+  $('#hostAnsV').textContent = !live ? '—' : S.showAns ? current().a : 'Hidden';
+}
+$('#showAns').addEventListener('change', () => { S.showAns = $('#showAns').checked; save(); renderAns(); });
 function renderClocks(){
-  $('#clocks').innerHTML = pair.map((p, k) => `<div class="clock${D.on === k ? ' on' : ''}${D.t[k] <= 10 ? ' low' : ''}" style="background:${COLORS[p]}"><div class="cn">${esc(S.players[p].n)}</div><div class="ct">${Math.max(0, D.t[k]).toFixed(1)}</div></div>`).join('');
+  $('#clocks').innerHTML = [0, 1, 2].map(p => {
+    const out = !D.alive[p];
+    return `<div class="clock${D.on === p && !out ? ' on' : ''}${out ? ' out' : ''}${!out && D.t[p] <= 10 ? ' low' : ''}" style="background:${COLORS[p]}"><div class="cn">${esc(S.players[p].n)}</div><div class="ct">${out ? 'OUT' : Math.max(0, D.t[p]).toFixed(1)}</div></div>`;
+  }).join('');
 }
 function setBtns(){
-  const live = D && (D.run || D.passing) && $('#done').classList.contains('hide');
-  $('#right').disabled = !live || D.passing; $('#pass').disabled = !live || D.passing; $('#peekBtn').disabled = !live;
+  const live = D && D.run && !D.busy && $('#done').classList.contains('hide');
+  $('#right').disabled = !live; $('#pass').disabled = !live;
 }
+const nextAlive = from => { for (let k = 1; k <= 3; k++) { const p = (from + k) % 3; if (D.alive[p]) return p; } return from; };
+const aliveCount = () => D.alive.filter(Boolean).length;
+function runClock(){ D.run = true; D.last = performance.now(); cancelAnimationFrame(D.raf); D.raf = requestAnimationFrame(tick); setBtns(); }
+function pauseClock(){ D.run = false; cancelAnimationFrame(D.raf); setBtns(); }
 function tick(now){
   if (!D || !D.run) return;
   const dt = (now - D.last) / 1000; D.last = now;
   D.t[D.on] -= dt;
-  if (D.t[D.on] <= 0) { D.t[D.on] = 0; return finish(1 - D.on); }
+  if (D.t[D.on] <= 0) { D.t[D.on] = 0; return eliminate(D.on); }
   renderClocks(); D.raf = requestAnimationFrame(tick);
 }
-$('#startClock').addEventListener('click', () => {
-  $('#ready').classList.add('hide'); showPic();
-  D.run = true; D.last = performance.now(); D.raf = requestAnimationFrame(tick); setBtns();
-});
+$('#startClock').addEventListener('click', () => { $('#ready').classList.add('hide'); showPic(); runClock(); });
 function correct(){
-  if (!D || !D.run || D.passing) return;
-  // stop both clocks, show the answer in green for 1 second, then next picture to the other player
-  D.run = false; cancelAnimationFrame(D.raf); D.passing = true; setBtns(); hidePeek();
+  if (!D || !D.run || D.busy) return;
+  // freeze all clocks, show the answer in green for 1 second, then the next player gets a new picture
+  pauseClock(); D.busy = true; setBtns();
   const l = $('#label'); l.textContent = '✓ ' + current().a; l.className = 'label right';
   setTimeout(() => {
-    if (!D || !D.passing) return;
-    l.classList.add('hide'); D.passing = false; D.i++; D.on = 1 - D.on; showPic(); renderClocks();
-    D.run = true; D.last = performance.now(); D.raf = requestAnimationFrame(tick); setBtns();
+    if (!D || !D.busy) return;
+    l.classList.add('hide'); D.busy = false; D.i++; D.on = nextAlive(D.on); showPic(); renderClocks(); runClock();
   }, 1000);
 }
 function pass(){
-  if (!D || !D.run || D.passing) return;
-  D.passing = true; setBtns(); hidePeek();
-  const l = $('#label'); l.textContent = current().a; l.className = 'label pass';
-  setTimeout(() => { if (!D || !D.run) return; l.classList.add('hide'); D.passing = false; D.i++; showPic(); setBtns(); }, D.pen * 1000);
+  if (!D || !D.run || D.busy) return;
+  // same player keeps going; their clock keeps running while the answer shows
+  D.busy = true; setBtns();
+  const who = D.on, l = $('#label'); l.textContent = current().a; l.className = 'label pass';
+  setTimeout(() => {
+    if (!D || !D.busy || D.on !== who || !D.alive[who]) return;
+    l.classList.add('hide'); D.busy = false; D.i++; showPic(); setBtns();
+  }, D.pen * 1000);
 }
-function finish(winnerK){
-  D.run = false; cancelAnimationFrame(D.raf); renderClocks(); setBtns(); hidePeek();
-  const w = pair[winnerK], l = pair[1 - winnerK];
-  if (winnerK != null) { S.players[w].w++; }
+function eliminate(p){
+  pauseClock(); D.busy = true; D.alive[p] = false; D.outOrder.push(p); renderClocks(); setBtns();
+  if (aliveCount() === 1) return finish(D.alive.indexOf(true), p);
+  const l = $('#label'); l.textContent = `${S.players[p].n} is out!`; l.className = 'label pass';
+  setTimeout(() => {
+    if (!D) return;
+    l.classList.add('hide'); D.busy = false; D.i++; D.on = nextAlive(p); showPic(); renderClocks(); runClock();
+  }, 1800);
+}
+function finish(w, lastOut){
+  pauseClock(); D.busy = true;
+  if (w != null) S.players[w].w++;
   S.turn++; save();
   $('#label').textContent = current().a; $('#label').className = 'label';
   $('#done').classList.remove('hide');
-  $('#doneTitle').textContent = winnerK == null ? 'Duel ended' : `${S.players[w].n} wins!`;
-  $('#doneSub').textContent = winnerK == null ? '' : `${S.players[l].n} ran out of time.`;
-  renderPlayers();
+  $('#doneTitle').textContent = w == null ? 'Round ended' : `${S.players[w].n} wins!`;
+  const second = lastOut != null ? S.players[lastOut].n : '';
+  $('#doneSub').textContent = w == null ? '' : `${second} was the last one out.`;
+  renderClocks(); renderPlayers(); renderAns();
 }
 $('#right').addEventListener('click', correct);
 $('#pass').addEventListener('click', pass);
-function showPeek(){ if (!D || !D.run) return; const p = $('#peek'); p.textContent = current().a; p.classList.remove('hide'); }
-function hidePeek(){ $('#peek').classList.add('hide'); }
-$('#peekBtn').addEventListener('pointerdown', e => { e.preventDefault(); showPeek(); });
-for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('#peekBtn').addEventListener(ev, hidePeek);
-$('#quit').addEventListener('click', () => { if (!D) return; if ($('#done').classList.contains('hide') && $('#ready').classList.contains('hide')) { S.turn++; save(); } D.run = false; D.passing = false; cancelAnimationFrame(D.raf); backToSetup(); });
+$('#quit').addEventListener('click', () => { if (!D) return; if ($('#done').classList.contains('hide') && $('#ready').classList.contains('hide')) { S.turn++; save(); } pauseClock(); backToSetup(); });
 $('#nextDuel').addEventListener('click', backToSetup);
 function backToSetup(){
-  $('#vDuel').classList.add('hide'); $('#vSetup').classList.remove('hide');
-  pair = PAIRS[S.turn % 3].slice(); D = null; renderPlayers(); renderCats();
+  if (D) cancelAnimationFrame(D.raf);
+  D = null; $('#vDuel').classList.add('hide'); $('#vSetup').classList.remove('hide');
+  renderPlayers(); renderCats();
 }
 $('#go').addEventListener('click', startDuel);
 document.addEventListener('keydown', e => {
@@ -333,9 +361,7 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === ' ' || k === 'c') { e.preventDefault(); if (!$('#ready').classList.contains('hide')) $('#startClock').click(); else correct(); }
   else if (k === 'p') pass();
-  else if (k === 'a') showPeek();
 });
-document.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'a') hidePeek(); });
 
 renderPlayers(); renderNames(); renderCats();
 }
