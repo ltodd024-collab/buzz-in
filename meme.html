@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buzz In · Don't Forget the Meme</title>
+<meta name="theme-color" content="#e3262f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
+--line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
+--red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0);--ok:#1f9d55;--warn:#d99a00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit}
+.top{background:var(--red);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font:400 24px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
+.top a{color:#fff;font-weight:700;font-size:14px}
+.chip{background:rgba(0,0,0,.22);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#ddd}.dot.on{background:#7dffb0}.dot.off{background:#ffb3b3}
+.band{padding:clamp(14px,3vw,32px) max(4vw,14px);max-width:1100px;margin:0 auto}
+.hide{display:none!important}
+.btn{min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.small{min-height:40px;padding:6px 12px;font-size:14px;border-width:1.5px}
+.note{color:var(--muted);font-size:14px}
+.warn{background:var(--card);border-left:4px solid var(--red);padding:12px 14px;border-radius:8px;margin:0 0 14px}
+h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 8px;text-wrap:balance}
+h3{margin:0 0 8px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.row .btn{flex:1 1 140px}
+input.txt{width:100%;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+label.lab{display:block;font-weight:700;margin:16px 0 6px}
+.land{max-width:520px}
+/* meme card */
+.meme{background:#1a1517;color:#fff;border-radius:20px;padding:clamp(20px,4vw,44px);text-align:center;min-height:200px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.meme .mt{font:400 clamp(26px,5vw,52px)/1.2 "Bowlby One",Impact,sans-serif;text-wrap:balance;overflow-wrap:anywhere}
+.meme .mn{font-size:14px;opacity:.7}
+.blank{display:inline-block;min-width:3.2em;border-bottom:.12em solid var(--gold);margin:0 .1em;line-height:1}
+.fill{color:var(--gold)}
+/* host */
+.host{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(16px,3vw,30px);align-items:start}
+.read{background:var(--card);border-radius:14px;padding:12px 14px;margin:12px 0}
+.read b{display:block;font-size:13px;color:var(--muted)}
+.subs{list-style:none;margin:14px 0 0;padding:0}
+.subs li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}
+.subs .sn{font-weight:700;width:30%;overflow-wrap:anywhere}
+.subs .sv{flex:1;overflow-wrap:anywhere}
+.mark{min-width:96px;min-height:40px;border-radius:10px;border:0;font-weight:700;cursor:pointer;color:#fff;background:#9c9496}
+.mark.y{background:var(--ok)}.mark.n{background:var(--red)}.mark.c{background:var(--warn)}
+.panel{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:12px}
+.joinbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.qr{background:#fff;border-radius:10px;padding:6px;width:112px;height:112px}.qr svg{width:100%;height:100%;display:block}
+.code{font:400 30px/1 "Bowlby One",Impact,sans-serif;letter-spacing:.08em;margin:2px 0 4px}
+.link{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:0}
+.board{list-style:none;margin:0;padding:0}
+.board li{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;border-bottom:1px solid var(--line);font-weight:600}
+.board .pts{font-variant-numeric:tabular-nums;white-space:nowrap}
+.board li.me{color:var(--red)}
+.board .off{opacity:.45;font-weight:400}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.acts .btn{min-height:56px}
+/* player */
+.pl{max-width:560px;margin:0 auto;display:grid;gap:14px}
+.res{border-radius:16px;padding:16px;text-align:center;font-weight:700;font-size:20px}
+.res.y{background:var(--ok);color:#fff}.res.n{background:var(--red);color:#fff}
+.big{font:400 clamp(24px,6vw,40px)/1.1 "Bowlby One",Impact,sans-serif}
+/* screen */
+body.tv .band{max-width:1500px}
+.tvgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:24px;align-items:start}
+.tvgrid .meme{min-height:58vh}
+.tvgrid .meme .mt{font-size:clamp(34px,4.6vw,78px)}
+.got{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.got span{background:rgba(255,255,255,.14);border-radius:99px;padding:4px 12px;font-size:16px;font-weight:700}
+.got span.y{background:var(--ok)}
+@media(max-width:600px){.top h1{font-size:18px}.chip{font-size:12px;padding:4px 10px}}
+@media(max-width:820px){.host,.tvgrid{grid-template-columns:minmax(0,1fr)}.acts{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Don't Forget the Meme</h1><span class="chip"><span class="dot" id="dot"></span><span id="conn">Ready</span></span><a href="./">Buzz In</a></header>
+<main class="band">
+  <p class="warn hide" id="err"></p>
+
+  <!-- LANDING -->
+  <section id="vLand" class="land">
+    <h2>Join the game</h2>
+    <label class="lab" for="code">Room code</label>
+    <input class="txt" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="letter-spacing:.2em;text-transform:uppercase;font-weight:700">
+    <label class="lab" for="name">Your name</label>
+    <input class="txt" id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
+    <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
+    <div class="row"><button class="btn" id="goHost">Host a game</button><button class="btn small" id="goTV">TV screen</button></div>
+  </section>
+
+  <!-- HOST -->
+  <section id="vHost" class="hide">
+    <div class="host">
+      <div>
+        <div class="meme"><div class="mn" id="hNum"></div><div class="mt" id="hText"></div></div>
+        <div class="read"><b>Read this out</b><span id="hDesc"></span></div>
+        <div class="read"><b>Answer</b><span id="hAns" style="font-weight:700;font-size:18px"></span></div>
+        <div class="acts">
+          <button class="btn pri" id="hAsk">Send to phones</button>
+          <button class="btn ok" id="hReveal" disabled>Reveal</button>
+          <button class="btn" id="hNext">Next meme →</button>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="btn small" id="hPrev">← Previous</button><button class="btn small" id="hEnd">Show final scores</button></div>
+        <h3 style="margin-top:20px">Answers <span class="note" id="hCount"></span></h3>
+        <p class="note" style="margin:0">Exact matches are marked ✓ automatically. Yellow means close, so tap to decide. Tap any answer to switch ✓ / ✗.</p>
+        <ul class="subs" id="hSubs"></ul>
+      </div>
+      <aside class="panel">
+        <div class="joinbox">
+          <div class="qr" id="qr"></div>
+          <div><h3 style="margin:0">Room code</h3><p class="code" id="hCode">····</p><button class="btn small" id="copy">Copy join link</button></div>
+        </div>
+        <p class="link" id="hLink"></p>
+        <p class="note" style="margin:0">TV: open the site on the TV, tap <b>TV screen</b>, and enter the code.</p>
+        <div><h3>Scores</h3><ul class="board" id="hBoard"></ul></div>
+        <button class="btn small" id="hReset">New game (scores to 0)</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- PLAYER -->
+  <section id="vPlay" class="hide pl">
+    <p class="note" id="pWho" style="margin:0;text-align:center"></p>
+    <div class="meme"><div class="mn" id="pNum"></div><div class="mt" id="pText">Waiting for the host…</div></div>
+    <form id="pForm" class="hide">
+      <label class="lab" for="pIn" style="margin-top:0">Fill in the missing words</label>
+      <input class="txt" id="pIn" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="send">
+      <div class="row"><button class="btn pri" type="submit">Lock it in</button></div>
+    </form>
+    <p class="note hide" id="pLocked" style="text-align:center"></p>
+    <div class="res hide" id="pRes"></div>
+    <div><h3>Scores</h3><ul class="board" id="pBoard"></ul></div>
+  </section>
+
+  <!-- TV -->
+  <section id="vTV" class="hide">
+    <div class="tvgrid">
+      <div class="meme"><div class="mn" id="tNum"></div><div class="mt" id="tText">Waiting for the host…</div><div class="note" id="tSub" style="color:#ddd"></div><div class="got" id="tGot"></div></div>
+      <div><h3>Scores</h3><ul class="board" id="tBoard"></ul></div>
+    </div>
+  </section>
+</main>
+
+<script src="peerjs.min.js"></script>
+<script src="qrcode.js"></script>
+<script>
+{
+const PREFIX = 'buzzin-ltg-meme-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', POINTS = 10;
+// t: meme text with ___ for the missing words · a: answer · ok: other accepted answers · d: what the host reads out
+const MEMES = [
+  { t: 'One does not simply ___ into Mordor.', a: 'walk', d: 'Boromir from The Lord of the Rings, making a circle with his fingers.' },
+  { t: 'This is ___.', a: 'fine', d: 'A cartoon dog in a hat, sipping coffee while the room around him is on fire.' },
+  { t: 'Is this a ___?', a: 'pigeon', d: 'An anime guy pointing at a butterfly, confused about what it is.' },
+  { t: "Ain't nobody got ___ for that!", a: 'time', d: 'Sweet Brown in a local news interview after escaping an apartment fire.' },
+  { t: 'Hide yo kids, hide yo ___.', a: 'wife', d: 'Antoine Dodson warning his neighbourhood in a viral news interview.' },
+  { t: 'Leeroy ___!', a: 'Jenkins', d: 'A World of Warcraft player who charges into battle shouting his own name.' },
+  { t: "It's over ___!", a: '9000', ok: ['nine thousand', '9,000'], d: 'Vegeta from Dragon Ball Z crushing a power-level scanner.' },
+  { t: 'I can has ___?', a: 'cheezburger', ok: ['cheeseburger'], d: 'The original LOLcat: a grinning grey cat asking for food.' },
+  { t: 'All your base are belong to ___.', a: 'us', d: 'A badly translated line from an old video game intro.' },
+  { t: 'Do you even ___, bro?', a: 'lift', d: 'The gym-bro question asked of anyone who looks a bit scrawny.' },
+  { t: 'Boy, that ___ quickly.', a: 'escalated', d: 'Ron Burgundy in Anchorman after the news-team street fight.' },
+  { t: 'Shut up and take my ___!', a: 'money', d: 'Fry from Futurama waving cash at something he has to have.' },
+  { t: 'Ermahgerd! ___!', a: 'Gersberms', ok: ['goosebumps'], d: 'A girl with a retainer, excitedly holding her favourite kids horror books.' },
+  { t: 'Charlie bit my ___!', a: 'finger', d: 'A classic YouTube video of a baby biting his big brother.' },
+  { t: 'Damn, Daniel! Back at it again with the white ___!', a: 'Vans', d: 'A teen filming his friend\'s outfits and shoes every day at school.' },
+  { t: 'Hold my ___.', a: 'beer', d: 'What someone says right before attempting something very stupid.' },
+  { t: 'You get a car! You get a car! Everybody gets a ___!', a: 'car', d: 'Oprah giving away cars to her whole studio audience.' },
+  { t: 'Ight, imma head ___.', a: 'out', d: 'SpongeBob slowly getting up from his chair to leave.' },
+  { t: 'Keep calm and ___ on.', a: 'carry', d: 'The red British wartime poster with a crown on top.' },
+  { t: 'Brace yourselves, ___ is coming.', a: 'winter', d: 'Ned Stark from Game of Thrones, warning everyone about what\'s on the way.' },
+  { t: 'Thanks, I ___ it.', a: 'hate', d: 'The reply to a picture that is cursed but strangely impressive.' },
+  { t: 'It is ___, my dudes.', a: 'Wednesday', d: 'A frog, and a guy screaming, celebrating the middle of the week.' },
+  { t: 'OK, ___.', a: 'boomer', d: 'The two-word comeback to anyone who sounds out of touch.' },
+  { t: 'How do you do, fellow ___?', a: 'kids', d: 'Steve Buscemi in a backwards cap with a skateboard, trying to blend in.' },
+  { t: "I'm in ___.", a: 'danger', d: 'Ralph Wiggum from The Simpsons, smiling on the bus as things go wrong.' },
+  { t: '___', a: 'Stonks', d: 'A bald 3D "meme man" in a suit in front of a stock chart going up.' },
+  { t: "Don't talk to me or my ___ ever again.", a: 'son', d: 'A big thing posing next to a tiny version of itself.' },
+  { t: "But that's none of my ___.", a: 'business', d: 'Kermit the Frog sipping tea after a sassy remark.' },
+  { t: "Look at me. I'm the ___ now.", a: 'captain', d: 'The pirate in Captain Phillips taking over the ship.' },
+  { t: "It's free real ___.", a: 'estate', d: 'A Tim and Eric sketch: a man excited about something he got for free.' },
+  { t: 'What are ___?!', a: 'those', d: 'A viral Vine roasting a police officer\'s shoes.' },
+  { t: 'Bye, ___.', a: 'Felicia', d: 'Ice Cube in the movie Friday, dismissing someone.' },
+  { t: 'Cash me ___, how bow dah?', a: 'outside', ok: ['ousside', 'outside'], d: 'A teen girl challenging the audience on the Dr. Phil show.' },
+  { t: 'Look at all those ___!', a: 'chickens', d: 'A Vine of a kid excitedly seeing a field full of geese.' },
+  { t: 'Road work ahead? Uh, yeah, I sure ___ it does.', a: 'hope', d: 'A Vine of a guy driving past a road sign and making a pun.' },
+  { t: "Mom, pick me up, I'm ___.", a: 'scared', d: 'A Vine of a kid calling home in a panic.' },
+  { t: "I'm here live. I'm not a ___.", a: 'cat', d: 'A lawyer stuck with a kitten face filter during an online court hearing.' },
+  { t: 'Somebody toucha my ___!', a: 'spaghet', ok: ['spaghetti'], d: 'An Italian chef cartoon, furious about his food.' },
+  { t: 'Is this the Krusty Krab? No, this is ___!', a: 'Patrick', d: 'SpongeBob\'s best friend answering the phone.' },
+  { t: 'I am ___.', a: 'speed', d: 'Lightning McQueen from Cars getting ready to race.' },
+  { t: 'Let him ___.', a: 'cook', d: 'What you say when someone is clearly up to something, so just let them work.' },
+  { t: 'This is ___!', a: 'Sparta', d: 'King Leonidas in the movie 300, kicking a messenger into a pit.' },
+  { t: 'We live in a ___.', a: 'society', d: 'The Joker, saying something that sounds deep but isn\'t.' },
+  { t: 'Why are you ___?', a: 'running', d: 'A guy filming someone running away, asking the same question over and over.' },
+  { t: 'You know I had to do it to ___.', a: "'em", ok: ['em', 'them'], d: 'A guy in a white T-shirt with his hands in his pockets, looking smug.' }
+];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean = s => String(s ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim();
+const norm = s => clean(s).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const store = { get(k){ try { return localStorage.getItem(k) } catch(e){ return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch(e){} } };
+const validCode = c => /^[A-Z]{4}$/.test(c);
+const genCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
+const peerOpts = () => Object.assign({ debug: 0 }, window.BUZZ_PEER_OPTS);
+function status(t, c){ $('#conn').textContent = t; $('#dot').className = 'dot ' + (c || ''); }
+function showErr(t){ $('#err').textContent = t || ''; $('#err').classList.toggle('hide', !t); }
+function show(v){ for (const id of ['#vLand', '#vHost', '#vPlay', '#vTV']) $(id).classList.toggle('hide', id !== v); }
+function memeHTML(text, fill){
+  const parts = String(text).split('___');
+  return parts.map(esc).join(fill != null ? `<span class="fill">${esc(fill)}</span>` : '<span class="blank">&nbsp;</span>');
+}
+function lev(a, b){
+  if (Math.abs(a.length - b.length) > 3) return 9;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+// 'y' exact, 'c' close (host decides), 'n' wrong
+function autoCheck(m, text){
+  const t = norm(text); if (!t) return 'n';
+  const goods = [m.a, ...(m.ok || [])].map(norm);
+  if (goods.includes(t)) return 'y';
+  const full = norm(m.t.replace('___', m.a));
+  if (t === full) return 'y';
+  for (const g of goods) {
+    if ((' ' + t + ' ').includes(' ' + g + ' ')) return 'c';
+    if (lev(t, g) <= Math.max(1, Math.floor(g.length / 5))) return 'c';
+  }
+  return 'n';
+}
+
+/* ===================== HOST ===================== */
+const H = { code: '', peer: null, conns: new Map(), tries: 0 };
+let G;
+try { G = JSON.parse(store.get('bz-meme') || 'null'); } catch(e) { G = null; }
+if (!G || !G.res) G = { qi: 0, phase: 'lobby', res: {}, subs: {} };
+// res[qi] = { name: 'y'|'n' } after reveal · subs = answers for the current meme
+const saveG = () => store.set('bz-meme', JSON.stringify(G));
+const scores = () => { const s = {}; for (const k in G.res) for (const [n, v] of Object.entries(G.res[k])) s[n] = (s[n] || 0) + (v === 'y' ? POINTS : 0); return s; };
+const online = () => [...H.conns.values()].filter(p => p.role === 'player' && p.conn.open).map(p => p.name);
+function boardList(){
+  const sc = scores(), names = new Set([...Object.keys(sc), ...online()]);
+  return [...names].map(n => ({ n, s: sc[n] || 0, on: online().includes(n) })).sort((a, b) => b.s - a.s || a.n.localeCompare(b.n));
+}
+function startHost(fresh){
+  show('#vHost');
+  const saved = store.get('bz-meme-code') || '';
+  H.code = !fresh && validCode(saved) ? saved : genCode(); store.set('bz-meme-code', H.code);
+  const url = location.origin + location.pathname + '?room=' + H.code;
+  $('#hCode').textContent = H.code; $('#hLink').textContent = url;
+  try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
+  history.replaceState(null, '', location.pathname + '#host');
+  if (G.phase === 'lobby') G.phase = 'idle';
+  openHost(); renderHost();
+}
+function openHost(){
+  if (H.peer) { try { H.peer.destroy(); } catch(e){} }
+  status('Opening room…');
+  H.peer = new Peer(PREFIX + H.code, peerOpts());
+  H.peer.on('open', () => { H.tries = 0; showErr(''); status('Live · room ' + H.code, 'on'); });
+  H.peer.on('connection', c => {
+    c.on('open', () => { H.conns.set(c.peer, { conn: c, name: '', role: 'player' }); });
+    c.on('data', d => onHostData(c, d));
+    c.on('close', () => { H.conns.delete(c.peer); renderHost(); broadcast(); });
+    c.on('error', () => {});
+  });
+  H.peer.on('disconnected', () => { status('Reconnecting…'); setTimeout(() => { try { if (H.peer && !H.peer.destroyed) H.peer.reconnect(); } catch(e){} }, 1500); });
+  H.peer.on('error', e => {
+    if (e.type === 'unavailable-id') { if (++H.tries < 5) setTimeout(openHost, 3000); else { H.tries = 0; startHost(true); } }
+    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { status('Offline', 'off'); showErr("Can't reach the connection service. Check the internet — retrying…"); setTimeout(openHost, 4000); }
+  });
+}
+function onHostData(c, d){
+  if (!d || typeof d !== 'object') return;
+  const p = H.conns.get(c.peer) || { conn: c, name: '', role: 'player' }; H.conns.set(c.peer, p);
+  if (d.t === 'hello') {
+    p.role = d.role === 'tv' ? 'tv' : 'player';
+    if (p.role === 'player') {
+      let n = clean(d.name).slice(0, 20) || 'Player';
+      const taken = [...H.conns.entries()].some(([id, q]) => id !== c.peer && q.role === 'player' && q.name === n && q.conn.open);
+      if (taken) n = n + ' 2';
+      p.name = n;
+    }
+    renderHost(); broadcast(); return;
+  }
+  if (d.t === 'ans' && p.role === 'player' && G.phase === 'ask' && d.qi === G.qi) {
+    const text = clean(d.text).slice(0, 60);
+    G.subs[p.name] = { text, mark: autoCheck(MEMES[G.qi], text), at: Date.now() };
+    saveG(); renderHost(); broadcast();
+  }
+}
+function stateFor(p){
+  const m = MEMES[G.qi], rev = G.phase === 'reveal', res = G.res[G.qi] || {};
+  const base = { t: 'state', phase: G.phase, qi: G.qi, num: G.qi + 1, total: MEMES.length, text: m.t,
+    answer: rev ? m.a : null, board: boardList(), answered: Object.keys(G.subs).length, players: online().length,
+    got: rev ? Object.entries(res).map(([n, v]) => ({ n, ok: v === 'y' })) : [] };
+  if (p.role === 'player') {
+    const s = G.subs[p.name];
+    base.me = { name: p.name, text: s ? s.text : '', ok: rev ? res[p.name] === 'y' : null };
+  }
+  return base;
+}
+function broadcast(){ for (const p of H.conns.values()) { try { if (p.conn.open) p.conn.send(stateFor(p)); } catch(e){} } }
+function commit(){ saveG(); renderHost(); broadcast(); }
+
+$('#hAsk').addEventListener('click', () => { G.phase = 'ask'; G.subs = {}; delete G.res[G.qi]; commit(); });
+$('#hReveal').addEventListener('click', () => {
+  const r = {};
+  for (const [n, s] of Object.entries(G.subs)) r[n] = s.mark === 'y' ? 'y' : 'n';
+  for (const n of online()) if (!(n in r)) r[n] = 'n';
+  G.res[G.qi] = r; G.phase = 'reveal'; commit();
+});
+function go(i){ G.qi = (i + MEMES.length) % MEMES.length; G.phase = 'idle'; G.subs = {}; commit(); }
+$('#hNext').addEventListener('click', () => go(G.qi + 1));
+$('#hPrev').addEventListener('click', () => go(G.qi - 1));
+$('#hEnd').addEventListener('click', () => { G.phase = 'end'; commit(); });
+let resetArm = 0;
+$('#hReset').addEventListener('click', () => {
+  if (Date.now() - resetArm > 3000) { resetArm = Date.now(); $('#hReset').textContent = 'Tap again to confirm'; setTimeout(() => $('#hReset').textContent = 'New game (scores to 0)', 3000); return; }
+  G = { qi: 0, phase: 'idle', res: {}, subs: {} }; $('#hReset').textContent = 'New game (scores to 0)'; commit();
+});
+$('#hSubs').addEventListener('click', e => {
+  const b = e.target.closest('[data-n]'); if (!b) return;
+  const n = b.dataset.n, s = G.subs[n];
+  if (s) s.mark = s.mark === 'y' ? 'n' : 'y';
+  if (G.phase === 'reveal') { (G.res[G.qi] = G.res[G.qi] || {})[n] = s && s.mark === 'y' ? 'y' : 'n'; }
+  commit();
+});
+$('#copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#hLink').textContent); $('#copy').textContent = 'Copied!'; } catch(e) { $('#copy').textContent = 'Copy the link below'; }
+  setTimeout(() => $('#copy').textContent = 'Copy join link', 1600);
+});
+function renderHost(){
+  const m = MEMES[G.qi];
+  $('#hNum').textContent = G.phase === 'end' ? 'Final scores' : `Meme ${G.qi + 1} of ${MEMES.length}`;
+  $('#hText').innerHTML = memeHTML(m.t, G.phase === 'reveal' ? m.a : null);
+  $('#hDesc').textContent = m.d;
+  $('#hAns').textContent = m.a + (m.ok && m.ok.length ? '  (also: ' + m.ok.join(', ') + ')' : '');
+  $('#hAsk').textContent = G.phase === 'ask' ? 'Clear & resend' : 'Send to phones';
+  $('#hReveal').disabled = G.phase !== 'ask';
+  const subs = Object.entries(G.subs), pl = online();
+  $('#hCount').textContent = G.phase === 'ask' || G.phase === 'reveal' ? `(${subs.length} of ${pl.length})` : '';
+  const lab = { y: '✓ Correct', n: '✗ Wrong', c: '? Close' };
+  const waiting = (G.phase === 'ask') ? pl.filter(n => !G.subs[n]) : [];
+  $('#hSubs').innerHTML = subs.sort((a, b) => a[1].at - b[1].at).map(([n, s]) => `<li><span class="sn">${esc(n)}</span><span class="sv">${esc(s.text) || '<span class="note">(blank)</span>'}</span><button class="mark ${esc(s.mark)}" data-n="${esc(n)}">${lab[s.mark]}</button></li>`).join('')
+    + waiting.map(n => `<li><span class="sn">${esc(n)}</span><span class="sv note">typing…</span></li>`).join('')
+    || `<li class="note">${G.phase === 'ask' ? 'Waiting for answers…' : pl.length ? `${pl.length} player${pl.length === 1 ? '' : 's'} connected. Read the description, then tap Send to phones.` : 'No players yet. Share the code or QR.'}</li>`;
+  $('#hBoard').innerHTML = boardList().map(r => `<li class="${r.on ? '' : 'off'}"><span>${esc(r.n)}</span><span class="pts">${esc(r.s)}</span></li>`).join('') || '<li class="note">No scores yet</li>';
+}
+
+/* ===================== PLAYER / TV ===================== */
+const P = { code: '', name: '', role: 'player', conn: null, S: null, retry: null, tries: 0, sent: {} };
+function startClient(code, name, role){
+  P.code = code; P.name = name; P.role = role;
+  if (role === 'player') store.set('bz-meme-name', name);
+  show(role === 'tv' ? '#vTV' : '#vPlay');
+  if (role === 'tv') document.body.classList.add('tv');
+  history.replaceState(null, '', location.pathname + '?room=' + code + (role === 'tv' ? '#tv' : '#play'));
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch(e){}
+  status('Connecting…');
+  if (typeof Peer === 'undefined') { showErr("The connection library didn't load. Refresh the page."); return; }
+  H.peer = new Peer(peerOpts());
+  H.peer.on('open', connect);
+  H.peer.on('disconnected', () => setTimeout(() => { try { if (H.peer && !H.peer.destroyed) H.peer.reconnect(); } catch(e){} }, 1500));
+  H.peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { status('Looking for room…', 'off'); setWait(`Can't find room ${code} yet. Retrying…`); retry(); }
+    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { status('Offline', 'off'); retry(); }
+  });
+}
+function setWait(t){ for (const id of ['#pText', '#tText']) $(id).textContent = t; }
+function retry(){ if (P.retry) return; P.retry = setTimeout(() => { P.retry = null; if (H.peer && H.peer.open) connect(); }, Math.min(2000 + P.tries++ * 500, 6000)); }
+function connect(){
+  if (P.conn) { try { P.conn.close(); } catch(e){} }
+  const c = H.peer.connect(PREFIX + P.code, { reliable: true }); P.conn = c;
+  c.on('open', () => { P.tries = 0; status('Live · room ' + P.code, 'on'); c.send({ t: 'hello', name: P.name, role: P.role }); });
+  c.on('data', d => { if (d && d.t === 'state') { P.S = d; P.role === 'tv' ? renderTV() : renderPlay(); } });
+  c.on('close', () => { if (P.conn !== c) return; status('Reconnecting…'); retry(); });
+  c.on('error', () => {});
+}
+function boardHTML(b, me){ return (b || []).map(r => `<li class="${r.n === me ? 'me' : ''}${r.on ? '' : ' off'}"><span>${esc(r.n)}</span><span class="pts">${esc(r.s)}</span></li>`).join(''); }
+function renderPlay(){
+  const S = P.S; if (!S) return;
+  const me = S.me || {};
+  $('#pWho').textContent = `Playing as ${me.name || P.name} · room ${P.code}`;
+  $('#pNum').textContent = S.phase === 'end' ? 'Final scores' : `Meme ${S.num} of ${S.total}`;
+  const ask = S.phase === 'ask', rev = S.phase === 'reveal';
+  $('#pText').innerHTML = S.phase === 'end' ? esc((S.board[0] || {}).n ? S.board[0].n + ' wins!' : 'Game over') : (ask || rev) ? memeHTML(S.text, rev ? S.answer : null) : 'Get ready for the next meme…';
+  $('#pForm').classList.toggle('hide', !ask);
+  if (ask && P.sent.qi !== S.qi) { P.sent = { qi: S.qi }; $('#pIn').value = ''; }
+  $('#pLocked').classList.toggle('hide', !(ask && me.text));
+  $('#pLocked').textContent = me.text ? `Locked in: "${me.text}". You can change it until the host reveals.` : '';
+  const r = $('#pRes');
+  r.classList.toggle('hide', !rev);
+  if (rev) { r.className = 'res ' + (me.ok ? 'y' : 'n'); r.textContent = me.ok ? `✓ Correct! +${POINTS}` : (me.text ? `✗ You said "${me.text}"` : '✗ No answer'); }
+  $('#pBoard').innerHTML = boardHTML(S.board, me.name);
+}
+$('#pForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = clean($('#pIn').value).slice(0, 60); if (!v || !P.conn || !P.conn.open || !P.S) return;
+  P.conn.send({ t: 'ans', qi: P.S.qi, text: v }); $('#pIn').blur();
+  try { navigator.vibrate && navigator.vibrate(40); } catch(e){}
+});
+function renderTV(){
+  const S = P.S; if (!S) return;
+  const ask = S.phase === 'ask', rev = S.phase === 'reveal';
+  $('#tNum').textContent = S.phase === 'end' ? 'Final scores' : `Meme ${S.num} of ${S.total}`;
+  $('#tText').innerHTML = S.phase === 'end' ? esc((S.board[0] || {}).n ? S.board[0].n + ' wins!' : 'Game over') : (ask || rev) ? memeHTML(S.text, rev ? S.answer : null) : 'Get ready for the next meme…';
+  $('#tSub').textContent = ask ? `${S.answered} of ${S.players} answered` : rev ? 'Who got it:' : '';
+  $('#tGot').innerHTML = rev ? S.got.map(g => `<span class="${g.ok ? 'y' : ''}">${g.ok ? '✓' : '✗'} ${esc(g.n)}</span>`).join('') : '';
+  $('#tBoard').innerHTML = boardHTML(S.board, '');
+}
+
+/* ===================== start ===================== */
+$('#goPlay').addEventListener('click', () => {
+  const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''), n = clean($('#name').value).slice(0, 20);
+  if (!validCode(c)) { showErr('Room codes are 4 letters.'); $('#code').focus(); return; }
+  if (!n) { showErr('Type your name first.'); $('#name').focus(); return; }
+  showErr(''); startClient(c, n, 'player');
+});
+$('#name').addEventListener('keydown', e => { if (e.key === 'Enter') $('#goPlay').click(); });
+$('#goHost').addEventListener('click', () => { if (typeof Peer === 'undefined') { showErr("The connection library didn't load. Refresh the page."); return; } startHost(false); });
+$('#goTV').addEventListener('click', () => {
+  const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, '');
+  if (!validCode(c)) { showErr('Enter the room code from the host first, then tap TV screen.'); $('#code').focus(); return; }
+  showErr(''); startClient(c, '', 'tv');
+});
+const q = new URLSearchParams(location.search), room = (q.get('room') || '').toUpperCase();
+$('#name').value = clean(store.get('bz-meme-name') || '');
+if (validCode(room)) $('#code').value = room;
+if (location.hash === '#host') startHost(false);
+else if (location.hash === '#tv' && validCode(room)) startClient(room, '', 'tv');
+else if (location.hash === '#play' && validCode(room) && $('#name').value) startClient(room, $('#name').value, 'player');
+else { show('#vLand'); if (validCode(room)) $('#name').focus(); }
+}
+</script>
+</body>
+</html>
