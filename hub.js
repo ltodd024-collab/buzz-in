@@ -5,11 +5,12 @@
 (function () {
   const ROOT = 'buzzin-ltg/v2/night/';
   const GAMES = {
-    lobby: { n: 'Lobby', host: 'night.html#host', play: 'night.html' },
-    buzz:  { n: 'Buzz In', host: 'index.html#host', play: 'index.html?room={c}#play', code: 'bz-host-code', name: 'bz-name' },
-    show:  { n: 'Category Showdown', host: 'duel.html', play: 'duel.html?screen={c}', code: 'bz-duel-code' },
-    meme:  { n: "Don't Forget the Meme", host: 'meme.html#host', play: 'meme.html?room={c}#play', code: 'bz-meme-code', name: 'bz-meme-name' },
-    geo:   { n: 'Where in the World?', host: 'geo.html#host', play: 'geo.html?room={c}#play', code: 'bz-geo-code', name: 'bz-geo-name' }
+    /* page: which page the game runs on. Both trivia rounds are Buzz In, so players' phones stay put between them. */
+    lobby: { n: 'Lobby', page: 'lobby', host: 'night.html#host', play: 'night.html' },
+    buzz:  { n: 'Trivia · Round 1', page: 'buzz', host: 'index.html#host', play: 'index.html?room={c}#play', code: 'bz-host-code', name: 'bz-name' },
+    buzz2: { n: 'Trivia · Round 2', page: 'buzz', host: 'index.html?round=2#host', play: 'index.html?room={c}#play', code: 'bz-host-code', name: 'bz-name' },
+    show:  { n: 'Category Showdown', page: 'show', host: 'duel.html', play: 'duel.html?screen={c}', code: 'bz-duel-code' },
+    geo:   { n: 'Where in the World?', page: 'geo', host: 'geo.html#host', play: 'geo.html?room={c}#play', code: 'bz-geo-code', name: 'bz-geo-name' }
   };
   const ls = { get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
   const ss = { get(k){ try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v){ try { sessionStorage.setItem(k, v); } catch (e) {} }, del(k){ try { sessionStorage.removeItem(k); } catch (e) {} } };
@@ -19,7 +20,6 @@
     const f = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
     if (f === 'night.html') return 'lobby';
     if (f === 'duel.html') return 'show';
-    if (f === 'meme.html') return 'meme';
     if (f === 'geo.html') return 'geo';
     return 'buzz';
   }
@@ -162,7 +162,7 @@
           return;
         }
         const g = Night.now;
-        if (!g || g === here()) return;
+        if (!g || !GAMES[g] || GAMES[g].page === here()) return;
         prep(g, 'play', st.c, st.n);
         jump = setTimeout(() => { location.href = urlFor(g, 'play', st.c); }, here() === 'lobby' ? 700 : 1500);
       };
@@ -224,12 +224,14 @@ body{padding-bottom:64px}`;
     el.innerHTML = `<div class="sheet hide"></div><button class="pill" type="button" aria-expanded="false"></button>`;
     document.body.appendChild(el);
     const pill = el.querySelector('.pill'), sheet = el.querySelector('.sheet');
+    // the game on now: the one the host last picked, if this is its page (both trivia rounds share a page)
+    const cur = () => (Night.now && GAMES[Night.now] && GAMES[Night.now].page === here()) ? Night.now : here();
     const draw = () => {
       if (st.r === 'host') {
-        const n = Night.players().length;
+        const n = Night.players().length, c = cur();
         pill.innerHTML = `🎉 Game night <b>${st.c}</b> · ${n} in · Switch ▴`;
         sheet.innerHTML = `<p>Everyone's phone follows you to the game you pick.</p>` +
-          Object.keys(GAMES).map(g => `<button type="button" data-g="${g}" class="${g === here() ? 'on' : ''}">${g === here() ? '● ' : ''}${GAMES[g].n}</button>`).join('');
+          Object.keys(GAMES).map(g => `<button type="button" data-g="${g}" class="${g === c ? 'on' : ''}">${g === c ? '● ' : ''}${GAMES[g].n}</button>`).join('');
       } else {
         pill.innerHTML = `🎉 Game night <b>${st.c}</b>`;
         sheet.innerHTML = `<p>You're in as ${st.n.replace(/[<>&"]/g, '')}. Your phone switches games by itself.</p><button type="button" class="x" data-leave="1">Leave game night</button>`;
@@ -239,7 +241,7 @@ body{padding-bottom:64px}`;
     sheet.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.leave) { Night.leave(); el.remove(); return; }
-      if (b.dataset.g && b.dataset.g !== here()) { b.textContent = 'Switching…'; Night.go(b.dataset.g); }
+      if (b.dataset.g && b.dataset.g !== cur()) { b.textContent = 'Switching…'; Night.go(b.dataset.g); }
     });
     Night.onChange(() => {
       if (st.r === 'host') { if (sheet.classList.contains('hide')) draw(); }

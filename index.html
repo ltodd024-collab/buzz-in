@@ -148,7 +148,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
     <label for="name">Your name</label>
     <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=13" style="color:var(--muted)">Hosting? Host menu →</a></p>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=14" style="color:var(--muted)">Hosting? Host menu →</a></p>
   </section>
 
   <section id="vPlay" class="play hide">
@@ -192,7 +192,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
         <details id="setupBox">
           <summary>Game setup</summary>
           <div class="setup">
-            <label>Format<select id="fmt"><option value="r1">Round 1 only (Q1–Q28)</option><option value="reach">Full game (3 rounds, Q1–Q86)</option><option value="quick">Quick game (open questions, 10 each)</option></select></label>
+            <label>Format<select id="fmt"><option value="r1">Round 1 only (Q1–Q28)</option><option value="r12">Rounds 1 and 2 (Q1–Q59)</option><option value="reach">Full game (3 rounds, Q1–Q86)</option><option value="quick">Quick game (open questions, 10 each)</option></select></label>
             <label>Number of teams<select id="nTeams"><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
             <div id="tNames" class="setup"></div>
             <label class="note" style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="snd" checked style="width:20px;height:20px;accent-color:var(--red)"> Sound</label>
@@ -206,11 +206,11 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="mqtt.min.js?v=13"></script>
-<script src="relay.js?v=13"></script>
-<script src="peer-mqtt.js?v=13"></script>
-<script src="hub.js?v=13"></script>
-<script src="qrcode.js?v=13"></script>
+<script src="mqtt.min.js?v=14"></script>
+<script src="relay.js?v=14"></script>
+<script src="peer-mqtt.js?v=14"></script>
+<script src="hub.js?v=14"></script>
+<script src="qrcode.js?v=14"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-';
@@ -228,7 +228,8 @@ const REACH = [
 ];
 const QUICK = [[0,'Open question','buzz',999,10]];
 const ROUND1 = REACH.filter(a => a[0] === 1 || a[5] === 'tie');   // just Round 1 (Q1-Q28), then tie-breakers only if tied
-const plan = f => (f === 'quick' ? QUICK : f === 'r1' ? ROUND1 : REACH).map(a => ({ round: a[0], title: a[1], type: a[2], count: a[3], pts: a[4], tie: a[5] === 'tie' }));
+const ROUND12 = REACH.filter(a => a[0] <= 2 && a[0] >= 1 || a[5] === 'tie');   // Rounds 1 and 2 (Q1-Q59): Trivia Round 2 carries on here
+const plan = f => (f === 'quick' ? QUICK : f === 'r1' ? ROUND1 : f === 'r12' ? ROUND12 : REACH).map(a => ({ round: a[0], title: a[1], type: a[2], count: a[3], pts: a[4], tie: a[5] === 'tie' }));
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -432,6 +433,13 @@ $('#qcard').addEventListener('click', e => {
 });
 $('#qcard').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pkPass') { e.preventDefault(); $('#pkGo').click(); } });
 
+/* Trivia Round 2: the same game carries on at Q29, keeping the team scores from Round 1 */
+function startRound2(){
+  const seg = P_()[G.seg] || {};
+  if (G.fmt === 'r12' && seg.round !== 1) return;   // already in Round 2 (or its tie-breaker, or finished): keep going
+  G = freshGame('r12', G.teams.map(t => ({ n: t.n, s: t.s })));
+  G.seg = P_().findIndex(s => s.round === 2); G.qi = 0; newQuestion(); saveGame();
+}
 function startHost(fresh){
   show('host'); tone(1, .01, 'sine'); keepAwake();
   H.code = (!fresh && validCode(store.get('bz-host-code') || '')) ? store.get('bz-host-code') : genCode();
@@ -451,6 +459,7 @@ function startHost(fresh){
       saveGame();
     }
   }
+  if (new URLSearchParams(location.search).get('round') === '2') startRound2();
   H.undo = [];
   const url = (window.Night && Night.joinUrl()) || (location.origin + location.pathname + '?room=' + H.code);   // during a game night, new phones join the night (and pick a team)
   $('#hCode').textContent = H.code; $('#hLink').textContent = url;
