@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buzz In · Game Night</title>
+<meta name="theme-color" content="#e3262f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
+--line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
+--red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0);--ok:#1f9d55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit}
+.top{background:var(--red);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font:400 24px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
+.top a{color:#fff;font-weight:700;font-size:14px}
+.chip{background:rgba(0,0,0,.22);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#ddd}.dot.on{background:#7dffb0}.dot.off{background:#ffb3b3}
+.band{padding:clamp(14px,3vw,32px) max(4vw,14px);max-width:1100px;margin:0 auto}
+.hide{display:none!important}
+.btn{min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.small{min-height:40px;padding:6px 12px;font-size:14px;border-width:1.5px}
+.note{color:var(--muted);font-size:14px}
+.warn{background:var(--card);border-left:4px solid var(--red);padding:12px 14px;border-radius:8px;margin:0 0 14px}
+h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 8px;text-wrap:balance}
+h3{margin:0 0 8px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.row .btn{flex:1 1 140px}
+input.txt{width:100%;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+label.lab{display:block;font-weight:700;margin:16px 0 6px}
+.land{max-width:520px}
+.host{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(18px,3vw,34px);align-items:start}
+@media (max-width:760px){.host{grid-template-columns:1fr}}
+.codebig{font:400 clamp(56px,14vw,110px)/1 "Bowlby One",Impact,sans-serif;letter-spacing:.08em;color:var(--red)}
+.joinbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border-radius:16px;padding:14px}
+#qr{width:132px;background:#fff;border-radius:10px;padding:4px}#qr svg{display:block;width:100%;height:auto}
+.link{word-break:break-all;font-size:13px;color:var(--muted)}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.game{text-align:left;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;cursor:pointer;color:var(--ink);min-height:96px}
+.game:hover{border-color:var(--ink)}
+.game b{display:block;font:400 20px/1.1 "Bowlby One",Impact,sans-serif;margin-bottom:4px}
+.game span{color:var(--muted);font-size:14px}
+.game.on{border-color:var(--red)}
+.ppl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ppl span{background:var(--card);border:1.5px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:600;font-size:15px}
+.wait{max-width:520px;text-align:center;margin:8vh auto 0}
+.wait .big{font:400 clamp(34px,9vw,54px)/1.05 "Bowlby One",Impact,sans-serif;margin:6px 0 10px;color:var(--red)}
+.pulse{width:18px;height:18px;border-radius:50%;background:var(--gold);margin:22px auto;animation:p 1.4s ease-in-out infinite}
+@keyframes p{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.15);opacity:1}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Game Night</h1>
+  <span class="chip"><span class="dot" id="dot"></span><span id="stat">Not connected</span></span>
+  <a href="index.html">All games</a>
+</header>
+
+<main class="band">
+  <div class="warn hide" id="err"></div>
+
+  <!-- landing -->
+  <section id="vLand" class="land">
+    <h2>One code for the whole night</h2>
+    <p class="note">Everyone joins once on their phone. When the host picks a game, every phone jumps to it by itself.</p>
+    <label class="lab" for="name">Your name</label>
+    <input class="txt" id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
+    <label class="lab" for="code">Room code</label>
+    <input class="txt" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em">
+    <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:26px 0 18px">
+    <h3>Running the night?</h3>
+    <div class="row"><button class="btn" id="goHost">Host game night</button></div>
+  </section>
+
+  <!-- host lobby -->
+  <section id="vHost" class="hide">
+    <div class="host">
+      <div>
+        <p class="note" style="margin:0">Room code</p>
+        <div class="codebig" id="hCode">····</div>
+        <div class="joinbox" style="margin-top:12px">
+          <div id="qr"></div>
+          <div><b>Scan to join</b><div class="note">or go to</div><div class="link" id="hLink"></div></div>
+        </div>
+        <h3 style="margin-top:20px"><span id="hCount">0</span> joined</h3>
+        <div class="ppl" id="ppl"><span class="note" style="border:0;background:none;padding:0">Waiting for phones…</span></div>
+        <div class="row"><button class="btn small" id="newCode">New code</button><button class="btn small" id="endNight">End game night</button></div>
+      </div>
+      <div>
+        <h2>Pick a game</h2>
+        <p class="note" style="margin-top:0">Everyone's phone follows you. Switch any time from the 🎉 button at the bottom of each game.</p>
+        <div class="games" id="games">
+          <button class="game" data-g="buzz"><b>Buzz In</b><span>Phones are buzzers. Team trivia with scoring.</span></button>
+          <button class="game" data-g="show"><b>Category Showdown</b><span>3 at a time on the clock. Phones show the pictures and clocks.</span></button>
+          <button class="game" data-g="meme"><b>Don't Forget the Meme</b><span>Everyone types the missing word.</span></button>
+          <button class="game" data-g="geo"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- player waiting -->
+  <section id="vWait" class="hide wait">
+    <p class="note" style="margin:0">Room <b id="wCode"></b></p>
+    <div class="big">You're in, <span id="wName"></span>!</div>
+    <p id="wMsg">Waiting for the host to pick a game. Keep this page open.</p>
+    <div class="pulse" aria-hidden="true"></div>
+    <button class="btn small" id="leave">Leave</button>
+  </section>
+</main>
+
+<script src="mqtt.min.js"></script>
+<script src="qrcode.js"></script>
+<script src="hub.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const ls = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+const genCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => LETTERS[b % LETTERS.length]).join('');
+const validCode = c => /^[A-Z]{4}$/.test(c);
+const clean = s => String(s || '').replace(/[<>&"]/g, '').trim().slice(0, 20);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const show = id => { for (const v of ['#vLand', '#vHost', '#vWait']) $(v).classList.toggle('hide', v !== id); };
+const err = t => { $('#err').textContent = t; $('#err').classList.toggle('hide', !t); };
+const myId = () => { let id = ls.get('bz-night-id'); if (!id) { id = 'u' + Math.random().toString(36).slice(2, 10); ls.set('bz-night-id', id); } return id; };
+
+function status(){
+  const on = !!Night.online;
+  $('#dot').className = 'dot ' + (on ? 'on' : 'off');
+  const st = Night.state();
+  $('#stat').textContent = !st ? 'Not connected' : on ? (st.r === 'host' ? 'Room ' + st.c + ' · live' : 'Connected') : 'Connecting…';
+}
+
+function hostView(st){
+  show('#vHost');
+  const url = location.origin + location.pathname + '?room=' + st.c;
+  $('#hCode').textContent = st.c; $('#hLink').textContent = url;
+  try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
+  const draw = () => {
+    const p = Night.players();
+    $('#hCount').textContent = p.length;
+    $('#ppl').innerHTML = p.length ? p.map(x => `<span>${esc(x.n)}</span>`).join('') : '<span class="note" style="border:0;background:none;padding:0">Waiting for phones…</span>';
+    for (const b of document.querySelectorAll('.game')) b.classList.toggle('on', b.dataset.g === Night.now);
+    status();
+  };
+  Night.onChange(draw); draw();
+}
+function waitView(st){
+  show('#vWait');
+  $('#wCode').textContent = st.c; $('#wName').textContent = st.n;
+  Night.onChange(() => {
+    status();
+    if (Night.now && Night.now !== 'lobby') $('#wMsg').textContent = 'Joining ' + Night.GAMES[Night.now].n + '…';
+    else $('#wMsg').textContent = Night.online ? 'Waiting for the host to pick a game. Keep this page open.' : 'Connecting to the room…';
+  });
+  status();
+}
+
+function startHost(fresh){
+  const saved = ls.get('bz-night-code') || '';
+  const c = !fresh && validCode(saved) ? saved : genCode();
+  ls.set('bz-night-code', c);
+  const st = { c, r: 'host', fresh: true };
+  Night.leave(); Night.begin(st); Night._connect(st);
+  history.replaceState(null, '', location.pathname + '#host');
+  hostView(st);
+}
+function startPlay(c, n){
+  ls.set('bz-name', n);
+  const st = { c, r: 'play', n, id: myId() };
+  Night.begin(st); Night._connect(st);
+  history.replaceState(null, '', location.pathname + '?room=' + c);
+  waitView(st);
+}
+
+$('#goHost').addEventListener('click', () => startHost(false));
+$('#newCode').addEventListener('click', () => startHost(true));
+$('#endNight').addEventListener('click', () => { Night.leave(); history.replaceState(null, '', location.pathname); show('#vLand'); status(); });
+$('#leave').addEventListener('click', () => { Night.leave(); history.replaceState(null, '', location.pathname); show('#vLand'); status(); });
+$('#games').addEventListener('click', e => { const b = e.target.closest('.game'); if (!b) return; b.querySelector('span').textContent = 'Sending everyone…'; Night.go(b.dataset.g); });
+$('#goPlay').addEventListener('click', () => {
+  const n = clean($('#name').value), c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, '');
+  if (!n) { err('Type your name first.'); $('#name').focus(); return; }
+  if (!validCode(c)) { err('Enter the 4-letter room code from the host.'); $('#code').focus(); return; }
+  err(''); startPlay(c, n);
+});
+$('#name').addEventListener('keydown', e => { if (e.key === 'Enter') $('#goPlay').click(); });
+$('#code').addEventListener('keydown', e => { if (e.key === 'Enter') $('#goPlay').click(); });
+
+if (typeof mqtt === 'undefined') err("The connection library didn't load. Refresh the page.");
+const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+$('#name').value = clean(ls.get('bz-name'));
+if (validCode(room)) $('#code').value = room;
+const st = Night.state();
+if (st && st.r === 'host') hostView(st);
+else if (st && st.r === 'play' && (!validCode(room) || room === st.c)) waitView(st);
+else if (location.hash === '#host') startHost(false);
+else { if (st) Night.leave(); show('#vLand'); if (validCode(room)) $(clean(ls.get('bz-name')) ? '#goPlay' : '#name').focus(); }
+setInterval(status, 3000);
+}
+</script>
+</body>
+</html>
