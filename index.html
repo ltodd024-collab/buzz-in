@@ -148,7 +148,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
     <label for="name">Your name</label>
     <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=12" style="color:var(--muted)">Hosting? Host menu →</a></p>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=13" style="color:var(--muted)">Hosting? Host menu →</a></p>
   </section>
 
   <section id="vPlay" class="play hide">
@@ -192,7 +192,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
         <details id="setupBox">
           <summary>Game setup</summary>
           <div class="setup">
-            <label>Format<select id="fmt"><option value="reach">Reach for the Top (3 rounds)</option><option value="quick">Quick game (open questions, 10 each)</option></select></label>
+            <label>Format<select id="fmt"><option value="r1">Round 1 only (Q1–Q28)</option><option value="reach">Full game (3 rounds, Q1–Q86)</option><option value="quick">Quick game (open questions, 10 each)</option></select></label>
             <label>Number of teams<select id="nTeams"><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
             <div id="tNames" class="setup"></div>
             <label class="note" style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="snd" checked style="width:20px;height:20px;accent-color:var(--red)"> Sound</label>
@@ -206,11 +206,11 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="mqtt.min.js?v=12"></script>
-<script src="relay.js?v=12"></script>
-<script src="peer-mqtt.js?v=12"></script>
-<script src="hub.js?v=12"></script>
-<script src="qrcode.js?v=12"></script>
+<script src="mqtt.min.js?v=13"></script>
+<script src="relay.js?v=13"></script>
+<script src="peer-mqtt.js?v=13"></script>
+<script src="hub.js?v=13"></script>
+<script src="qrcode.js?v=13"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-';
@@ -227,7 +227,8 @@ const REACH = [
   [0,'Tie-breaker','buzz',4,10,'tie']
 ];
 const QUICK = [[0,'Open question','buzz',999,10]];
-const plan = f => (f === 'quick' ? QUICK : REACH).map(a => ({ round: a[0], title: a[1], type: a[2], count: a[3], pts: a[4], tie: a[5] === 'tie' }));
+const ROUND1 = REACH.filter(a => a[0] === 1 || a[5] === 'tie');   // just Round 1 (Q1-Q28), then tie-breakers only if tied
+const plan = f => (f === 'quick' ? QUICK : f === 'r1' ? ROUND1 : REACH).map(a => ({ round: a[0], title: a[1], type: a[2], count: a[3], pts: a[4], tie: a[5] === 'tie' }));
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -410,7 +411,8 @@ function renderQ(){
   else {
     const n = qNum(), q = PK.data.q[String(n)], hideA = store.get('bz-ans-hide') === '1';
     const ans = a => a ? `<div class="qans"><span class="k">Answer</span>${hideA ? '<b class="hidden">hidden</b>' : `<b>${esc(a)}</b>`}<button class="mini" id="ansTog">${hideA ? 'Show answer' : 'Hide'}</button></div>` : '';
-    if (!q) html = `<p class="qcat">Q${n}</p><p class="qtext none">No question written for Q${n} yet. Add it to your question pack doc.</p>`;
+    if (!q && curSeg().tie) html = `<p class="qcat">Tie-breaker</p><p class="qtext none">No tie-breaker question in your pack. Ask one of your own: first correct answer wins.</p>`;
+    else if (!q) html = `<p class="qcat">Q${n}</p><p class="qtext none">No question written for Q${n} yet. Add it to your question pack doc.</p>`;
     else if (q.k === 'whoami') {
       const now = Math.min(G.clue || 0, 3);
       html = `<p class="qcat">${esc(q.s.replace(/\s*\(Q\d+\)/, ''))}${q.c ? ' · ' + esc(q.c) : ''} · read clue ${CLUES[now]}</p>
@@ -438,7 +440,7 @@ function startHost(fresh){
   if (PK.state === 'off') unlockPack(store.get('bz-pack-pass') || '', true);
   let saved = null; try { saved = JSON.parse(store.get('bz-game-' + H.code) || 'null'); } catch(e){}
   if (saved && saved.teams && saved.fmt) G = saved;
-  else { G = freshGame('reach'); newQuestion(); }
+  else { G = freshGame('r1'); newQuestion(); }
   // Game Night: use the teams and names picked in the lobby
   const ns = window.Night && Night.state();
   if (ns && ns.r === 'host') {

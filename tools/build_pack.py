@@ -41,7 +41,7 @@ def real(s):
 
 def parse(xml_text):
     root = ET.fromstring(xml_text)
-    pack, cur = {}, None
+    pack, cur, rnd = {}, None, 0
     for b in root:
         if b.tag == 'paragraph':
             t, h = text_of(b), b.get('heading')
@@ -50,6 +50,8 @@ def parse(xml_text):
                 cur = {'title': t, 'cat': '', 'num': int(m.group(1)) if m else None, 'clues': {}}
             elif h in ('1', '2'):
                 cur = None
+                m = re.match(r'Round (\d+)', t)
+                rnd = int(m.group(1)) if m else (99 if t.startswith('Tie') else 0)
             elif cur is not None:
                 m = re.match(r'(Category|Topic):\s*(.*)$', t)
                 if m and real(m.group(2).split(' — ')[0]):
@@ -60,7 +62,7 @@ def parse(xml_text):
                 if m and cur.get('clues'):
                     n = int(m.group(1))
                     if any(cur['clues'].values()):
-                        pack[n] = {'k': 'whoami', 's': cur['title'], 'c': cur['cat'], 'clues': cur['clues'], 'a': real(m.group(2))}
+                        pack[n] = {'k': 'whoami', 's': cur['title'], 'c': cur['cat'], 'clues': cur['clues'], 'a': real(m.group(2)), 'r': rnd}
         elif b.tag == 'table' and cur is not None:
             rows = [[cell_text(c) for c in r] for r in b]
             if not rows:
@@ -74,7 +76,7 @@ def parse(xml_text):
                     n = int(m.group(1))
                     ans = real(r[2]).split('\n')
                     pack[n] = {'s': cur['title'], 'c': cur['cat'], 'tag': m.group(2) or '', 'q': r[1].replace('\n', ' '),
-                               'a': ans[0].strip(), 'note': ' '.join(x.strip() for x in ans[1:]).strip()}
+                               'a': ans[0].strip(), 'note': ' '.join(x.strip() for x in ans[1:]).strip(), 'r': rnd}
             elif head and head[0] == 'Clue':
                 for r in rows[1:]:
                     if len(r) >= 3 and r[0] in 'ABCD':
@@ -91,11 +93,20 @@ def encrypt(obj, password):
 
 
 if __name__ == '__main__':
-    src, dst = sys.argv[1], sys.argv[2]
+    # build_pack.py pack.xml pack.enc.json [--rounds 1,2]   (rounds: only use questions from those rounds)
+    args = sys.argv[1:]
+    rounds = None
+    if '--rounds' in args:
+        i = args.index('--rounds'); rounds = {int(x) for x in args[i + 1].split(',')}; del args[i:i + 2]
+    src, dst = args[0], args[1]
     password = os.environ.get('PACK_PASS', '')
     if not password:
         sys.exit('Set PACK_PASS to the pack password.')
     pack = parse(open(src, encoding='utf-8').read())
+    if rounds:
+        pack = {k: v for k, v in pack.items() if v.get('r') in rounds}
+    for v in pack.values():
+        v.pop('r', None)
     data = {'title': 'Buzz In Question Pack', 'q': {str(k): v for k, v in sorted(pack.items())}}
     json.dump(encrypt(data, password), open(dst, 'w'), separators=(',', ':'))
     print(f'{len(pack)} questions written to {dst}:', ', '.join(map(str, sorted(pack))))
