@@ -69,14 +69,30 @@ def parse(xml_text):
                 continue
             head = rows[0]
             if head and head[0] == '#':
+                col = {h.split(' (')[0].strip().lower(): i for i, h in enumerate(head)}   # columns by name
+                get = lambda r, name: real(r[col[name]]) if name in col and col[name] < len(r) else ''
                 for r in rows[1:]:
-                    m = re.match(r'(\d+)\s*(?:·\s*(.*))?$', r[0] if r else '')
-                    if not m or len(r) < 3 or not real(r[1]):
+                    # a question number (17), or a team's extra assigned question (C1 = Team C's first)
+                    m = re.match(r'(\d+|[A-E]\d)\s*(?:·\s*(.*))?$', r[0] if r else '')
+                    if not m:
                         continue
-                    n = int(m.group(1))
-                    ans = real(r[2]).split('\n')
-                    pack[n] = {'s': cur['title'], 'c': cur['cat'], 'tag': m.group(2) or '', 'q': r[1].replace('\n', ' '),
-                               'a': ans[0].strip(), 'note': ' '.join(x.strip() for x in ans[1:]).strip(), 'r': rnd}
+                    key = int(m.group(1)) if m.group(1).isdigit() else m.group(1)
+                    ans = get(r, 'answer').split('\n')
+                    entry = {'s': cur['title'], 'c': cur['cat'], 'tag': m.group(2) or '', 'a': ans[0].strip(),
+                             'note': ' '.join(x.strip() for x in ans[1:]).strip(), 'r': rnd}
+                    if 'colours' in col:          # a team-colours question: the colours show on everyone's phone
+                        colors = re.findall(r'([^,#]+?)\s*(#[0-9A-Fa-f]{6})', get(r, 'colours'))
+                        if not colors:
+                            continue
+                        hint = get(r, 'league')
+                        entry.update(q=f"Which {hint or 'team'} wears these colours?", hint=hint,
+                                     colors=[{'n': n.strip(), 'h': h.upper()} for n, h in colors],
+                                     clue=get(r, 'extra clue').replace('\n', ' '))
+                    else:
+                        if not get(r, 'question'):
+                            continue
+                        entry['q'] = get(r, 'question').replace('\n', ' ')
+                    pack[key] = entry
             elif head and head[0] == 'Clue':
                 for r in rows[1:]:
                     if len(r) >= 3 and r[0] in 'ABCD':
@@ -107,6 +123,7 @@ if __name__ == '__main__':
         pack = {k: v for k, v in pack.items() if v.get('r') in rounds}
     for v in pack.values():
         v.pop('r', None)
-    data = {'title': 'Buzz In Question Pack', 'q': {str(k): v for k, v in sorted(pack.items())}}
+    order = lambda k: (0, k, '') if isinstance(k, int) else (1, 0, k)
+    data = {'title': 'Buzz In Question Pack', 'q': {str(k): pack[k] for k in sorted(pack, key=order)}}
     json.dump(encrypt(data, password), open(dst, 'w'), separators=(',', ':'))
-    print(f'{len(pack)} questions written to {dst}:', ', '.join(map(str, sorted(pack))))
+    print(f'{len(pack)} questions written to {dst}:', ', '.join(map(str, sorted(pack, key=order))))

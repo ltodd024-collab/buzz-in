@@ -72,6 +72,11 @@ button,input,select{font:inherit}
 .qcard .lockrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .qcard .lockrow input{flex:1 1 200px;font-size:17px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 .qcard .lockrow .btn{flex:0 0 auto}
+.bars{display:flex;height:88px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line);margin:4px 0 12px}
+.bars span{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 4px 8px;font-size:13px;font-weight:700;text-align:center;line-height:1.15}
+.pvis{width:min(100%,420px);margin:10px 0 0}
+.pvis .pvq{margin:0 0 6px;font-weight:700;font-size:17px}
+.pvis .bars{height:110px}
 .board{background:var(--card);color:var(--ink);border-radius:22px;padding:clamp(18px,3vw,30px);min-height:190px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 8px 0 var(--line)}
 .board.gold{background:var(--gold);color:#2a1d00;box-shadow:0 8px 0 var(--gold-d)}
 .board.team{color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25)}
@@ -148,13 +153,14 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
     <label for="name">Your name</label>
     <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=14" style="color:var(--muted)">Hosting? Host menu →</a></p>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=15" style="color:var(--muted)">Hosting? Host menu →</a></p>
   </section>
 
   <section id="vPlay" class="play hide">
     <div class="scores mini" id="pScores"></div>
     <p class="who" id="pName"></p>
     <p class="note pseg" id="pSeg">&nbsp;</p>
+    <div class="pvis hide" id="pVis"></div>
     <div class="pick hide" id="pick"></div>
     <button class="dome idle" id="dome" disabled>WAIT</button>
     <p class="state" id="pState">Connecting…</p>
@@ -206,11 +212,11 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="mqtt.min.js?v=14"></script>
-<script src="relay.js?v=14"></script>
-<script src="peer-mqtt.js?v=14"></script>
-<script src="hub.js?v=14"></script>
-<script src="qrcode.js?v=14"></script>
+<script src="mqtt.min.js?v=15"></script>
+<script src="relay.js?v=15"></script>
+<script src="peer-mqtt.js?v=15"></script>
+<script src="hub.js?v=15"></script>
+<script src="qrcode.js?v=15"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-';
@@ -278,8 +284,14 @@ function freshGame(fmt, teams){
 const P_ = () => plan(G.fmt);
 const curSeg = () => P_()[G.seg];
 const curPts = () => { const s = curSeg(); return s.type === 'whoami' ? Math.max(10, s.pts - 10 * G.clue) : s.pts; };
-const qNum = () => P_().slice(0, G.seg).reduce((a, s) => a + s.count, 0) + G.qi + 1;
-const assignedTeam = () => { const n = G.teams.length, s = curSeg(); return Math.min(n - 1, Math.floor(G.qi * n / s.count)); };
+const qNum = () => P_().slice(0, G.seg).reduce((a, s) => a + s.count, 0) + G.qi + 1;   // pack numbering (Q1-Q86) never shifts
+// Assigned questions: 4 per team. Teams A and B use the numbered ones (Q17-Q24); a third team plays C1-C4, a fourth D1-D4...
+const perTeam = s => Math.max(1, Math.round(s.count / 2));
+const segCount = s => s.type === 'assigned' ? perTeam(s) * G.teams.length : s.count;   // questions actually played
+const assignedTeam = () => { const s = curSeg(); return Math.min(G.teams.length - 1, Math.floor(G.qi / perTeam(s))); };
+const extraQ = () => { const s = curSeg(); return s.type === 'assigned' && G.qi >= s.count; };
+const packKey = () => extraQ() ? 'ABCDE'[assignedTeam()] + (G.qi % perTeam(curSeg()) + 1) : String(qNum());
+const qLabel = () => extraQ() ? packKey() : 'Q' + qNum();
 const answerer = () => G.order.find(o => o.st === 'answering') || null;
 function saveGame(){ store.set('bz-game-' + H.code, JSON.stringify(G)); }
 function snap(){ H.undo.push(JSON.stringify(G)); if (H.undo.length > 40) H.undo.shift(); }
@@ -303,7 +315,7 @@ const isTied = () => { const top = Math.max(...G.teams.map(t => t.s)); return G.
 function advance(){
   if (curSeg().tie && !isTied()) { G.over = true; return; }
   G.qi++;
-  if (G.qi >= curSeg().count) nextSegment(); else newQuestion();
+  if (G.qi >= segCount(curSeg())) nextSegment(); else newQuestion();
 }
 function commit(){ saveGame(); broadcast(); renderHost(); }
 
@@ -399,8 +411,18 @@ async function unlockPack(pass, quiet){
     PK.state = 'locked';
     PK.msg = !window.crypto || !crypto.subtle ? "This browser can't unlock the pack. Try Chrome or Safari." : quiet ? 'The pack has a new password. Enter it to unlock.' : "That password didn't work. Check it and try again.";
   }
-  renderQ(); return PK.state === 'ok';
+  renderQ();
+  if (PK.state === 'ok' && G && typeof broadcast === 'function') broadcast();   // phones get this question's colours right away
+  return PK.state === 'ok';
 }
+/* team colours: plain stripes, one per colour, labelled so colour-blind players can play too */
+const inkFor = h => { const v = parseInt(h.slice(1), 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255; return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#1a1517' : '#fff'; };
+const colorBars = cs => `<div class="bars">${cs.map(c => `<span style="background:${esc(c.h)};color:${inkFor(c.h)}">${esc(c.n)}</span>`).join('')}</div>`;
+const visFor = () => {
+  if (!G || G.over || PK.state !== 'ok') return null;
+  const q = PK.data.q[packKey()];
+  return q && q.colors ? { colors: q.colors, hint: q.hint || '' } : null;
+};
 function renderQ(){
   const box = $('#qcard'); if (!box) return;
   let html = '';
@@ -410,10 +432,13 @@ function renderQ(){
   else if (PK.state === 'locked') html = `<p class="qcat">🔒 Question pack</p><p class="qtext none">Your questions are locked so players can't peek. Enter the pack password once on this device to show them here.</p>
       <div class="lockrow"><input id="pkPass" type="password" autocomplete="current-password" placeholder="Pack password" aria-label="Pack password"><button class="btn pri" id="pkGo">Unlock</button></div>${PK.msg ? `<p class="qnote" style="color:var(--red)">${esc(PK.msg)}</p>` : ''}`;
   else {
-    const n = qNum(), q = PK.data.q[String(n)], hideA = store.get('bz-ans-hide') === '1';
+    const n = qLabel(), q = PK.data.q[packKey()], hideA = store.get('bz-ans-hide') === '1';
     const ans = a => a ? `<div class="qans"><span class="k">Answer</span>${hideA ? '<b class="hidden">hidden</b>' : `<b>${esc(a)}</b>`}<button class="mini" id="ansTog">${hideA ? 'Show answer' : 'Hide'}</button></div>` : '';
     if (!q && curSeg().tie) html = `<p class="qcat">Tie-breaker</p><p class="qtext none">No tie-breaker question in your pack. Ask one of your own: first correct answer wins.</p>`;
-    else if (!q) html = `<p class="qcat">Q${n}</p><p class="qtext none">No question written for Q${n} yet. Add it to your question pack doc.</p>`;
+    else if (!q) html = `<p class="qcat">${n}</p><p class="qtext none">No question written for ${n} yet. Add it to your question pack doc.</p>`;
+    else if (q.colors) {
+      html = `${q.c ? `<p class="qcat">${esc(q.c.split('.')[0])} · showing on everyone's phone</p>` : ''}${colorBars(q.colors)}<p class="qtext">${esc(q.q)}</p>${ans(q.a)}${q.clue && !hideA ? `<p class="qnote">Extra clue: ${esc(q.clue)}</p>` : ''}`;
+    }
     else if (q.k === 'whoami') {
       const now = Math.min(G.clue || 0, 3);
       html = `<p class="qcat">${esc(q.s.replace(/\s*\(Q\d+\)/, ''))}${q.c ? ' · ' + esc(q.c) : ''} · read clue ${CLUES[now]}</p>
@@ -501,7 +526,7 @@ function onHostData(conn, d){
 function stateMsg(){
   const s = curSeg();
   return { t: 'state', rid: G.rid, over: G.over, teams: G.teams.map(t => ({ n: t.n, s: t.s })),
-    seg: { title: s.title, round: s.round, type: s.type, count: s.count }, qi: G.qi, qn: qNum(), pts: curPts(),
+    seg: { title: s.title, round: s.round, type: s.type, count: segCount(s) }, qi: G.qi, qn: qNum(), ql: qLabel(), vis: visFor(), pts: curPts(),
     phase: G.phase, locked: G.locked, control: G.control, at: s.type === 'assigned' ? assignedTeam() : null, clue: G.clue,
     order: G.order.map(o => ({ id: o.id, n: o.n, team: o.team, st: o.st })), ev: G.ev };
 }
@@ -527,8 +552,8 @@ function renderHost(){
   $('#hScores').innerHTML = scoreCards(G.teams, { adj: true, out: G.phase === 'answering' || G.phase === 'open' ? G.locked : [], over: G.over });
   const roundTxt = s.round ? `Round ${s.round} \u00b7 ` : '';
   const partTxt = s.type === 'team' ? (G.qi === 0 ? ' \u00b7 scramble' : ` \u00b7 part ${G.qi + 1} of ${s.count}`) :
-                  s.type === 'whoami' ? ` \u00b7 clue ${CLUES[G.clue]}` : s.count > 1 && s.count < 999 ? ` \u00b7 ${G.qi + 1} of ${s.count}` : '';
-  $('#qno').textContent = G.over ? 'END' : 'Q' + qNum();
+                  s.type === 'whoami' ? ` \u00b7 clue ${CLUES[G.clue]}` : s.count > 1 && s.count < 999 ? ` \u00b7 ${G.qi + 1} of ${segCount(s)}` : '';
+  $('#qno').textContent = G.over ? 'END' : qLabel();
   $('#segName').textContent = G.over ? 'Game over' : roundTxt + s.title + partTxt;
   $('#segPts').textContent = G.over ? '' : pts + ' pts';
   renderQ();
@@ -710,7 +735,7 @@ function renderPlay(){
   let cls = 'idle', label = 'WAIT', st = 'Connecting\u2026', sub = '\u00a0', small = '';
   if (S) {
     const sg = S.seg;
-    $('#pSeg').textContent = S.over ? 'Game over' : `Q${S.qn} \u00b7 ${sg.round ? 'Round ' + sg.round + ' \u00b7 ' : ''}${sg.title}${sg.type === 'whoami' ? ' \u00b7 clue ' + CLUES[S.clue] : ''} \u00b7 ${S.pts} pts`;
+    $('#pSeg').textContent = S.over ? 'Game over' : `${S.ql || 'Q' + S.qn} \u00b7 ${sg.round ? 'Round ' + sg.round + ' \u00b7 ' : ''}${sg.title}${sg.type === 'whoami' ? ' \u00b7 clue ' + CLUES[S.clue] : ''} \u00b7 ${S.pts} pts`;
     const mine = S.order.find(o => o.id === myId()), ans = S.order.find(o => o.st === 'answering');
     if (S.over) {
       const top = Math.max(...S.teams.map(t => t.s)), w = S.teams.filter(t => t.s === top);
@@ -731,6 +756,10 @@ function renderPlay(){
       sub = ans ? `${ans.n} is answering \u2014 buzz to get in line.` : 'Tap the button or press space.';
     } else { st = S.phase === 'done' ? 'Nobody got it' : 'Waiting for the next question'; sub = '\u00a0'; }
   } else $('#pSeg').textContent = '\u00a0';
+  const vis = S && !S.over && S.vis && S.vis.colors ? S.vis : null;   // team colours for this question
+  const vhtml = vis ? `<p class="pvq">Whose colours?${vis.hint ? ' \u00b7 ' + esc(vis.hint) : ''}</p>${colorBars(vis.colors)}` : '';
+  $('#pVis').classList.toggle('hide', !vis);
+  if ($('#pVis').dataset.h !== vhtml) { $('#pVis').dataset.h = vhtml; $('#pVis').innerHTML = vhtml; }
   if (S || $('#pState').textContent === 'Connecting\u2026') { $('#pState').textContent = st; $('#pSub').textContent = sub; }
   d.className = 'dome ' + cls; d.disabled = cls !== 'ready';
   d.innerHTML = esc(label) + (small ? `<small>${esc(small)}</small>` : '');
