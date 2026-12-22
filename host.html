@@ -35,6 +35,7 @@ h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 
 .joinurl{margin-top:30px;background:var(--card);border-radius:14px;padding:14px 16px}
 .joinurl b{font-size:18px;word-break:break-all}
 .hide{display:none!important}
+.unlocked{background:light-dark(#e3f6ea,#123322);color:light-dark(#137a42,#7fe0a6);border-radius:12px;padding:12px 14px;font-weight:700;margin:0 0 16px}
 </style>
 </head>
 <body>
@@ -43,22 +44,23 @@ h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 
   <a href="./">Player join screen</a>
 </header>
 <main class="band">
+  <p class="unlocked hide" id="unlocked">✓ Your question pack is unlocked on this phone. The questions show on the Buzz In host screen.</p>
   <section class="hero">
     <h2>🎉 Game Night</h2>
     <p>One code for the whole night. Set up teams, then pick any game. Everyone's phone follows you.</p>
     <div class="row">
-      <a class="btn pri hide" id="cont" href="night.html?v=11#host">Continue night <span id="contCode" style="margin-left:6px;letter-spacing:.08em"></span></a>
-      <a class="btn" id="fresh" href="night.html?v=11#new">Start a new game night</a>
+      <a class="btn pri hide" id="cont" href="night.html?v=12#host">Continue night <span id="contCode" style="margin-left:6px;letter-spacing:.08em"></span></a>
+      <a class="btn" id="fresh" href="night.html?v=12#new">Start a new game night</a>
     </div>
   </section>
 
   <h2 style="margin-top:34px">Single games</h2>
   <p class="note" style="margin:0">Host one game on its own, with its own code and no lobby.</p>
   <div class="games" id="singles">
-    <a class="game" href="index.html?v=11#host"><b>Buzz In</b><span>Phones are buzzers. Team trivia with scoring.</span></a>
-    <a class="game" href="duel.html?v=11"><b>Category Showdown</b><span>3 at a time on the clock, Floor-style.</span></a>
-    <a class="game" href="meme.html?v=11#host"><b>Don't Forget the Meme</b><span>Everyone types the missing word.</span></a>
-    <a class="game" href="geo.html?v=11#host"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></a>
+    <a class="game" href="index.html?v=12#host"><b>Buzz In</b><span>Phones are buzzers. Team trivia with scoring.</span></a>
+    <a class="game" href="duel.html?v=12"><b>Category Showdown</b><span>3 at a time on the clock, Floor-style.</span></a>
+    <a class="game" href="meme.html?v=12#host"><b>Don't Forget the Meme</b><span>Everyone types the missing word.</span></a>
+    <a class="game" href="geo.html?v=12#host"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></a>
   </div>
 
   <div class="joinurl">
@@ -70,6 +72,12 @@ h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 
 <script>
 {
 const $ = s => document.querySelector(s);
+// one-tap unlock link for the question pack: host.html#pack=PASSWORD (the part after # never leaves the phone)
+const pk = location.hash.match(/^#pack=(.+)$/);
+if (pk) {
+  try { localStorage.setItem('bz-pack-pass', decodeURIComponent(pk[1])); $('#unlocked').classList.remove('hide'); } catch (e) {}
+  history.replaceState(null, '', location.pathname + location.search);
+}
 let code = ''; try { code = localStorage.getItem('bz-night-code') || ''; } catch (e) {}
 if (/^[A-Z]{4}$/.test(code)) { $('#contCode').textContent = code; $('#cont').classList.remove('hide'); $('#fresh').classList.remove('pri'); }
 else $('#fresh').classList.add('pri');

@@ -54,6 +54,24 @@ button,input,select{font:inherit}
 .segline .qno{font:400 34px/1 "Bowlby One",Impact,sans-serif;color:var(--red)}
 .segline .sn{font-weight:700;font-size:18px}
 .segline .pts{margin-left:auto;font-weight:700;background:var(--card);border-radius:99px;padding:4px 12px;white-space:nowrap}
+/* question pack card (host only) */
+.qcard{background:var(--card);border-radius:16px;padding:14px 16px;margin:0 0 14px;border-left:6px solid var(--gold)}
+.qcard .qcat{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--muted)}
+.qcard .qtext{margin:0;font-size:clamp(19px,2.7vw,25px);line-height:1.35;font-weight:600;text-wrap:pretty}
+.qcard .qtext.none{font-size:16px;font-weight:400;color:var(--muted)}
+.qcard .qans{margin-top:12px;display:flex;gap:8px 12px;align-items:baseline;flex-wrap:wrap}
+.qcard .qans .k{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.qcard .qans b{font-size:19px;color:light-dark(#137a42,#5fd393)}
+.qcard .qans b.hidden{color:var(--muted);font-weight:600;font-size:15px}
+.qcard .qnote{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.qcard .mini{min-height:34px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:13px;padding:4px 12px;cursor:pointer}
+.qcard .clues{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.qcard .clues li{padding:8px 11px;border-radius:10px;background:var(--bg);color:var(--muted);font-size:16px;line-height:1.35}
+.qcard .clues li b{margin-right:6px}
+.qcard .clues li.now{color:var(--ink);font-size:clamp(18px,2.4vw,22px);font-weight:600;outline:2px solid var(--gold)}
+.qcard .lockrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.qcard .lockrow input{flex:1 1 200px;font-size:17px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.qcard .lockrow .btn{flex:0 0 auto}
 .board{background:var(--card);color:var(--ink);border-radius:22px;padding:clamp(18px,3vw,30px);min-height:190px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 8px 0 var(--line)}
 .board.gold{background:var(--gold);color:#2a1d00;box-shadow:0 8px 0 var(--gold-d)}
 .board.team{color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25)}
@@ -130,7 +148,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
     <label for="name">Your name</label>
     <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=11" style="color:var(--muted)">Hosting? Host menu →</a></p>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=12" style="color:var(--muted)">Hosting? Host menu →</a></p>
   </section>
 
   <section id="vPlay" class="play hide">
@@ -149,6 +167,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
     <div class="host">
       <div>
         <div class="segline"><span class="qno" id="qno">Q1</span><span class="sn" id="segName"></span><span class="pts" id="segPts"></span></div>
+        <div class="qcard hide" id="qcard" aria-live="polite"></div>
         <div class="board" id="board"><p class="lab" id="bLab"></p><p class="big" id="bBig"></p><p class="lab" id="bSub">&nbsp;</p></div>
         <div class="acts">
           <button class="btn ok" id="aRight">✓ Correct</button>
@@ -187,11 +206,11 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="mqtt.min.js?v=11"></script>
-<script src="relay.js?v=11"></script>
-<script src="peer-mqtt.js?v=11"></script>
-<script src="hub.js?v=11"></script>
-<script src="qrcode.js?v=11"></script>
+<script src="mqtt.min.js?v=12"></script>
+<script src="relay.js?v=12"></script>
+<script src="peer-mqtt.js?v=12"></script>
+<script src="hub.js?v=12"></script>
+<script src="qrcode.js?v=12"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-';
@@ -354,11 +373,69 @@ function onBuzz(conn, d){
   commit();
 }
 
+/* ---------- question pack: your own questions, locked with a password so only the host can read them ---------- */
+const PK = { data: null, state: 'off', msg: '' };   // off | loading | locked | ok | none | error
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unlockPack(pass, quiet){
+  PK.state = 'loading'; PK.msg = ''; renderQ();
+  let enc;
+  try {
+    const r = await fetch('pack.enc.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.status === 404) { PK.state = 'none'; renderQ(); return false; }
+    if (!r.ok) throw new Error('http ' + r.status);
+    enc = await r.json();
+  } catch (e) { PK.state = 'error'; renderQ(); return false; }
+  if (!pass) { PK.state = 'locked'; renderQ(); return false; }
+  try {
+    if (!window.crypto || !crypto.subtle) throw new Error('no crypto');
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.ct));
+    PK.data = JSON.parse(new TextDecoder().decode(pt)); PK.state = 'ok';
+    store.set('bz-pack-pass', pass);
+  } catch (e) {
+    PK.state = 'locked';
+    PK.msg = !window.crypto || !crypto.subtle ? "This browser can't unlock the pack. Try Chrome or Safari." : quiet ? 'The pack has a new password. Enter it to unlock.' : "That password didn't work. Check it and try again.";
+  }
+  renderQ(); return PK.state === 'ok';
+}
+function renderQ(){
+  const box = $('#qcard'); if (!box) return;
+  let html = '';
+  if (!G || G.over || PK.state === 'none') html = '';
+  else if (PK.state === 'off' || PK.state === 'loading') html = '<p class="qcat">Question pack</p><p class="qtext none">Loading your questions…</p>';
+  else if (PK.state === 'error') html = `<p class="qcat">Question pack</p><p class="qtext none">Couldn't load your questions. Check the connection.</p><div class="lockrow"><button class="btn small" id="pkRetry">Try again</button></div>`;
+  else if (PK.state === 'locked') html = `<p class="qcat">🔒 Question pack</p><p class="qtext none">Your questions are locked so players can't peek. Enter the pack password once on this device to show them here.</p>
+      <div class="lockrow"><input id="pkPass" type="password" autocomplete="current-password" placeholder="Pack password" aria-label="Pack password"><button class="btn pri" id="pkGo">Unlock</button></div>${PK.msg ? `<p class="qnote" style="color:var(--red)">${esc(PK.msg)}</p>` : ''}`;
+  else {
+    const n = qNum(), q = PK.data.q[String(n)], hideA = store.get('bz-ans-hide') === '1';
+    const ans = a => a ? `<div class="qans"><span class="k">Answer</span>${hideA ? '<b class="hidden">hidden</b>' : `<b>${esc(a)}</b>`}<button class="mini" id="ansTog">${hideA ? 'Show answer' : 'Hide'}</button></div>` : '';
+    if (!q) html = `<p class="qcat">Q${n}</p><p class="qtext none">No question written for Q${n} yet. Add it to your question pack doc.</p>`;
+    else if (q.k === 'whoami') {
+      const now = Math.min(G.clue || 0, 3);
+      html = `<p class="qcat">${esc(q.s.replace(/\s*\(Q\d+\)/, ''))}${q.c ? ' · ' + esc(q.c) : ''} · read clue ${CLUES[now]}</p>
+        <ol class="clues">${[...CLUES].map((L, i) => `<li class="${i === now ? 'now' : ''}"><b>${L}</b>${esc(q.clues[L] || '(no clue written)')}</li>`).join('')}</ol>${ans(q.a)}`;
+    } else {
+      const note = q.note ? q.note.charAt(0).toUpperCase() + q.note.slice(1) : '';
+      html = `${q.c ? `<p class="qcat">${esc(q.c)}</p>` : ''}<p class="qtext">${esc(q.q)}</p>${ans(q.a)}${note && !hideA ? `<p class="qnote">Bonus: ${esc(note)}</p>` : ''}`;
+    }
+  }
+  box.classList.toggle('hide', !html);
+  if (html !== renderQ.last) { renderQ.last = html; box.innerHTML = html; }
+}
+$('#qcard').addEventListener('click', e => {
+  if (e.target.id === 'pkGo') { const v = $('#pkPass').value.trim(); if (v) unlockPack(v, false); else $('#pkPass').focus(); }
+  else if (e.target.id === 'pkRetry') unlockPack(store.get('bz-pack-pass') || '', true);
+  else if (e.target.id === 'ansTog') { store.set('bz-ans-hide', store.get('bz-ans-hide') === '1' ? '0' : '1'); renderQ(); }
+});
+$('#qcard').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pkPass') { e.preventDefault(); $('#pkGo').click(); } });
+
 function startHost(fresh){
   show('host'); tone(1, .01, 'sine'); keepAwake();
   H.code = (!fresh && validCode(store.get('bz-host-code') || '')) ? store.get('bz-host-code') : genCode();
   store.set('bz-host-code', H.code);
   if (window.Night) Night.hostPage(H.code);
+  if (PK.state === 'off') unlockPack(store.get('bz-pack-pass') || '', true);
   let saved = null; try { saved = JSON.parse(store.get('bz-game-' + H.code) || 'null'); } catch(e){}
   if (saved && saved.teams && saved.fmt) G = saved;
   else { G = freshGame('reach'); newQuestion(); }
@@ -443,6 +520,7 @@ function renderHost(){
   $('#qno').textContent = G.over ? 'END' : 'Q' + qNum();
   $('#segName').textContent = G.over ? 'Game over' : roundTxt + s.title + partTxt;
   $('#segPts').textContent = G.over ? '' : pts + ' pts';
+  renderQ();
 
   if (G.over) {
     const top = Math.max(...G.teams.map(t => t.s)), w = G.teams.filter(t => t.s === top);

@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Build the locked question pack (pack.enc.json) for the Buzz In host screen.
+
+Input: the "Buzz In Question Pack" Claude Doc as XML (a full read of the doc body).
+Output: pack.enc.json, the pack encrypted with AES-256-GCM under a key derived from a
+password (PBKDF2-SHA256). Only the host's screen, after entering the password, can read it,
+so the questions and answers never sit on the public site in plain text.
+
+Usage:  PACK_PASS='the-password' python3 tools/build_pack.py pack.xml pack.enc.json
+"""
+import base64, json, os, re, sys
+import xml.etree.ElementTree as ET
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+ITER = 200_000
+BLANK = re.compile(r'^_{3,}$')
+
+
+def text_of(el):
+    out = []
+    for ch in el.iter():
+        if ch.tag == 'text' and ch.text:
+            out.append(ch.text)
+        elif ch.tag == 'mention':
+            out.append(ch.get('name', ''))
+    return re.sub(r'\s+', ' ', ''.join(out)).strip()
+
+
+def cell_text(cell):
+    # a cell can hold several paragraphs (an answer, then a fun fact): keep them as separate lines
+    paras = [text_of(p) for p in cell.iter('paragraph')]
+    return '\n'.join(p for p in paras if p) if paras else text_of(cell)
+
+
+def real(s):
+    s = (s or '').strip()
+    return '' if not s or BLANK.match(s) else s
+
+
+def parse(xml_text):
+    root = ET.fromstring(xml_text)
+    pack, cur = {}, None
+    for b in root:
+        if b.tag == 'paragraph':
+            t, h = text_of(b), b.get('heading')
+            if h == '3':
+                m = re.search(r'\(Q(\d+)\)', t)
+                cur = {'title': t, 'cat': '', 'num': int(m.group(1)) if m else None, 'clues': {}}
+            elif h in ('1', '2'):
+                cur = None
+            elif cur is not None:
+                m = re.match(r'(Category|Topic):\s*(.*)$', t)
+                if m and real(m.group(2).split(' — ')[0]):
+                    body = m.group(2)
+                    body = body.replace(' — the scramble is open to everyone; the team that wins it answers the next three alone.', '')
+                    cur['cat'] = f'{m.group(1)}: {body}'
+                m = re.match(r'Q(\d+) answer:\s*(.*)$', t)
+                if m and cur.get('clues'):
+                    n = int(m.group(1))
+                    if any(cur['clues'].values()):
+                        pack[n] = {'k': 'whoami', 's': cur['title'], 'c': cur['cat'], 'clues': cur['clues'], 'a': real(m.group(2))}
+        elif b.tag == 'table' and cur is not None:
+            rows = [[cell_text(c) for c in r] for r in b]
+            if not rows:
+                continue
+            head = rows[0]
+            if head and head[0] == '#':
+                for r in rows[1:]:
+                    m = re.match(r'(\d+)\s*(?:·\s*(.*))?$', r[0] if r else '')
+                    if not m or len(r) < 3 or not real(r[1]):
+                        continue
+                    n = int(m.group(1))
+                    ans = real(r[2]).split('\n')
+                    pack[n] = {'s': cur['title'], 'c': cur['cat'], 'tag': m.group(2) or '', 'q': r[1].replace('\n', ' '),
+                               'a': ans[0].strip(), 'note': ' '.join(x.strip() for x in ans[1:]).strip()}
+            elif head and head[0] == 'Clue':
+                for r in rows[1:]:
+                    if len(r) >= 3 and r[0] in 'ABCD':
+                        cur['clues'][r[0]] = real(r[2]).replace('\n', ' ')
+    return pack
+
+
+def encrypt(obj, password):
+    salt, iv = os.urandom(16), os.urandom(12)
+    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=ITER).derive(password.encode())
+    ct = AESGCM(key).encrypt(iv, json.dumps(obj, ensure_ascii=False).encode(), None)
+    b64 = lambda x: base64.b64encode(x).decode()
+    return {'v': 1, 'kdf': 'PBKDF2-SHA256', 'it': ITER, 'salt': b64(salt), 'iv': b64(iv), 'ct': b64(ct)}
+
+
+if __name__ == '__main__':
+    src, dst = sys.argv[1], sys.argv[2]
+    password = os.environ.get('PACK_PASS', '')
+    if not password:
+        sys.exit('Set PACK_PASS to the pack password.')
+    pack = parse(open(src, encoding='utf-8').read())
+    data = {'title': 'Buzz In Question Pack', 'q': {str(k): v for k, v in sorted(pack.items())}}
+    json.dump(encrypt(data, password), open(dst, 'w'), separators=(',', ':'))
+    print(f'{len(pack)} questions written to {dst}:', ', '.join(map(str, sorted(pack))))
