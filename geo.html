@@ -43,7 +43,8 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 .photo img{width:100%;height:100%;object-fit:cover}
 .photo .tag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.7);color:#fff;font-weight:700;padding:4px 10px;border-radius:8px;font-size:14px}
 .photo .empty{color:#bbb;padding:20px;text-align:center}
-.map{height:52vh;min-height:300px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#cfe3ef}
+.map{height:52vh;min-height:300px;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.map.leaflet-container{background:#a8d0e6}
 .leaflet-container{font:inherit}
 .pin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .star{font:400 26px/1 "Bowlby One",Impact,sans-serif;color:var(--gold);text-shadow:0 0 3px #000,0 0 8px #000}
@@ -161,6 +162,7 @@ body.tv .band{max-width:1600px}
 <script src="peerjs.min.js"></script>
 <script src="qrcode.js"></script>
 <script src="leaflet.js"></script>
+<script src="topojson-client.min.js"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-geo-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', MAXPTS = 5000;
@@ -185,9 +187,16 @@ const PLACES = [
   'Hagia Sophia, Istanbul|Hagia Sophia', 'Plitvice Lakes, Croatia|Plitvice Lakes National Park', 'Pamukkale, Turkey|Pamukkale', 'Kyoto (Fushimi Inari), Japan|Fushimi Inari-taisha'
 ];
 const COLORS = ['#e3262f', '#2364d2', '#178a4a', '#e0701a', '#8a4fd8', '#0f9fb0', '#c2185b', '#6d4c41', '#455a64', '#9e9d24', '#ff7043', '#5c6bc0'];
-const TILE_GUESS = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png';
-const TILE_REVEAL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+// borders-only map: Natural Earth country outlines (public domain), no names, cities, roads or terrain
+let bordersP = null;
+function unwrapRings(fc){
+  // countries that cross the date line (Russia, Fiji…) jump from +180 to -180; make each outline continuous so no line streaks across the map
+  const fix = ring => { for (let i = 1; i < ring.length; i++) { let x = ring[i][0]; const p = ring[i - 1][0]; while (x - p > 180) x -= 360; while (p - x > 180) x += 360; ring[i] = [x, ring[i][1]]; } };
+  for (const f of fc.features) { const g = f.geometry; if (!g) continue;
+    if (g.type === 'Polygon') g.coordinates.forEach(fix); else if (g.type === 'MultiPolygon') g.coordinates.forEach(p => p.forEach(fix)); }
+  return fc;
+}
+const getBorders = () => bordersP || (bordersP = fetch('countries-50m.json').then(r => r.json()).then(t => unwrapRings(topojson.feature(t, t.objects.countries))));
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -215,14 +224,15 @@ function setPhoto(pfx, src, tag, empty){
   else { img.classList.add('hide'); img.removeAttribute('src'); $(pfx + 'Empty').classList.remove('hide'); $(pfx + 'Empty').textContent = empty || ''; }
   $(pfx + 'Tag').textContent = tag || ''; $(pfx + 'Tag').classList.toggle('hide', !tag);
 }
-const creditHTML = file => file ? `Photo: <a href="https://en.wikipedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">Wikimedia Commons</a> (free licence) · Map: OpenStreetMap, CARTO` : '';
-function makeMap(el, labels){
+const creditHTML = file => file ? `Photo: <a href="https://en.wikipedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">Wikimedia Commons</a> (free licence) · Borders: Natural Earth` : '';
+function makeMap(el){
   if (typeof L === 'undefined') return null;
-  const m = L.map(el, { worldCopyJump: true, minZoom: 1, zoomSnap: .5 }).setView([25, 0], 1.5);
-  const layer = L.tileLayer(labels ? TILE_REVEAL : TILE_GUESS, { attribution: ATTR, subdomains: 'abcd', maxZoom: 18 }).addTo(m);
-  m._bzLayer = layer; return m;
+  const m = L.map(el, { preferCanvas: true, minZoom: 1, maxZoom: 9, zoomSnap: .5, maxBounds: [[-90, -240], [90, 240]], maxBoundsViscosity: .8 }).setView([25, 0], 1.5);
+  m.attributionControl.setPrefix(false); m.attributionControl.addAttribution('Borders: Natural Earth');
+  getBorders().then(fc => { L.geoJSON(fc, { interactive: false, style: { color: '#6f6a64', weight: 1, fillColor: '#f4efe4', fillOpacity: 1 } }).addTo(m); }).catch(() => {});
+  return m;
 }
-function setLabels(m, on){ if (!m) return; const url = on ? TILE_REVEAL : TILE_GUESS; if (m._bzLayer._url !== url) m._bzLayer.setUrl(url); }
+function setLabels(){}
 const pinIcon = c => L.divIcon({ className: '', html: `<div class="pin" style="background:${c}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
 const starIcon = () => L.divIcon({ className: '', html: '<div class="star">★</div>', iconSize: [26, 26], iconAnchor: [13, 15] });
 // draw the reveal on a map: the real spot, each guess, lines between them
