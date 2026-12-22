@@ -33,7 +33,7 @@
   }
 
   const COLORS = ['#2364d2', '#e0701a', '#178a4a', '#8a4fd8', '#d12f7a'];
-  const blankT = () => ({ n: 0, a: {}, who: {}, names: [], phase: 'set', sug: {}, votes: {} });
+  const blankT = () => ({ n: 0, pick: true, a: {}, who: {}, names: [], phase: 'set', sug: {}, votes: {} });
   const Night = {
     GAMES, here, COLORS, T: blankT(),
     /* ---- teams (host keeps the master copy and publishes it) ---- */
@@ -61,6 +61,13 @@
     },
     _hostUp(m){
       const T = Night.T; if (!m || typeof m.id !== 'string' || T.n < 2) return;
+      if (m.k === 'join') {
+        if (!T.pick || T.phase === 'done' || !Number.isInteger(m.team) || m.team < 0 || m.team >= T.n) return;
+        const nt = JSON.parse(JSON.stringify(T)), r = Night.roster.get(m.id);
+        if (nt.a[m.id] !== m.team) { nt.a[m.id] = m.team; delete nt.votes[m.id]; delete nt.sug[m.id]; }
+        if (r) nt.who[m.id] = r.n;
+        Night.setT(nt); return;
+      }
       const team = T.a[m.id]; if (!Number.isInteger(team)) return;
       const nt = JSON.parse(JSON.stringify(T));
       if (m.k === 'sug' && T.phase === 'suggest') { const t = String(m.t || '').replace(/[<>&"]/g, '').trim().slice(0, 24); if (!t) delete nt.sug[m.id]; else nt.sug[m.id] = t; }
