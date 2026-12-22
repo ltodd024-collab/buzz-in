@@ -3,7 +3,6 @@
    Uses the same public MQTT relay as peer-mqtt.js. The current game is a "retained"
    message, so a phone that joins late (or reloads) goes straight to the right game. */
 (function () {
-  const BROKERS = (window.BUZZ_MQTT_URLS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']);
   const ROOT = 'buzzin-ltg/v2/night/';
   const GAMES = {
     lobby: { n: 'Lobby', host: 'night.html#host', play: 'night.html' },
@@ -24,7 +23,11 @@
     if (f === 'geo.html') return 'geo';
     return 'buzz';
   }
-  function urlFor(g, role, code){ return GAMES[g][role].replace('{c}', code); }
+  /* a fresh query value each time so phones never reuse an old cached copy of a page */
+  function urlFor(g, role, code){
+    const u = GAMES[g][role].replace('{c}', code), [path, hash] = u.split('#');
+    return path + (path.includes('?') ? '&' : '?') + 'v=' + Date.now().toString(36) + (hash ? '#' + hash : '');
+  }
   /* Before going to a game: hosts reuse the night's room code, players reuse their name. */
   function prep(g, role, code, name){
     const G = GAMES[g];
@@ -41,13 +44,13 @@
     _loadT(){ try { const t = JSON.parse(ls.get(Night._tKey()) || 'null'); if (t && typeof t.n === 'number') Night.T = Object.assign(blankT(), t); } catch (e) {} },
     setT(T){
       const st = Night.state(); if (!st || st.r !== 'host') return;
-      Night.T = T; ls.set(Night._tKey(), JSON.stringify(T));
-      try { Night._c && Night._c.publish(ROOT + st.c + '/teams', JSON.stringify(T), { qos: 1, retain: true }); } catch (e) {}
+      T.t = Date.now(); delete T.mid; Night.T = T; ls.set(Night._tKey(), JSON.stringify(T));
+      Night._pub(ROOT + st.c + '/teams', Object.assign({}, T), { qos: 1, retain: true });
       Night._fire();
     },
     teamNames(){ const T = Night.T; return T.n >= 2 ? Array.from({ length: T.n }, (_, i) => T.names[i] || 'Team ' + (i + 1)) : null; },
     myTeam(){ const st = Night.state(); if (!st || st.r !== 'play') return null; const t = Night.T.a[st.id]; return Night.T.n >= 2 && Number.isInteger(t) && t < Night.T.n ? t : null; },
-    up(m){ const st = Night.state(); if (!st || st.r !== 'play') return; m.id = st.id; try { Night._c.publish(ROOT + st.c + '/up', JSON.stringify(m), { qos: 1 }); } catch (e) {} },
+    up(m){ const st = Night.state(); if (!st || st.r !== 'play') return; m.id = st.id; Night._pub(ROOT + st.c + '/up', m, { qos: 1 }); },
     lockNames(){
       const T = JSON.parse(JSON.stringify(Night.T)), order = Object.keys(T.sug);
       for (let i = 0; i < T.n; i++) {
@@ -77,7 +80,7 @@
     },
     state(){ try { return JSON.parse(ss.get('bz-night') || 'null'); } catch (e) { return null; } },
     begin(st){ ss.set('bz-night', JSON.stringify(st)); },
-    leave(){ ss.del('bz-night'); if (Night._c) try { Night._c.end(true); } catch (e) {} },
+    leave(){ ss.del('bz-night'); if (Night._r) { Night._r.end(); Night._r = null; } Night.online = false; },
     roster: new Map(), now: null, _subs: [],
     onChange(fn){ Night._subs.push(fn); },
     _fire(){ for (const fn of Night._subs) try { fn(); } catch (e) {} },
@@ -85,56 +88,51 @@
     /* Host only: switch everyone to a game. */
     go(g){
       const st = Night.state(); if (!st || st.r !== 'host' || !GAMES[g]) return;
-      const msg = JSON.stringify({ g, t: Date.now() });
       let left = false;
       const move = () => { if (left) return; left = true; prep(g, 'host', st.c, ''); location.href = urlFor(g, 'host', st.c); };
-      try { Night._c.publish(ROOT + st.c + '/now', msg, { qos: 1, retain: true }, move); } catch (e) {}
-      setTimeout(move, 1200);
+      Night._pub(ROOT + st.c + '/now', { g, t: Date.now() }, { qos: 1, retain: true });
+      setTimeout(move, 900);
     },
+    _pub(topic, obj, opts, cb){ if (Night._r) return Night._r.pub(topic, obj, opts, cb); if (cb) cb(); },
     _connect(st){
-      if (typeof mqtt === 'undefined') return;
-      let bi = 0;
-      const start = () => {
-        const c = Night._c = mqtt.connect(BROKERS[bi % BROKERS.length], { clientId: 'bzn_' + rid(12), clean: true, reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 30 });
-        let ok = false;
-        const fail = setTimeout(() => { if (!ok) { try { c.end(true); } catch (e) {} bi++; start(); } }, 9000);
-        c.on('connect', () => {
-          ok = true; clearTimeout(fail); Night.online = true; Night._fire();
-          c.subscribe([ROOT + st.c + '/now', ROOT + st.c + '/hi', ROOT + st.c + '/teams'].concat(st.r === 'host' ? [ROOT + st.c + '/up'] : []), { qos: 1 });
-          if (st.r === 'host') { Night.T = blankT(); Night._loadT(); c.publish(ROOT + st.c + '/teams', JSON.stringify(Night.T), { qos: 1, retain: true }); }
-          if (st.r === 'host' && st.fresh) { st.fresh = false; Night.begin(st); if (!ls.get(Night._tKey())) Night.T = blankT(); c.publish(ROOT + st.c + '/now', JSON.stringify({ g: 'lobby', t: Date.now() }), { qos: 1, retain: true }); }
-          if (st.r === 'play') hi();
-        });
-        c.on('offline', () => { Night.online = false; Night._fire(); });
-        c.on('error', () => {});
-        c.on('message', (topic, buf) => {
-          let m; try { m = JSON.parse(buf.toString()); } catch (e) { return; }
-          if (topic.endsWith('/up')) { if (st.r === 'host') Night._hostUp(m); return; }
-          if (topic.endsWith('/teams')) {
-            if (st.r === 'play' && m && typeof m.n === 'number') {
-              Night.T = Object.assign(blankT(), m);
-              const t = Night.myTeam(); ls.set('bz-team-' + st.c, t == null ? '' : String(t));
-              Night._fire();
-            }
-            return;
+      if (typeof mqtt === 'undefined' || typeof BuzzRelay === 'undefined') return;
+      const topics = [ROOT + st.c + '/now', ROOT + st.c + '/hi', ROOT + st.c + '/teams'].concat(st.r === 'host' ? [ROOT + st.c + '/up'] : []);
+      let nowT = 0, jump = null, wasLive = 0;
+      const hi = () => Night._pub(ROOT + st.c + '/hi', { id: st.id, n: st.n, g: here() });
+      Night._r = BuzzRelay(topics, (topic, m) => {
+        if (topic.endsWith('/up')) { if (st.r === 'host') Night._hostUp(m); return; }
+        if (topic.endsWith('/teams')) {
+          if (st.r === 'play' && typeof m.n === 'number' && (m.t || 0) >= (Night.T.t || 0)) {
+            Night.T = Object.assign(blankT(), m);
+            const t = Night.myTeam(); ls.set('bz-team-' + st.c, t == null ? '' : String(t));
+            Night._fire();
           }
-          if (topic.endsWith('/hi')) {
-            if (m && typeof m.id === 'string' && typeof m.n === 'string') {
-              if (m.bye) Night.roster.delete(m.id); else Night.roster.set(m.id, { id: m.id, n: m.n.slice(0, 20), g: m.g, t: Date.now() });
-              Night._fire();
-            }
-            return;
+          return;
+        }
+        if (topic.endsWith('/hi')) {
+          if (typeof m.id === 'string' && typeof m.n === 'string') {
+            if (m.bye) Night.roster.delete(m.id); else Night.roster.set(m.id, { id: m.id, n: m.n.slice(0, 20), g: m.g, t: Date.now() });
+            Night._fire();
           }
-          if (!m || !GAMES[m.g]) return;
-          Night.now = m.g; Night._fire();
-          if (st.r === 'play' && m.g !== here()) {
-            prep(m.g, 'play', st.c, st.n);
-            setTimeout(() => { location.href = urlFor(m.g, 'play', st.c); }, here() === 'lobby' ? 600 : 1500);
-          }
-        });
-      };
-      const hi = () => { try { Night._c.publish(ROOT + st.c + '/hi', JSON.stringify({ id: st.id, n: st.n, g: here() }), { qos: 0 }); } catch (e) {} };
-      start();
+          return;
+        }
+        if (!GAMES[m.g] || (m.t || 0) < nowT) return;   // ignore an older game choice left on a slower relay
+        nowT = m.t || 0; Night.now = m.g; Night._fire();
+        clearTimeout(jump);
+        if (st.r === 'play' && m.g !== here()) {
+          prep(m.g, 'play', st.c, st.n);
+          jump = setTimeout(() => { location.href = urlFor(m.g, 'play', st.c); }, here() === 'lobby' ? 700 : 1500);
+        }
+      }, (live, total) => {
+        Night.online = live > 0; Night.relays = live + '/' + total;
+        if (live > 0 && !wasLive && st.r === 'play') hi();
+        wasLive = live; Night._fire();
+      });
+      if (st.r === 'host') {
+        Night.T = blankT(); Night._loadT();
+        Night._pub(ROOT + st.c + '/teams', Object.assign({}, Night.T), { qos: 1, retain: true });
+        if (st.fresh) { st.fresh = false; Night.begin(st); Night._pub(ROOT + st.c + '/now', { g: 'lobby', t: Date.now() }, { qos: 1, retain: true }); }
+      }
       if (st.r === 'play') setInterval(hi, 8000);
       setInterval(() => Night._fire(), 10000);
     }

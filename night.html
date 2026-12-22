@@ -158,9 +158,10 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
   </section>
 </main>
 
-<script src="mqtt.min.js"></script>
-<script src="qrcode.js"></script>
-<script src="hub.js"></script>
+<script src="mqtt.min.js?v=9"></script>
+<script src="relay.js?v=9"></script>
+<script src="qrcode.js?v=9"></script>
+<script src="hub.js?v=9"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -178,7 +179,7 @@ function status(){
   const on = !!Night.online;
   $('#dot').className = 'dot ' + (on ? 'on' : 'off');
   const st = Night.state();
-  $('#stat').textContent = !st ? 'Not connected' : on ? (st.r === 'host' ? 'Room ' + st.c + ' · live' : 'Connected') : 'Connecting…';
+  $('#stat').textContent = !st ? 'Not connected' : on ? (st.r === 'host' ? 'Room ' + st.c + ' · live' : 'Connected') + ' · ' + (Night.relays || '') + ' relays' : 'Connecting… ' + (Night.relays || '');
 }
 
 function hostView(st){
