@@ -37,7 +37,8 @@
 
   const COLORS = ['#2364d2', '#e0701a', '#178a4a', '#8a4fd8', '#d12f7a'];
   /* set: the host has chosen how many teams (0 = solo). Until then phones show "setting up teams". */
-  const blankT = () => ({ n: 0, set: false, pick: true, a: {}, who: {}, names: [], phase: 'set', sug: {}, votes: {} });
+  /* re: teams in a revote -> the tied ideas; dec: teams whose name is already settled while others revote */
+  const blankT = () => ({ n: 0, set: false, pick: true, a: {}, who: {}, names: [], phase: 'set', sug: {}, votes: {}, re: {}, dec: {} });
   const cleanName = s => String(s || '').replace(/[<>&"]/g, '').trim().slice(0, 20);
   function smallestTeam(T){ const c = Array(T.n).fill(0); for (const id in T.a) if (T.a[id] < T.n) c[T.a[id]]++; return c.indexOf(Math.min(...c)); }
   const Night = {
@@ -54,20 +55,52 @@
     teamNames(){ const T = Night.T; return T.n >= 2 ? Array.from({ length: T.n }, (_, i) => T.names[i] || 'Team ' + (i + 1)) : null; },
     myTeam(){ const st = Night.state(); if (!st || st.r !== 'play') return null; const t = Night.T.a[st.id]; return Night.T.n >= 2 && Number.isInteger(t) && t < Night.T.n ? t : null; },
     up(m){ const st = Night.state(); if (!st || st.r !== 'play') return; m.id = st.id; m.n = st.n; Night._pub(ROOT + st.c + '/up', m, { qos: 1 }); },
+    /* Called by a game page when it starts hosting. The page's home link goes to the host menu, and a game
+       hosted on its own tells the join screen which game its code belongs to (a game night's lobby already does). */
+    hostPage(code){
+      for (const a of document.querySelectorAll('.top a[href="./"], .top h1 a')) a.href = 'host.html';
+      if (Night.state() || typeof BuzzRelay === 'undefined' || typeof mqtt === 'undefined' || !/^[A-Z]{4}$/.test(code || '')) return;
+      const r = BuzzRelay([], () => {}, () => {}), t = Date.now();
+      r.pub(ROOT + code + '/now', { g: here(), t, solo: 1 }, { qos: 1, retain: true });
+      r.pub(ROOT + code + '/teams', { n: 0, set: true, t }, { qos: 1, retain: true });
+      setTimeout(() => r.end(), 20000);
+    },
     /* a player who still has to get onto a team (teams are on and they aren't on one) */
     needsTeam(){ const T = Night.T; return !!(Night.gotT && T.set && T.n >= 2 && Night.myTeam() == null); },
     /* the join link for the whole night, used by the game pages' QR codes while hosting a night */
     joinUrl(){ const st = Night.state(); if (!st || st.r !== 'host') return null; return location.origin + location.pathname.replace(/[^/]*$/, '') + 'night.html?room=' + st.c; },
+    /* Count each team's votes. A clear winner names the team; a tie sends just that team to a revote
+       between the tied ideas (tap Lock in again after the revote). Returns how many teams are tied. */
     lockNames(){
       const T = JSON.parse(JSON.stringify(Night.T)), order = Object.keys(T.sug);
+      T.re = T.re || {}; T.dec = T.dec || {};
+      let ties = 0;
       for (let i = 0; i < T.n; i++) {
-        const cands = order.filter(id => T.a[id] === i && T.sug[id]);
-        if (!cands.length) { T.names[i] = T.names[i] || 'Team ' + (i + 1); continue; }
+        if (T.dec[i]) continue;
+        const settle = name => { T.names[i] = name; T.dec[i] = true; delete T.re[i]; };
+        let cands = order.filter(id => T.a[id] === i && T.sug[id]);
+        if (T.re[i]) cands = cands.filter(id => T.re[i].includes(id));
+        if (!cands.length) { settle(T.names[i] || 'Team ' + (i + 1)); continue; }
         const tally = id => Object.keys(T.votes).filter(v => T.votes[v] === id && T.a[v] === i).length;
-        let best = cands[0]; for (const id of cands) if (tally(id) > tally(best)) best = id;
-        T.names[i] = T.sug[best];
+        const top = Math.max(...cands.map(tally)), best = cands.filter(id => tally(id) === top);
+        if (best.length === 1) settle(T.sug[best[0]]);
+        else {
+          T.re[i] = best; ties++;
+          for (const v of Object.keys(T.votes)) if (T.a[v] === i) delete T.votes[v];   // everyone on that team votes again
+        }
       }
-      T.phase = 'done'; Night.setT(T);
+      if (ties) T.phase = 'vote'; else { T.phase = 'done'; T.re = {}; T.dec = {}; }
+      Night.setT(T);
+      return ties;
+    },
+    /* host's way out of a tie that won't break: pick one of the tied ideas at random */
+    breakTie(i){
+      const T = JSON.parse(JSON.stringify(Night.T)), opts = (T.re || {})[i]; if (!opts || !opts.length) return;
+      const pick = opts[Math.floor(Math.random() * opts.length)];
+      T.names[i] = T.sug[pick]; T.dec = T.dec || {}; T.dec[i] = true; delete T.re[i];
+      for (const v of Object.keys(T.votes)) if (T.a[v] === i) delete T.votes[v];
+      if (!Object.keys(T.re).length) { T.phase = 'done'; T.re = {}; T.dec = {}; }
+      Night.setT(T);
     },
     _hostUp(m){
       const T = Night.T; if (!m || typeof m.id !== 'string' || T.n < 2) return;
@@ -83,7 +116,8 @@
       const team = T.a[m.id]; if (!Number.isInteger(team)) return;
       const nt = JSON.parse(JSON.stringify(T));
       if (m.k === 'sug' && T.phase === 'suggest') { const t = String(m.t || '').replace(/[<>&"]/g, '').trim().slice(0, 24); if (!t) delete nt.sug[m.id]; else nt.sug[m.id] = t; }
-      else if (m.k === 'vote' && T.phase === 'vote' && m.for !== m.id && T.a[m.for] === team && T.sug[m.for]) nt.votes[m.id] = m.for;   // never your own idea
+      else if (m.k === 'vote' && T.phase === 'vote' && m.for !== m.id && T.a[m.for] === team && T.sug[m.for]   // never your own idea
+        && !(T.dec || {})[team] && (!(T.re || {})[team] || T.re[team].includes(m.for))) nt.votes[m.id] = m.for;   // in a revote, only the tied ideas
       else return;
       Night.setT(nt);
     },
@@ -153,7 +187,7 @@
           return;
         }
         if (!GAMES[m.g] || (m.t || 0) < nowT) return;   // ignore an older game choice left on a slower relay
-        nowT = m.t || 0; Night.now = m.g; Night._fire();
+        nowT = m.t || 0; Night.now = m.g; Night.solo = !!m.solo; Night._fire();
         follow();
       }, (live, total) => {
         Night.online = live > 0; Night.relays = live + '/' + total;
@@ -207,7 +241,10 @@ body{padding-bottom:64px}`;
       if (b.dataset.leave) { Night.leave(); el.remove(); return; }
       if (b.dataset.g && b.dataset.g !== here()) { b.textContent = 'Switching…'; Night.go(b.dataset.g); }
     });
-    Night.onChange(() => { if (st.r === 'host' && sheet.classList.contains('hide')) draw(); });
+    Night.onChange(() => {
+      if (st.r === 'host') { if (sheet.classList.contains('hide')) draw(); }
+      else el.style.display = Night.solo ? 'none' : '';   // a single game, not a game night: nothing to show
+    });
     draw();
   }
 

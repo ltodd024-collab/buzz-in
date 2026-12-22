@@ -130,12 +130,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
     <label for="name">Your name</label>
     <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="or">or</p>
-    <div class="row"><button class="btn" id="goHost">Host a game</button></div>
-    <p style="margin-top:22px;font-weight:700"><a href="night.html">🎉 Game Night: one code, all the games →</a></p>
-    <p class="note" style="margin-top:10px"><a href="duel.html">Play Category Showdown (picture game) →</a></p>
-    <p class="note" style="margin-top:6px"><a href="meme.html">Play Don't Forget the Meme →</a></p>
-    <p class="note" style="margin-top:6px"><a href="geo.html">Play Where in the World? (map game) →</a></p>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=11" style="color:var(--muted)">Hosting? Host menu →</a></p>
   </section>
 
   <section id="vPlay" class="play hide">
@@ -192,11 +187,11 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="mqtt.min.js?v=10"></script>
-<script src="relay.js?v=10"></script>
-<script src="peer-mqtt.js?v=10"></script>
-<script src="hub.js?v=10"></script>
-<script src="qrcode.js?v=10"></script>
+<script src="mqtt.min.js?v=11"></script>
+<script src="relay.js?v=11"></script>
+<script src="peer-mqtt.js?v=11"></script>
+<script src="hub.js?v=11"></script>
+<script src="qrcode.js?v=11"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-';
@@ -363,6 +358,7 @@ function startHost(fresh){
   show('host'); tone(1, .01, 'sine'); keepAwake();
   H.code = (!fresh && validCode(store.get('bz-host-code') || '')) ? store.get('bz-host-code') : genCode();
   store.set('bz-host-code', H.code);
+  if (window.Night) Night.hostPage(H.code);
   let saved = null; try { saved = JSON.parse(store.get('bz-game-' + H.code) || 'null'); } catch(e){}
   if (saved && saved.teams && saved.fmt) G = saved;
   else { G = freshGame('reach'); newQuestion(); }
@@ -663,10 +659,14 @@ $('#goPlay').addEventListener('click', () => {
   const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''), n = clean($('#name').value);
   if (!validCode(c)) { $('#code').focus(); showErr('Room codes are 4 letters.'); return; }
   if (!n) { $('#name').focus(); showErr('Type your name first.'); return; }
-  showErr(''); startPlayer(c, n);
+  showErr('');
+  // opened from a Buzz In QR code (?room=...): join Buzz In directly. Otherwise go through the game night join,
+  // which knows which game (or game night) the code belongs to and asks for a team when there are teams.
+  if (validCode(room) && room === c) startPlayer(c, n);
+  else { store.set('bz-name', n); location.href = 'night.html?room=' + c + '&v=' + Date.now().toString(36) + '#join'; }
 });
 $('#name').addEventListener('keydown', e => { if (e.key === 'Enter') $('#goPlay').click(); });
-$('#goHost').addEventListener('click', () => startHost(false));
+if ($('#goHost')) $('#goHost').addEventListener('click', () => startHost(false));
 
 if (typeof Peer === 'undefined') showErr("The connection library didn't load. Refresh the page.");
 const q = new URLSearchParams(location.search), room = (q.get('room') || '').toUpperCase();

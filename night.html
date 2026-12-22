@@ -83,6 +83,9 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
 .tcol .sugs{margin-top:10px;font-size:14px}
 .tcol .sugs div{display:flex;justify-content:space-between;gap:8px;background:rgba(0,0,0,.18);border-radius:8px;padding:5px 9px;margin-top:5px}
 .tcol .sugs div.win{background:rgba(255,255,255,.95);color:#1a1517;font-weight:700}
+.tcol .tie{margin-top:10px;background:rgba(0,0,0,.25);border-radius:10px;padding:8px 10px;font-size:14px}
+.tcol .tie b{font:400 16px/1.1 "Bowlby One",Impact,sans-serif;display:block;margin-bottom:2px}
+.tcol .tie button{margin-top:8px;border:0;border-radius:99px;padding:7px 12px;background:#fff;color:#1a1517;font-weight:700;font-size:14px;cursor:pointer;min-height:36px}
 .steps{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .steps .btn{flex:1 1 150px}
 .btn.on{background:var(--ink);color:var(--bg)}
@@ -100,7 +103,7 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
 <header class="top">
   <h1>Game Night</h1>
   <span class="chip"><span class="dot" id="dot"></span><span id="stat">Not connected</span></span>
-  <a href="index.html">All games</a>
+  <a href="host.html?v=11" id="hostMenu" class="hide">Host menu</a>
 </header>
 
 <main class="band">
@@ -108,16 +111,14 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
 
   <!-- landing -->
   <section id="vLand" class="land">
-    <h2>One code for the whole night</h2>
-    <p class="note">Everyone joins once on their phone. When the host picks a game, every phone jumps to it by itself.</p>
+    <h2>Join the game</h2>
+    <p class="note">Enter the room code on the host's screen, or scan their QR code.</p>
     <label class="lab" for="name">Your name</label>
     <input class="txt" id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
     <label class="lab" for="code">Room code</label>
     <input class="txt" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <hr style="border:0;border-top:1px solid var(--line);margin:26px 0 18px">
-    <h3>Running the night?</h3>
-    <div class="row"><button class="btn" id="goHost">Host game night</button></div>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=11" style="color:var(--muted)">Hosting? Host menu →</a></p>
   </section>
 
   <!-- host lobby -->
@@ -185,10 +186,10 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
   </section>
 </main>
 
-<script src="mqtt.min.js?v=10"></script>
-<script src="relay.js?v=10"></script>
-<script src="qrcode.js?v=10"></script>
-<script src="hub.js?v=10"></script>
+<script src="mqtt.min.js?v=11"></script>
+<script src="relay.js?v=11"></script>
+<script src="qrcode.js?v=11"></script>
+<script src="hub.js?v=11"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -210,7 +211,7 @@ function status(){
 }
 
 function hostView(st){
-  show('#vHost');
+  show('#vHost'); $('#hostMenu').classList.remove('hide');
   const url = location.origin + location.pathname + '?room=' + st.c;
   $('#hCode').textContent = st.c; $('#hLink').textContent = url;
   try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
@@ -232,7 +233,7 @@ function shuffle(){
   const ps = Night.players();
   for (let i = ps.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ps[i], ps[j]] = [ps[j], ps[i]]; }
   T.a = {}; ps.forEach((p, i) => { T.a[p.id] = i % T.n; T.who[p.id] = p.n; });
-  T.names = []; T.sug = {}; T.votes = {}; T.phase = 'set';   // new teams, so old names don't carry over
+  T.names = []; T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; T.phase = 'set';   // new teams, so old names don't carry over
   Night.setT(T);
 }
 function drawTeams(){
@@ -247,20 +248,25 @@ function drawTeams(){
   $('#tHelp').textContent = !T.set ? "Pick this first. Everyone who joins gets asked to choose a team right away." :
     T.n < 2 ? 'Playing solo: no teams. Tap a number to split everyone into teams.' :
     T.phase === 'suggest' ? 'Phones are open for name ideas. Each player can suggest one.' :
-    T.phase === 'vote' ? "Each team is voting on its own suggestions. Lock in when everyone's voted." :
+    T.phase === 'vote' && Object.keys(T.re || {}).length ? "Tied teams are revoting between their tied names. Tap Lock in names again when they're done. Still tied? Tap 🎲 or type a name." :
+    T.phase === 'vote' ? "Each team is voting on its own ideas. Lock in when everyone's voted. A tie means a revote." :
     T.phase === 'done' ? 'Names are locked in. They carry into Buzz In. You can still type over a name.' :
     T.pick ? 'Each phone asks the player to pick a team as soon as they join. Tap a name to move someone.' :
     'Everyone gets split evenly. Tap a name to move them to the next team.';
   for (const [id, ph] of [['#tSug', 'suggest'], ['#tVote', 'vote']]) $(id).classList.toggle('on', T.phase === ph);
+  $('#tLock').textContent = T.phase === 'vote' && Object.keys(T.re || {}).length ? '3 · Lock in revote' : '3 · Lock in names';
   const keep = document.activeElement && document.activeElement.dataset.tname;
   if (keep != null) return;
   const html = T.n < 2 ? '' : Array.from({ length: T.n }, (_, i) => {
     const mem = Object.keys(T.a).filter(id => T.a[id] === i);
-    const order = Object.keys(T.sug).filter(id => T.a[id] === i);
+    const tie = (T.re || {})[i], decided = (T.dec || {})[i];
+    const order = Object.keys(T.sug).filter(id => T.a[id] === i && (!tie || tie.includes(id)));
     const tally = id => Object.keys(T.votes).filter(v => T.votes[v] === id && T.a[v] === i).length;
     const voted = mem.filter(id => T.votes[id] != null).length;
     const canVote = mem.filter(id => order.some(o => o !== id)).length;   // nobody can vote for their own idea
-    const sugs = (T.phase === 'suggest' || T.phase === 'vote') ? `<div class="sugs">${order.length ? order.map(id => `<div><span>${esc(T.sug[id])}</span>${T.phase === 'vote' ? `<b>${tally(id)}</b>` : ''}</div>`).join('') : '<div><span>No ideas yet…</span></div>'}${T.phase === 'vote' ? `<p style="margin:6px 0 0;font-size:13px">${voted} of ${canVote} voted</p>` : ''}</div>` : '';
+    const sugs = T.phase === 'vote' && decided ? `<div class="sugs"><div class="win"><span>✓ ${esc(T.names[i] || '')}</span></div></div>`
+      : T.phase === 'vote' && tie ? `<div class="tie"><b>Tie! Revoting</b>${order.map(id => `${esc(T.sug[id])}: ${tally(id)}`).join(' · ')}<br>${voted} of ${canVote} voted<br><button data-tie="${i}">🎲 Pick at random</button></div>`
+      : (T.phase === 'suggest' || T.phase === 'vote') ? `<div class="sugs">${order.length ? order.map(id => `<div><span>${esc(T.sug[id])}</span>${T.phase === 'vote' ? `<b>${tally(id)}</b>` : ''}</div>`).join('') : '<div><span>No ideas yet…</span></div>'}${T.phase === 'vote' ? `<p style="margin:6px 0 0;font-size:13px">${voted} of ${canVote} voted</p>` : ''}</div>` : '';
     return `<div class="tcol" style="background:${Night.COLORS[i]}"><input data-tname="${i}" maxlength="24" value="${esc(T.names[i] || '')}" placeholder="Team ${i + 1}" aria-label="Team ${i + 1} name">
       <div class="mem">${mem.length ? mem.map(id => `<button data-mv="${esc(id)}" class="${online.has(id) ? '' : 'gone'}">${esc(T.who[id] || 'Player')}</button>`).join('') : '<span style="font-size:14px;opacity:.85">Nobody yet</span>'}</div>${sugs}</div>`;
   }).join('');
@@ -272,10 +278,10 @@ $('#tSeg').addEventListener('click', e => {
   const b = e.target.closest('[data-n]'); if (!b) return;
   const n = +b.dataset.n, T = clone(Night.T), changed = T.n !== n || !T.set;
   T.set = true; T.n = n;
-  if (changed) { T.names = []; T.phase = 'set'; T.sug = {}; T.votes = {}; for (const id in T.a) if (T.a[id] >= n) delete T.a[id]; }
+  if (changed) { T.names = []; T.phase = 'set'; T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; for (const id in T.a) if (T.a[id] >= n) delete T.a[id]; }
   Night.setT(T); if (n >= 2 && !T.pick && changed) shuffle();
 });
-$('#tRepick').addEventListener('click', () => { const T = clone(Night.T); T.a = {}; T.names = []; T.phase = 'set'; T.sug = {}; T.votes = {}; Night.setT(T); });
+$('#tRepick').addEventListener('click', () => { const T = clone(Night.T); T.a = {}; T.names = []; T.phase = 'set'; T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; Night.setT(T); });
 $('#tMode').addEventListener('change', () => {
   const T = clone(Night.T); T.pick = $('#tMode').value === 'pick'; Night.setT(T); if (!T.pick) shuffle();
 });
@@ -290,12 +296,14 @@ $('#tGrid').addEventListener('change', e => {
   const i = e.target.dataset.tname; if (i == null) return;
   const T = clone(Night.T); T.names[+i] = clean(e.target.value); Night.setT(T); e.target.blur();
 });
-$('#tSug').addEventListener('click', () => { const T = clone(Night.T); T.phase = 'suggest'; T.votes = {}; Night.setT(T); });
-$('#tVote').addEventListener('click', () => { const T = clone(Night.T); T.phase = 'vote'; T.votes = {}; Night.setT(T); });
+$('#tSug').addEventListener('click', () => { const T = clone(Night.T); T.phase = 'suggest'; T.names = []; T.votes = {}; T.re = {}; T.dec = {}; Night.setT(T); });
+$('#tVote').addEventListener('click', () => { const T = clone(Night.T); T.phase = 'vote'; T.votes = {}; T.re = {}; T.dec = {}; Night.setT(T); });
 $('#tLock').addEventListener('click', () => Night.lockNames());
+$('#tGrid').addEventListener('click', e => { const b = e.target.closest('[data-tie]'); if (b) Night.breakTie(+b.dataset.tie); });
 
 /* ---------- teams: player ---------- */
-let myVote = null, switching = false, joining = null;
+let myVote = null, myVoteRound = '', switching = false, joining = null, joinedAt = Date.now();
+const roundKey = (T, t) => JSON.stringify((T.re || {})[t] || null);   // a revote is a new round of voting
 const teamName = (T, i) => T.names[i] || 'Team ' + (i + 1);
 
 function drawPick(st){
@@ -332,16 +340,19 @@ function drawMyTeam(st){
     const mine = T.sug[st.id] || '';
     if (document.activeElement && document.activeElement.id === 'mySug') return;   // don't redraw while they're typing
     body = `<p style="margin:12px 0 0;font-weight:700">Suggest a team name</p><input id="mySug" maxlength="24" placeholder="e.g. Quiz Khalifa" value="${esc(mine)}"><button class="btn" id="sendSug">${mine ? 'Update my idea' : 'Send my idea'}</button>${mine ? `<p style="margin:8px 0 0;font-size:14px">Sent: ${esc(mine)}</p>` : ''}`;
+  } else if (T.phase === 'vote' && (T.dec || {})[t]) {
+    body = `<p style="margin:12px 0 0;font-weight:700">That's your team name! Waiting for the other teams to finish voting…</p>`;
   } else if (T.phase === 'vote') {
-    const opts = Object.keys(T.sug).filter(id => T.a[id] === t);
+    const tie = (T.re || {})[t];
+    const opts = Object.keys(T.sug).filter(id => T.a[id] === t && (!tie || tie.includes(id)));
     const others = opts.filter(id => id !== st.id);
-    const cur = myVote && others.includes(myVote) ? myVote : T.votes[st.id];
+    const cur = T.votes[st.id] != null ? T.votes[st.id] : (myVote && others.includes(myVote) && myVoteRound === roundKey(T, t) ? myVote : null);
     const list = opts.map(id => id === st.id
       ? `<button disabled>${esc(T.sug[id])} <small>· your idea</small></button>`
       : `<button data-vote="${esc(id)}" class="${cur === id ? 'on' : ''}">${cur === id ? '✓ ' : ''}${esc(T.sug[id])}</button>`).join('');
     body = !opts.length ? '<p style="margin:12px 0 0">No names were suggested for your team.</p>'
       : !others.length ? `<p style="margin:12px 0 0;font-weight:700">Your idea is the only one in, so there's nothing for you to vote on.</p><div class="vote">${list}</div>`
-      : `<p style="margin:12px 0 0;font-weight:700">Vote for your team name</p><p style="margin:2px 0 0;font-size:14px">You can't vote for your own idea.</p><div class="vote">${list}</div>`;
+      : `<p style="margin:12px 0 0;font-weight:700">${tie ? "It's a tie! Vote again" : 'Vote for your team name'}</p><p style="margin:2px 0 0;font-size:14px">${tie ? 'Pick between the tied names. ' : ''}You can't vote for your own idea.</p><div class="vote">${list}</div>`;
   }
   const html = `<div style="font-size:14px;font-weight:700;opacity:.9">${T.phase === 'done' ? 'Your team' : 'You\'re on'}</div><div class="tn">${esc(teamName(T, t))}</div><div class="mates">${mates.length ? 'With ' + mates.map(esc).join(', ') : 'Teammates are joining…'}</div>${body}`;
   if (html !== drawMyTeam.last) { drawMyTeam.last = html; box.innerHTML = html; }
@@ -349,7 +360,7 @@ function drawMyTeam(st){
 $('#wTeam').addEventListener('click', e => {
   if (e.target.id === 'switchT') { switching = true; playerDraw(Night.state()); return; }
   if (e.target.id === 'sendSug') { const v = clean($('#mySug').value); Night.up({ k: 'sug', t: v }); $('#mySug').blur(); e.target.textContent = 'Sent ✓'; return; }
-  const b = e.target.closest('[data-vote]'); if (b) { myVote = b.dataset.vote; Night.up({ k: 'vote', for: myVote }); drawMyTeam(Night.state()); }
+  const b = e.target.closest('[data-vote]'); if (b) { myVote = b.dataset.vote; myVoteRound = roundKey(Night.T, Night.myTeam()); Night.up({ k: 'vote', for: myVote }); drawMyTeam(Night.state()); }
 });
 $('#wTeam').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'mySug') $('#sendSug').click(); });
 
@@ -366,6 +377,7 @@ function playerDraw(st){
   $('#wCode').textContent = st.c; $('#wName').textContent = st.n;
   drawMyTeam(st);
   $('#wMsg').textContent =
+    Night.online && !Night.gotT && Date.now() - joinedAt > 9000 ? `Can't find room ${st.c} yet. Check the code with the host. Still trying…` :
     !Night.online || !Night.gotT ? 'Connecting to the room…' :
     !T.set ? 'The host is setting up teams. Hang tight!' :
     T.n >= 2 && t == null ? 'The host is putting you on a team…' :
@@ -387,14 +399,13 @@ function startHost(fresh){
   hostView(st);
 }
 function startPlay(c, n){
-  ls.set('bz-name', n);
+  ls.set('bz-name', n); joinedAt = Date.now();
   const st = { c, r: 'play', n, id: myId() };
   Night.begin(st); Night._connect(st);
   history.replaceState(null, '', location.pathname + '?room=' + c);
   waitView(st);
 }
 
-$('#goHost').addEventListener('click', () => startHost(false));
 $('#newCode').addEventListener('click', () => startHost(true));
 $('#endNight').addEventListener('click', () => { Night.leave(); history.replaceState(null, '', location.pathname); show('#vLand'); status(); });
 $('#leave').addEventListener('click', () => { Night.leave(); history.replaceState(null, '', location.pathname); show('#vLand'); status(); });
@@ -412,11 +423,15 @@ if (typeof mqtt === 'undefined') err("The connection library didn't load. Refres
 const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
 $('#name').value = clean(ls.get('bz-name'));
 if (validCode(room)) $('#code').value = room;
-const st = Night.state();
-if (st && st.r === 'host') hostView(st);
+const st = Night.state(), savedName = clean(ls.get('bz-name'));
+if (location.hash === '#new') startHost(true);                                                   // host menu: start a new night
+else if (location.hash === '#host') { if (st && st.r === 'host') hostView(st); else startHost(false); }   // host menu: continue tonight's night
+else if (location.hash === '#join' && validCode(room) && savedName) {                             // from the join screen
+  if (st && st.r === 'play' && st.c === room) waitView(st); else { if (st) Night.leave(); startPlay(room, savedName); }
+}
+else if (st && st.r === 'host') hostView(st);
 else if (st && st.r === 'play' && (!validCode(room) || room === st.c)) waitView(st);
-else if (location.hash === '#host') startHost(false);
-else { if (st) Night.leave(); show('#vLand'); if (validCode(room)) $(clean(ls.get('bz-name')) ? '#goPlay' : '#name').focus(); }
+else { if (st) Night.leave(); show('#vLand'); if (validCode(room)) $(savedName ? '#goPlay' : '#name').focus(); }
 setInterval(status, 3000);
 }
 </script>

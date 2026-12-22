@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buzz In · Host</title>
+<meta name="theme-color" content="#e3262f">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
+--line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
+--red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.top{background:var(--red);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font:400 24px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
+.top a{color:#fff;font-weight:700;font-size:14px}
+.band{padding:clamp(16px,3vw,34px) max(4vw,14px);max-width:980px;margin:0 auto}
+h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 8px;text-wrap:balance}
+.note{color:var(--muted);font-size:14px}
+.hero{background:var(--card);border-radius:20px;padding:clamp(18px,3vw,28px);border:3px solid var(--red)}
+.hero p{margin:0 0 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 18px;font-weight:700;text-decoration:none;flex:1 1 200px;text-align:center}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:focus-visible,.game:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+.game{display:block;text-decoration:none;color:var(--ink);border:2px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;min-height:96px}
+.game:hover{border-color:var(--ink)}
+.game b{display:block;font:400 20px/1.1 "Bowlby One",Impact,sans-serif;margin-bottom:4px}
+.game span{color:var(--muted);font-size:14px}
+.joinurl{margin-top:30px;background:var(--card);border-radius:14px;padding:14px 16px}
+.joinurl b{font-size:18px;word-break:break-all}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Host menu</h1>
+  <a href="./">Player join screen</a>
+</header>
+<main class="band">
+  <section class="hero">
+    <h2>🎉 Game Night</h2>
+    <p>One code for the whole night. Set up teams, then pick any game. Everyone's phone follows you.</p>
+    <div class="row">
+      <a class="btn pri hide" id="cont" href="night.html?v=11#host">Continue night <span id="contCode" style="margin-left:6px;letter-spacing:.08em"></span></a>
+      <a class="btn" id="fresh" href="night.html?v=11#new">Start a new game night</a>
+    </div>
+  </section>
+
+  <h2 style="margin-top:34px">Single games</h2>
+  <p class="note" style="margin:0">Host one game on its own, with its own code and no lobby.</p>
+  <div class="games" id="singles">
+    <a class="game" href="index.html?v=11#host"><b>Buzz In</b><span>Phones are buzzers. Team trivia with scoring.</span></a>
+    <a class="game" href="duel.html?v=11"><b>Category Showdown</b><span>3 at a time on the clock, Floor-style.</span></a>
+    <a class="game" href="meme.html?v=11#host"><b>Don't Forget the Meme</b><span>Everyone types the missing word.</span></a>
+    <a class="game" href="geo.html?v=11#host"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></a>
+  </div>
+
+  <div class="joinurl">
+    <div class="note">Players join at</div>
+    <b id="joinUrl"></b>
+    <div class="note">or by scanning the QR code on your screen. They never see this page.</div>
+  </div>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s);
+let code = ''; try { code = localStorage.getItem('bz-night-code') || ''; } catch (e) {}
+if (/^[A-Z]{4}$/.test(code)) { $('#contCode').textContent = code; $('#cont').classList.remove('hide'); $('#fresh').classList.remove('pri'); }
+else $('#fresh').classList.add('pri');
+$('#joinUrl').textContent = (location.host + location.pathname.replace(/[^/]*$/, '')).replace(/\/$/, '');
+// a single game isn't part of a game night: forget any night this tab was running
+$('#singles').addEventListener('click', e => { if (e.target.closest('a')) { try { sessionStorage.removeItem('bz-night'); } catch (err) {} } });
+}
+</script>
+</body>
+</html>

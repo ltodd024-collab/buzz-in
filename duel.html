@@ -186,11 +186,11 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
 </main>
 <footer class="note">Pictures load from Wikipedia and Wikimedia Commons, freely licensed images only. In "Check pictures," tap a name to see the image's source and license.</footer>
 
-<script src="mqtt.min.js?v=10"></script>
-<script src="relay.js?v=10"></script>
-<script src="peer-mqtt.js?v=10"></script>
-<script src="hub.js?v=10"></script>
-<script src="qrcode.js?v=10"></script>
+<script src="mqtt.min.js?v=11"></script>
+<script src="relay.js?v=11"></script>
+<script src="peer-mqtt.js?v=11"></script>
+<script src="hub.js?v=11"></script>
+<script src="qrcode.js?v=11"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -439,6 +439,7 @@ function updCount(){ const n = GM.conns.size; status(GM.peer && GM.peer.open ? `
 function startGM(fresh){
   const saved = store.get('bz-duel-code') || '';
   GM.code = !fresh && validCode(saved) ? saved : genCode(); store.set('bz-duel-code', GM.code);
+  if (window.Night) Night.hostPage(GM.code);
   const url = location.origin + location.pathname + '?screen=' + GM.code;
   $('#scrCode').textContent = GM.code; $('#scrLink').textContent = url;
   try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
