@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buzz In · Where in the World?</title>
+<meta name="theme-color" content="#e3262f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
+--line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
+--red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0);--ok:#1f9d55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit}
+.top{background:var(--red);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font:400 24px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
+.top a{color:#fff;font-weight:700;font-size:14px}
+.chip{background:rgba(0,0,0,.22);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#ddd}.dot.on{background:#7dffb0}.dot.off{background:#ffb3b3}
+.band{padding:clamp(14px,3vw,32px) max(4vw,14px);max-width:1200px;margin:0 auto}
+.hide{display:none!important}
+.btn{min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.small{min-height:40px;padding:6px 12px;font-size:14px;border-width:1.5px}
+.note{color:var(--muted);font-size:14px}
+.warn{background:var(--card);border-left:4px solid var(--red);padding:12px 14px;border-radius:8px;margin:0 0 14px}
+h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 8px;text-wrap:balance}
+h3{margin:0 0 8px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.row .btn{flex:1 1 140px}
+input.txt{width:100%;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+label.lab{display:block;font-weight:700;margin:16px 0 6px}
+.land{max-width:520px}
+/* photo + map */
+.photo{position:relative;background:#111;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;aspect-ratio:16/10}
+.photo img{width:100%;height:100%;object-fit:cover}
+.photo .tag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.7);color:#fff;font-weight:700;padding:4px 10px;border-radius:8px;font-size:14px}
+.photo .empty{color:#bbb;padding:20px;text-align:center}
+.map{height:52vh;min-height:300px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#cfe3ef}
+.leaflet-container{font:inherit}
+.pin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.star{font:400 26px/1 "Bowlby One",Impact,sans-serif;color:var(--gold);text-shadow:0 0 3px #000,0 0 8px #000}
+.plabel{background:rgba(0,0,0,.75);color:#fff;border:0;border-radius:6px;font-weight:700;padding:2px 6px;box-shadow:none}
+.plabel:before{display:none}
+.ans{background:var(--gold);color:#2a1d00;border-radius:16px;padding:14px 16px;text-align:center}
+.ans .big{font:400 clamp(24px,4vw,40px)/1.1 "Bowlby One",Impact,sans-serif;display:block;overflow-wrap:anywhere}
+.credit{font-size:11px;color:var(--muted);margin:4px 2px 0;overflow-wrap:anywhere}
+.credit a{color:inherit}
+/* host */
+.host{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(16px,3vw,30px);align-items:start}
+.panel{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:12px}
+.joinbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.qr{background:#fff;border-radius:10px;padding:6px;width:112px;height:112px}.qr svg{width:100%;height:100%;display:block}
+.code{font:400 30px/1 "Bowlby One",Impact,sans-serif;letter-spacing:.08em;margin:2px 0 4px}
+.link{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:0}
+.read{background:var(--card);border-radius:14px;padding:12px 14px;margin:12px 0}
+.read b{display:block;font-size:13px;color:var(--muted)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.acts .btn{min-height:56px}
+.board{list-style:none;margin:0;padding:0}
+.board li{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line);font-weight:600;align-items:center}
+.board .sw{width:12px;height:12px;border-radius:50%;flex:none}
+.board .nm{flex:1;overflow-wrap:anywhere}
+.board .pts{font-variant-numeric:tabular-nums;white-space:nowrap}
+.board .rd{color:var(--muted);font-weight:400;font-size:13px;white-space:nowrap}
+.board li.me .nm{color:var(--red)}
+.board .off{opacity:.45}
+/* player */
+.pl{max-width:640px;margin:0 auto;display:grid;gap:12px}
+.res{border-radius:16px;padding:14px;text-align:center;font-weight:700;background:var(--card)}
+.res .big{font:400 clamp(26px,7vw,40px)/1.05 "Bowlby One",Impact,sans-serif;display:block}
+/* tv */
+body.tv .band{max-width:1600px}
+.tvgrid{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:22px;align-items:start}
+.tvgrid .photo{aspect-ratio:auto;height:68vh}
+.tvgrid .map{height:68vh}
+@media(max-width:820px){.host,.tvgrid{grid-template-columns:minmax(0,1fr)}.acts{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.top h1{font-size:18px}.chip{font-size:12px;padding:4px 10px}.map{height:46vh}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Where in the World?</h1><span class="chip"><span class="dot" id="dot"></span><span id="conn">Ready</span></span><a href="./">Buzz In</a></header>
+<main class="band">
+  <p class="warn hide" id="err"></p>
+
+  <!-- LANDING -->
+  <section id="vLand" class="land">
+    <h2>Join the game</h2>
+    <p class="note">A photo of somewhere in the world shows up. Drop a pin on the map where you think it is. The closer you are, the more points you get, up to 5,000.</p>
+    <label class="lab" for="code">Room code</label>
+    <input class="txt" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="letter-spacing:.2em;text-transform:uppercase;font-weight:700">
+    <label class="lab" for="name">Your name</label>
+    <input class="txt" id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
+    <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
+    <div class="row"><button class="btn" id="goHost">Host a game</button><button class="btn small" id="goTV">TV screen</button></div>
+  </section>
+
+  <!-- HOST -->
+  <section id="vHost" class="hide">
+    <div class="host">
+      <div>
+        <div class="photo" id="hPhoto"><span class="tag" id="hTag"></span><div class="empty" id="hEmpty">Loading places…</div><img id="hImg" alt="" class="hide"></div>
+        <p class="credit" id="hCredit"></p>
+        <div class="read"><b>Answer (only you see this until the reveal)</b><span id="hAns" style="font-weight:700;font-size:18px">—</span></div>
+        <div class="acts">
+          <button class="btn pri" id="hAsk" disabled>Send to phones</button>
+          <button class="btn ok" id="hReveal" disabled>Reveal</button>
+          <button class="btn" id="hNext" disabled>Next place →</button>
+        </div>
+        <p class="note" id="hCount" style="margin-top:12px"></p>
+        <div class="map hide" id="hMap" style="margin-top:12px"></div>
+      </div>
+      <aside class="panel">
+        <div class="joinbox">
+          <div class="qr" id="qr"></div>
+          <div><h3 style="margin:0">Room code</h3><p class="code" id="hCode">····</p><button class="btn small" id="copy">Copy join link</button></div>
+        </div>
+        <p class="link" id="hLink"></p>
+        <p class="note" style="margin:0">TV: open this page on the TV, enter the code and tap <b>TV screen</b>.</p>
+        <div><h3>Scores</h3><ul class="board" id="hBoard"></ul></div>
+        <button class="btn small" id="hReset">New game (scores to 0)</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- PLAYER -->
+  <section id="vPlay" class="hide pl">
+    <p class="note" id="pWho" style="margin:0;text-align:center"></p>
+    <div class="photo" id="pPhoto"><span class="tag" id="pTag"></span><div class="empty" id="pEmpty">Waiting for the host…</div><img id="pImg" alt="" class="hide"></div>
+    <div class="res hide" id="pRes"></div>
+    <div class="map" id="pMap"></div>
+    <p class="note" id="pHint" style="margin:0;text-align:center">Tap the map to drop your pin. Pinch to zoom.</p>
+    <button class="btn ok" id="pLock" disabled style="min-height:56px">Lock in my guess</button>
+    <div><h3>Scores</h3><ul class="board" id="pBoard"></ul></div>
+  </section>
+
+  <!-- TV -->
+  <section id="vTV" class="hide">
+    <div class="tvgrid">
+      <div>
+        <div class="photo" id="tPhoto"><span class="tag" id="tTag"></span><div class="empty" id="tEmpty">Waiting for the host…</div><img id="tImg" alt="" class="hide"></div>
+        <div class="map hide" id="tMap"></div>
+        <p class="credit" id="tCredit"></p>
+      </div>
+      <div style="display:grid;gap:14px">
+        <div class="ans hide" id="tAns"><span>It was</span><span class="big" id="tAnsN"></span></div>
+        <p class="note" id="tSub" style="margin:0;font-size:18px"></p>
+        <div><h2>Scores</h2><ul class="board" id="tBoard"></ul></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="peerjs.min.js"></script>
+<script src="qrcode.js"></script>
+<script src="leaflet.js"></script>
+<script>
+{
+const PREFIX = 'buzzin-ltg-geo-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', MAXPTS = 5000;
+// "Answer shown at the reveal|Wikipedia article" — the photo and exact coordinates come from the article
+const PLACES = [
+  'Moraine Lake, Alberta|Moraine Lake', "Peggy's Cove, Nova Scotia|Peggy's Cove", 'Old Quebec, Quebec City|Old Quebec', 'Niagara Falls|Niagara Falls',
+  'The Big Nickel, Sudbury|Big Nickel', 'Sleeping Giant, Thunder Bay|Sleeping Giant Provincial Park', 'Bruce Peninsula, Ontario|Bruce Peninsula National Park',
+  'Dawson City, Yukon|Dawson City', 'Tofino, British Columbia|Tofino', 'Percé Rock, Quebec|Percé Rock', 'Iqaluit, Nunavut|Iqaluit', 'Lake Louise, Alberta|Lake Louise (Alberta)',
+  'Santorini, Greece|Santorini', 'Cinque Terre, Italy|Cinque Terre', 'Hallstatt, Austria|Hallstatt', 'Machu Picchu, Peru|Machu Picchu', 'Petra, Jordan|Petra',
+  'Angkor Wat, Cambodia|Angkor Wat', 'Great Wall of China|Great Wall of China', 'Mount Fuji, Japan|Mount Fuji', 'Ha Long Bay, Vietnam|Ha Long Bay', 'Uluru, Australia|Uluru',
+  'Sydney Opera House, Australia|Sydney Opera House', 'Milford Sound, New Zealand|Milford Sound', 'Table Mountain, Cape Town|Table Mountain', 'Victoria Falls, Zambia/Zimbabwe|Victoria Falls',
+  'Pyramids of Giza, Egypt|Giza pyramid complex', 'Chefchaouen, Morocco|Chefchaouen', 'Cappadocia, Turkey|Cappadocia', 'Matterhorn, Switzerland/Italy|Matterhorn',
+  'Neuschwanstein Castle, Germany|Neuschwanstein Castle', 'Bruges, Belgium|Bruges', 'Dubrovnik, Croatia|Dubrovnik', 'Kirkjufell, Iceland|Kirkjufell', 'Lofoten, Norway|Lofoten',
+  'Times Square, New York|Times Square', 'Golden Gate Bridge, San Francisco|Golden Gate Bridge', 'Grand Canyon, Arizona|Grand Canyon', 'Monument Valley, Utah/Arizona|Monument Valley',
+  'Las Vegas Strip, Nevada|Las Vegas Strip', 'Grand Canal, Venice|Grand Canal (Venice)', 'Shibuya Crossing, Tokyo|Shibuya Crossing', 'Taj Mahal, India|Taj Mahal',
+  'Christ the Redeemer, Rio de Janeiro|Christ the Redeemer (statue)', 'Iguazu Falls, Argentina/Brazil|Iguazu Falls', 'Torres del Paine, Chile|Torres del Paine National Park',
+  'Salar de Uyuni, Bolivia|Salar de Uyuni', 'Easter Island moai, Chile|Moai', 'Bora Bora, French Polynesia|Bora Bora', 'Antelope Canyon, Arizona|Antelope Canyon',
+  'Stonehenge, England|Stonehenge', 'Edinburgh Castle, Scotland|Edinburgh Castle', 'Mont-Saint-Michel, France|Mont-Saint-Michel', 'Alhambra, Granada, Spain|Alhambra',
+  "Red Square, Moscow|Red Square", 'Burj Khalifa, Dubai|Burj Khalifa', 'Victoria Harbour, Hong Kong|Victoria Harbour', 'Old Havana, Cuba|Old Havana',
+  'Eiffel Tower, Paris|Eiffel Tower', 'Colosseum, Rome|Colosseum', 'Banff, Alberta|Banff, Alberta', 'Lake Bled, Slovenia|Lake Bled', 'Meteora, Greece|Meteora',
+  'Yosemite Valley, California|Yosemite Valley', 'Ngorongoro Crater, Tanzania|Ngorongoro Conservation Area', 'Marina Bay Sands, Singapore|Marina Bay Sands',
+  'Hagia Sophia, Istanbul|Hagia Sophia', 'Plitvice Lakes, Croatia|Plitvice Lakes National Park', 'Pamukkale, Turkey|Pamukkale', 'Kyoto (Fushimi Inari), Japan|Fushimi Inari-taisha'
+];
+const COLORS = ['#e3262f', '#2364d2', '#178a4a', '#e0701a', '#8a4fd8', '#0f9fb0', '#c2185b', '#6d4c41', '#455a64', '#9e9d24', '#ff7043', '#5c6bc0'];
+const TILE_GUESS = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png';
+const TILE_REVEAL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean = s => String(s ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim();
+const store = { get(k){ try { return localStorage.getItem(k) } catch(e){ return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch(e){} } };
+const validCode = c => /^[A-Z]{4}$/.test(c);
+const genCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
+const peerOpts = () => Object.assign({ debug: 0 }, window.BUZZ_PEER_OPTS);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function status(t, c){ $('#conn').textContent = t; $('#dot').className = 'dot ' + (c || ''); }
+function showErr(t){ $('#err').textContent = t || ''; $('#err').classList.toggle('hide', !t); }
+function show(v){ for (const id of ['#vLand', '#vHost', '#vPlay', '#vTV']) $(id).classList.toggle('hide', id !== v); }
+function km(a, b){
+  const R = 6371, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+const points = d => Math.round(MAXPTS * Math.exp(-d / 2000));
+const fmtKm = d => d < 1 ? `${Math.round(d * 1000)} m` : d < 100 ? `${d.toFixed(1)} km` : `${Math.round(d).toLocaleString()} km`;
+const fmtPts = p => Number(p || 0).toLocaleString();
+const colorOf = (n, names) => COLORS[Math.max(0, names.indexOf(n)) % COLORS.length];
+function setPhoto(pfx, src, tag, empty){
+  const img = $(pfx + 'Img');
+  if (src) { if (img.getAttribute('src') !== src) img.src = src; img.classList.remove('hide'); $(pfx + 'Empty').classList.add('hide'); }
+  else { img.classList.add('hide'); img.removeAttribute('src'); $(pfx + 'Empty').classList.remove('hide'); $(pfx + 'Empty').textContent = empty || ''; }
+  $(pfx + 'Tag').textContent = tag || ''; $(pfx + 'Tag').classList.toggle('hide', !tag);
+}
+const creditHTML = file => file ? `Photo: <a href="https://en.wikipedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">Wikimedia Commons</a> (free licence) · Map: OpenStreetMap, CARTO` : '';
+function makeMap(el, labels){
+  if (typeof L === 'undefined') return null;
+  const m = L.map(el, { worldCopyJump: true, minZoom: 1, zoomSnap: .5 }).setView([25, 0], 1.5);
+  const layer = L.tileLayer(labels ? TILE_REVEAL : TILE_GUESS, { attribution: ATTR, subdomains: 'abcd', maxZoom: 18 }).addTo(m);
+  m._bzLayer = layer; return m;
+}
+function setLabels(m, on){ if (!m) return; const url = on ? TILE_REVEAL : TILE_GUESS; if (m._bzLayer._url !== url) m._bzLayer.setUrl(url); }
+const pinIcon = c => L.divIcon({ className: '', html: `<div class="pin" style="background:${c}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
+const starIcon = () => L.divIcon({ className: '', html: '<div class="star">★</div>', iconSize: [26, 26], iconAnchor: [13, 15] });
+// draw the reveal on a map: the real spot, each guess, lines between them
+function drawReveal(m, R, names, me){
+  if (!m || !R) return;
+  if (m._bzGroup) m._bzGroup.remove();
+  const g = L.layerGroup().addTo(m), pts = [[R.lat, R.lng]];
+  L.marker([R.lat, R.lng], { icon: starIcon(), zIndexOffset: 1000 }).addTo(g).bindTooltip(R.name, { permanent: true, direction: 'top', className: 'plabel', offset: [0, -12] });
+  for (const q of R.guesses) {
+    if (me && q.n !== me && R.onlyMe) continue;
+    let lng = q.lng; while (lng - R.lng > 180) lng -= 360; while (R.lng - lng > 180) lng += 360; // draw the short way round
+    const c = colorOf(q.n, names);
+    L.polyline([[R.lat, R.lng], [q.lat, lng]], { color: c, weight: 3, dashArray: '6 6', opacity: .9 }).addTo(g);
+    L.marker([q.lat, lng], { icon: pinIcon(c) }).addTo(g).bindTooltip(`${q.n} · ${fmtKm(q.km)}`, { permanent: true, direction: 'right', className: 'plabel', offset: [10, 0] });
+    pts.push([q.lat, lng]);
+  }
+  m._bzGroup = g;
+  setTimeout(() => { m.invalidateSize(); if (pts.length > 1) m.fitBounds(pts, { padding: [50, 50], maxZoom: 9 }); else m.setView(pts[0], 6); }, 60);
+}
+
+/* ===================== HOST ===================== */
+const H = { code: '', peer: null, conns: new Map(), tries: 0, pool: [], map: null };
+let G;
+try { G = JSON.parse(store.get('bz-geo') || 'null'); } catch(e) { G = null; }
+if (!G || !G.res) G = { order: [], oi: 0, phase: 'idle', round: 1, res: {}, guesses: {}, used: [] };
+// res[round] = { name: {km, pts} } · guesses = this round's pins {name: {lat,lng,at}}
+const saveG = () => store.set('bz-geo', JSON.stringify(G));
+const online = () => [...H.conns.values()].filter(p => p.role === 'player' && p.conn.open).map(p => p.name);
+function totals(){ const s = {}; for (const r in G.res) for (const [n, v] of Object.entries(G.res[r])) s[n] = (s[n] || 0) + v.pts; return s; }
+function boardList(){
+  const t = totals(), last = G.phase === 'reveal' ? (G.res[G.round] || {}) : {}, names = new Set([...Object.keys(t), ...online()]);
+  return [...names].map(n => ({ n, s: t[n] || 0, r: last[n] ? last[n].pts : null, on: online().includes(n) })).sort((a, b) => b.s - a.s || a.n.localeCompare(b.n));
+}
+const allNames = () => boardList().map(r => r.n).sort();
+const cur = () => H.pool[G.order[G.oi]];
+
+async function loadPlaces(){
+  const items = PLACES.map(s => { const [a, t] = s.split('|'); return { name: a, title: t || a }; }), out = [];
+  for (let i = 0; i < items.length; i += 45) {
+    const chunk = items.slice(i, i + 45);
+    const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Ccoordinates&piprop=thumbnail%7Cname&pithumbsize=1400&pilicense=free&colimit=max&titles=' + encodeURIComponent(chunk.map(x => x.title).join('|'));
+    const r = await fetch(url); if (!r.ok) throw new Error('http ' + r.status);
+    const q = (await r.json()).query || {};
+    const fwd = {}; for (const m of [...(q.normalized || []), ...(q.redirects || [])]) fwd[m.from] = m.to;
+    const res = t => { let k = t, n = 0; while (fwd[k] && n++ < 5) k = fwd[k]; return k; };
+    const pages = {}; for (const p of q.pages || []) pages[p.title] = p;
+    for (const it of chunk) {
+      const p = pages[res(it.title)], c = p && p.coordinates && p.coordinates[0];
+      if (p && p.thumbnail && p.thumbnail.source && c) out.push({ name: it.name, src: p.thumbnail.source, file: p.pageimage || '', lat: c.lat, lng: c.lon });
+    }
+  }
+  return out;
+}
+async function startHost(fresh){
+  show('#vHost');
+  const saved = store.get('bz-geo-code') || '';
+  H.code = !fresh && validCode(saved) ? saved : genCode(); store.set('bz-geo-code', H.code);
+  const url = location.origin + location.pathname + '?room=' + H.code;
+  $('#hCode').textContent = H.code; $('#hLink').textContent = url;
+  try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
+  history.replaceState(null, '', location.pathname + '#host');
+  openHost(); renderHost();
+  try { H.pool = await loadPlaces(); }
+  catch(e) { setPhoto('#h', null, '', "Couldn't load places from Wikipedia. Check the internet and refresh."); return; }
+  if (!H.pool.length) { setPhoto('#h', null, '', 'No places loaded.'); return; }
+  const valid = G.order.length === H.pool.length && G.order.every(i => i < H.pool.length);
+  if (!valid) { G.order = shuffle(H.pool.map((_, i) => i)); G.oi = 0; }
+  if (G.phase === 'ask' && !G.guesses) G.guesses = {};
+  commit();
+}
+function openHost(){
+  if (H.peer) { try { H.peer.destroy(); } catch(e){} }
+  status('Opening room…');
+  H.peer = new Peer(PREFIX + H.code, peerOpts());
+  H.peer.on('open', () => { H.tries = 0; showErr(''); status('Live · room ' + H.code, 'on'); });
+  H.peer.on('connection', c => {
+    c.on('open', () => { H.conns.set(c.peer, { conn: c, name: '', role: 'player' }); });
+    c.on('data', d => onHostData(c, d));
+    c.on('close', () => { H.conns.delete(c.peer); renderHost(); broadcast(); });
+    c.on('error', () => {});
+  });
+  H.peer.on('disconnected', () => { status('Reconnecting…'); setTimeout(() => { try { if (H.peer && !H.peer.destroyed) H.peer.reconnect(); } catch(e){} }, 1500); });
+  H.peer.on('error', e => {
+    if (e.type === 'unavailable-id') { if (++H.tries < 5) setTimeout(openHost, 3000); else { H.tries = 0; startHost(true); } }
+    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { status('Offline', 'off'); showErr("Can't reach the connection service. Check the internet — retrying…"); setTimeout(openHost, 4000); }
+  });
+}
+function onHostData(c, d){
+  if (!d || typeof d !== 'object') return;
+  const p = H.conns.get(c.peer) || { conn: c, name: '', role: 'player' }; H.conns.set(c.peer, p);
+  if (d.t === 'hello') {
+    p.role = d.role === 'tv' ? 'tv' : 'player';
+    if (p.role === 'player') {
+      let n = clean(d.name).slice(0, 20) || 'Player';
+      if ([...H.conns.entries()].some(([id, q]) => id !== c.peer && q.role === 'player' && q.name === n && q.conn.open)) n += ' 2';
+      p.name = n;
+    }
+    renderHost(); broadcast(); return;
+  }
+  if (d.t === 'guess' && p.role === 'player' && G.phase === 'ask' && d.round === G.round) {
+    const lat = +d.lat, lng = +d.lng;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90) return;
+    G.guesses[p.name] = { lat, lng: ((lng + 540) % 360) - 180, at: Date.now() };
+    commit();
+  }
+}
+function stateFor(p){
+  const pl = cur(), rev = G.phase === 'reveal', live = G.phase === 'ask' || rev;
+  const s = { t: 'state', phase: G.phase, round: G.round, total: H.pool.length, board: boardList(), names: allNames(),
+    img: live && pl ? pl.src : null, file: live && pl ? pl.file : '', answered: Object.keys(G.guesses).length, players: online().length, reveal: null };
+  if (rev && pl) {
+    const r = G.res[G.round] || {};
+    s.reveal = { name: pl.name, lat: pl.lat, lng: pl.lng, guesses: Object.entries(G.guesses).map(([n, g]) => ({ n, lat: g.lat, lng: g.lng, km: r[n] ? r[n].km : km(pl, g), pts: r[n] ? r[n].pts : 0 })).sort((a, b) => a.km - b.km) };
+  }
+  if (p.role === 'player') { const g = G.guesses[p.name]; s.me = { name: p.name, locked: !!g }; }
+  return s;
+}
+function broadcast(){ for (const p of H.conns.values()) { try { if (p.conn.open) p.conn.send(stateFor(p)); } catch(e){} } }
+function commit(){ saveG(); renderHost(); broadcast(); }
+$('#hAsk').addEventListener('click', () => { G.phase = 'ask'; G.guesses = {}; delete G.res[G.round]; commit(); });
+$('#hReveal').addEventListener('click', () => {
+  const pl = cur(), r = {};
+  for (const [n, g] of Object.entries(G.guesses)) { const d = km(pl, g); r[n] = { km: d, pts: points(d) }; }
+  G.res[G.round] = r; G.phase = 'reveal'; G.used.push(pl.name); commit();
+});
+$('#hNext').addEventListener('click', () => { G.oi = (G.oi + 1) % G.order.length; G.round++; G.phase = 'idle'; G.guesses = {}; commit(); });
+let resetArm = 0;
+$('#hReset').addEventListener('click', () => {
+  if (Date.now() - resetArm > 3000) { resetArm = Date.now(); $('#hReset').textContent = 'Tap again to confirm'; setTimeout(() => $('#hReset').textContent = 'New game (scores to 0)', 3000); return; }
+  G = { order: shuffle(H.pool.map((_, i) => i)), oi: 0, phase: 'idle', round: 1, res: {}, guesses: {}, used: [] }; $('#hReset').textContent = 'New game (scores to 0)'; commit();
+});
+$('#copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#hLink').textContent); $('#copy').textContent = 'Copied!'; } catch(e) { $('#copy').textContent = 'Copy the link below'; }
+  setTimeout(() => $('#copy').textContent = 'Copy join link', 1600);
+});
+function boardHTML(rows, names, me){
+  return rows.map(r => `<li class="${r.n === me ? 'me' : ''}${r.on ? '' : ' off'}"><span class="sw" style="background:${colorOf(r.n, names)}"></span><span class="nm">${esc(r.n)}</span>${r.r != null ? `<span class="rd">+${esc(fmtPts(r.r))}</span>` : ''}<span class="pts">${esc(fmtPts(r.s))}</span></li>`).join('') || '<li class="note">No players yet</li>';
+}
+function renderHost(){
+  const pl = cur(), ready = !!pl;
+  setPhoto('#h', ready ? pl.src : null, ready ? `Round ${G.round}` : '', H.pool.length ? '' : 'Loading places…');
+  $('#hCredit').innerHTML = ready ? creditHTML(pl.file) : '';
+  $('#hAns').textContent = ready ? pl.name : '—';
+  $('#hAsk').disabled = !ready; $('#hAsk').textContent = G.phase === 'ask' ? 'Clear pins & resend' : 'Send to phones';
+  $('#hReveal').disabled = G.phase !== 'ask'; $('#hNext').disabled = !ready;
+  const pl2 = online(), got = Object.keys(G.guesses);
+  $('#hCount').textContent = G.phase === 'ask' ? `${got.length} of ${pl2.length} locked in${pl2.filter(n => !got.includes(n)).length ? ' · waiting on ' + pl2.filter(n => !got.includes(n)).join(', ') : ''}` : G.phase === 'reveal' ? 'Revealed on every screen. Tap Next place when ready.' : `${pl2.length} player${pl2.length === 1 ? '' : 's'} connected. Tap Send to phones to start the round.`;
+  $('#hBoard').innerHTML = boardHTML(boardList(), allNames(), '');
+  const showMap = G.phase === 'reveal' && ready;
+  $('#hMap').classList.toggle('hide', !showMap);
+  if (showMap) { if (!H.map) H.map = makeMap($('#hMap'), true); drawReveal(H.map, stateFor({ role: 'tv' }).reveal, allNames()); }
+}
+
+/* ===================== PLAYER / TV ===================== */
+const P = { code: '', name: '', role: 'player', conn: null, S: null, retry: null, tries: 0, map: null, pin: null, pinRound: 0, lastRound: 0, lastPhase: '' };
+function startClient(code, name, role){
+  P.code = code; P.name = name; P.role = role;
+  if (role === 'player') store.set('bz-geo-name', name);
+  show(role === 'tv' ? '#vTV' : '#vPlay');
+  if (role === 'tv') document.body.classList.add('tv');
+  history.replaceState(null, '', location.pathname + '?room=' + code + (role === 'tv' ? '#tv' : '#play'));
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch(e){}
+  if (role === 'player') {
+    P.map = makeMap($('#pMap'), false);
+    if (P.map) P.map.on('click', e => {
+      const S = P.S; if (!S || S.phase !== 'ask' || (S.me && S.me.locked)) return;
+      const ll = e.latlng;
+      if (P.pin) P.pin.setLatLng(ll); else P.pin = L.marker(ll, { icon: pinIcon(colorOf((S.me && S.me.name) || P.name, S.names || [])) }).addTo(P.map);
+      P.pinRound = S.round; $('#pLock').disabled = false;
+    });
+  } else P.map = makeMap($('#tMap'), true);
+  status('Connecting…');
+  if (typeof Peer === 'undefined') { showErr("The connection library didn't load. Refresh the page."); return; }
+  H.peer = new Peer(peerOpts());
+  H.peer.on('open', connect);
+  H.peer.on('disconnected', () => setTimeout(() => { try { if (H.peer && !H.peer.destroyed) H.peer.reconnect(); } catch(e){} }, 1500));
+  H.peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { status('Looking for room…', 'off'); retry(); }
+    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { status('Offline', 'off'); retry(); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (!P.conn || !P.conn.open) && H.peer && H.peer.open) connect(); });
+}
+function retry(){ if (P.retry) return; P.retry = setTimeout(() => { P.retry = null; if (H.peer && H.peer.open) connect(); }, Math.min(2000 + P.tries++ * 500, 6000)); }
+function connect(){
+  if (P.conn) { try { P.conn.close(); } catch(e){} }
+  const c = H.peer.connect(PREFIX + P.code, { reliable: true }); P.conn = c;
+  c.on('open', () => { P.tries = 0; status('Live · room ' + P.code, 'on'); c.send({ t: 'hello', name: P.name, role: P.role }); });
+  c.on('data', d => { if (d && d.t === 'state') { P.S = d; P.role === 'tv' ? renderTV() : renderPlay(); } });
+  c.on('close', () => { if (P.conn !== c) return; status('Reconnecting…'); retry(); });
+  c.on('error', () => {});
+}
+$('#pLock').addEventListener('click', () => {
+  const S = P.S; if (!S || !P.pin || !P.conn || !P.conn.open) return;
+  const ll = P.pin.getLatLng().wrap();
+  P.conn.send({ t: 'guess', round: S.round, lat: ll.lat, lng: ll.lng });
+  $('#pLock').disabled = true; $('#pLock').textContent = 'Locked in ✓';
+  try { navigator.vibrate && navigator.vibrate(40); } catch(e){}
+});
+function renderPlay(){
+  const S = P.S; if (!S) return;
+  const me = (S.me && S.me.name) || P.name, ask = S.phase === 'ask', rev = S.phase === 'reveal';
+  $('#pWho').textContent = `Playing as ${me} · room ${P.code}`;
+  setPhoto('#p', S.img, S.img ? `Round ${S.round}` : '', 'Waiting for the next place…');
+  const newRound = S.round !== P.lastRound || (S.phase !== P.lastPhase && ask);
+  if (newRound && ask) {
+    if (P.pin) { P.pin.remove(); P.pin = null; }
+    if (P.map && P.map._bzGroup) { P.map._bzGroup.remove(); P.map._bzGroup = null; }
+    if (P.map) { setLabels(P.map, false); P.map.setView([25, 0], 1.5); }
+    $('#pLock').textContent = 'Lock in my guess';
+  }
+  P.lastRound = S.round; P.lastPhase = S.phase;
+  const locked = S.me && S.me.locked;
+  $('#pLock').classList.toggle('hide', !ask);
+  $('#pLock').disabled = !ask || locked || !P.pin;
+  if (locked) $('#pLock').textContent = 'Locked in ✓ · waiting for the reveal';
+  $('#pHint').classList.toggle('hide', !ask || locked);
+  const r = $('#pRes'), mine = rev && S.reveal ? S.reveal.guesses.find(g => g.n === me) : null;
+  r.classList.toggle('hide', !rev);
+  if (rev && S.reveal) {
+    r.innerHTML = `It was <b>${esc(S.reveal.name)}</b><span class="big">${mine ? '+' + esc(fmtPts(mine.pts)) : 'No guess'}</span>${mine ? esc(fmtKm(mine.km)) + ' away' : ''}`;
+    if (P.pin) { P.pin.remove(); P.pin = null; }
+    setLabels(P.map, true); drawReveal(P.map, S.reveal, S.names);
+  }
+  setTimeout(() => P.map && P.map.invalidateSize(), 50);
+  $('#pBoard').innerHTML = boardHTML(S.board, S.names, me);
+}
+function renderTV(){
+  const S = P.S; if (!S) return;
+  const rev = S.phase === 'reveal' && S.reveal;
+  $('#tPhoto').classList.toggle('hide', !!rev); $('#tMap').classList.toggle('hide', !rev);
+  setPhoto('#t', S.img, S.img ? `Round ${S.round}` : '', 'Waiting for the next place…');
+  $('#tCredit').innerHTML = S.img ? creditHTML(S.file) : '';
+  $('#tAns').classList.toggle('hide', !rev); if (rev) $('#tAnsN').textContent = S.reveal.name;
+  $('#tSub').textContent = S.phase === 'ask' ? `${S.answered} of ${S.players} locked in` : rev ? (S.reveal.guesses[0] ? `Closest: ${S.reveal.guesses[0].n}, ${fmtKm(S.reveal.guesses[0].km)} away` : 'Nobody guessed') : '';
+  if (rev) drawReveal(P.map, S.reveal, S.names);
+  $('#tBoard').innerHTML = boardHTML(S.board, S.names, '');
+}
+
+/* ===================== start ===================== */
+$('#goPlay').addEventListener('click', () => {
+  const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''), n = clean($('#name').value).slice(0, 20);
+  if (!validCode(c)) { showErr('Room codes are 4 letters.'); $('#code').focus(); return; }
+  if (!n) { showErr('Type your name first.'); $('#name').focus(); return; }
+  showErr(''); startClient(c, n, 'player');
+});
+$('#name').addEventListener('keydown', e => { if (e.key === 'Enter') $('#goPlay').click(); });
+$('#goHost').addEventListener('click', () => { if (typeof Peer === 'undefined') { showErr("The connection library didn't load. Refresh the page."); return; } startHost(false); });
+$('#goTV').addEventListener('click', () => {
+  const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, '');
+  if (!validCode(c)) { showErr('Enter the room code from the host first, then tap TV screen.'); $('#code').focus(); return; }
+  showErr(''); startClient(c, '', 'tv');
+});
+const q = new URLSearchParams(location.search), room = (q.get('room') || '').toUpperCase();
+$('#name').value = clean(store.get('bz-geo-name') || '');
+if (validCode(room)) $('#code').value = room;
+if (location.hash === '#host') startHost(false);
+else if (location.hash === '#tv' && validCode(room)) startClient(room, '', 'tv');
+else if (location.hash === '#play' && validCode(room) && $('#name').value) startClient(room, $('#name').value, 'player');
+else { show('#vLand'); if (validCode(room)) $('#name').focus(); }
+}
+</script>
+</body>
+</html>
