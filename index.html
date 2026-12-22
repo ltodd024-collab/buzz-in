@@ -179,7 +179,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
           <summary>Game setup</summary>
           <div class="setup">
             <label>Format<select id="fmt"><option value="reach">Reach for the Top (3 rounds)</option><option value="quick">Quick game (open questions, 10 each)</option></select></label>
-            <label>Number of teams<select id="nTeams"><option>2</option><option>3</option><option>4</option></select></label>
+            <label>Number of teams<select id="nTeams"><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
             <div id="tNames" class="setup"></div>
             <label class="note" style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="snd" checked style="width:20px;height:20px;accent-color:var(--red)"> Sound</label>
             <button class="btn small" id="resetGame">Start a new game (scores to 0)</button>
@@ -200,7 +200,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 {
 const PREFIX = 'buzzin-ltg-';
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-const TEAMC = ['#2364d2', '#e0701a', '#178a4a', '#8a4fd8'];
+const TEAMC = ['#2364d2', '#e0701a', '#178a4a', '#8a4fd8', '#d12f7a'];
 // [round, title, type, questions, points] \u2014 numbering matches a standard Reach for the Top pack (Q1\u2013Q86, tie-breakers Q87+)
 const REACH = [
   [1,'Snapstart','buzz',4,10],[1,'Open question','buzz',3,10],[1,'Team question','team',4,10],[1,'Sequence','buzz',1,20],
@@ -365,6 +365,16 @@ function startHost(fresh){
   let saved = null; try { saved = JSON.parse(store.get('bz-game-' + H.code) || 'null'); } catch(e){}
   if (saved && saved.teams && saved.fmt) G = saved;
   else { G = freshGame('reach'); newQuestion(); }
+  // Game Night: use the teams and names picked in the lobby
+  const ns = window.Night && Night.state();
+  if (ns && ns.r === 'host') {
+    Night._loadT(); const nt = Night.teamNames();
+    if (nt) {
+      if (G.teams.length !== nt.length) { G = freshGame(G.fmt, nt.map(n => ({ n, s: 0 }))); newQuestion(); }
+      else nt.forEach((n, i) => { G.teams[i].n = n; });
+      saveGame();
+    }
+  }
   H.undo = [];
   const url = location.origin + location.pathname + '?room=' + H.code;
   $('#hCode').textContent = H.code; $('#hLink').textContent = url;
@@ -488,10 +498,10 @@ function syncSetup(){
   $('#fmt').value = G.fmt; $('#nTeams').value = String(G.teams.length);
   $('#tNames').innerHTML = G.teams.map((t, i) => `<label>Team ${i + 1} name<input type="text" maxlength="20" data-tn="${i}" value="${esc(t.n)}"></label>`).join('');
 }
-$('#tNames').addEventListener('input', e => { const i = +e.target.dataset.tn; if (!G.teams[i]) return; G.teams[i].n = clean(e.target.value) || 'Team ' + 'ABCD'[i]; saveGame(); broadcast(); renderHost(); });
+$('#tNames').addEventListener('input', e => { const i = +e.target.dataset.tn; if (!G.teams[i]) return; G.teams[i].n = clean(e.target.value) || 'Team ' + 'ABCDE'[i]; saveGame(); broadcast(); renderHost(); });
 $('#nTeams').addEventListener('change', () => {
   const n = +$('#nTeams').value; snap();
-  while (G.teams.length < n) G.teams.push({ n: 'Team ' + 'ABCD'[G.teams.length], s: 0 });
+  while (G.teams.length < n) G.teams.push({ n: 'Team ' + 'ABCDE'[G.teams.length], s: 0 });
   G.teams.length = n;
   for (const p of H.players.values()) if (p.team != null && p.team >= n) p.team = null;
   G.locked = G.locked.filter(t => t < n); if (G.control != null && G.control >= n) G.control = null;

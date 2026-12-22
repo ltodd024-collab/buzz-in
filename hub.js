@@ -32,8 +32,42 @@
     if (role === 'play' && G.name && name) ls.set(G.name, name);
   }
 
+  const COLORS = ['#2364d2', '#e0701a', '#178a4a', '#8a4fd8', '#d12f7a'];
+  const blankT = () => ({ n: 0, a: {}, who: {}, names: [], phase: 'set', sug: {}, votes: {} });
   const Night = {
-    GAMES, here,
+    GAMES, here, COLORS, T: blankT(),
+    /* ---- teams (host keeps the master copy and publishes it) ---- */
+    _tKey(){ const st = Night.state(); return st ? 'bz-night-teams-' + st.c : ''; },
+    _loadT(){ try { const t = JSON.parse(ls.get(Night._tKey()) || 'null'); if (t && typeof t.n === 'number') Night.T = Object.assign(blankT(), t); } catch (e) {} },
+    setT(T){
+      const st = Night.state(); if (!st || st.r !== 'host') return;
+      Night.T = T; ls.set(Night._tKey(), JSON.stringify(T));
+      try { Night._c && Night._c.publish(ROOT + st.c + '/teams', JSON.stringify(T), { qos: 1, retain: true }); } catch (e) {}
+      Night._fire();
+    },
+    teamNames(){ const T = Night.T; return T.n >= 2 ? Array.from({ length: T.n }, (_, i) => T.names[i] || 'Team ' + (i + 1)) : null; },
+    myTeam(){ const st = Night.state(); if (!st || st.r !== 'play') return null; const t = Night.T.a[st.id]; return Night.T.n >= 2 && Number.isInteger(t) && t < Night.T.n ? t : null; },
+    up(m){ const st = Night.state(); if (!st || st.r !== 'play') return; m.id = st.id; try { Night._c.publish(ROOT + st.c + '/up', JSON.stringify(m), { qos: 1 }); } catch (e) {} },
+    lockNames(){
+      const T = JSON.parse(JSON.stringify(Night.T)), order = Object.keys(T.sug);
+      for (let i = 0; i < T.n; i++) {
+        const cands = order.filter(id => T.a[id] === i && T.sug[id]);
+        if (!cands.length) { T.names[i] = T.names[i] || 'Team ' + (i + 1); continue; }
+        const tally = id => Object.keys(T.votes).filter(v => T.votes[v] === id && T.a[v] === i).length;
+        let best = cands[0]; for (const id of cands) if (tally(id) > tally(best)) best = id;
+        T.names[i] = T.sug[best];
+      }
+      T.phase = 'done'; Night.setT(T);
+    },
+    _hostUp(m){
+      const T = Night.T; if (!m || typeof m.id !== 'string' || T.n < 2) return;
+      const team = T.a[m.id]; if (!Number.isInteger(team)) return;
+      const nt = JSON.parse(JSON.stringify(T));
+      if (m.k === 'sug' && T.phase === 'suggest') { const t = String(m.t || '').replace(/[<>&"]/g, '').trim().slice(0, 24); if (!t) delete nt.sug[m.id]; else nt.sug[m.id] = t; }
+      else if (m.k === 'vote' && T.phase === 'vote' && T.a[m.for] === team && T.sug[m.for]) nt.votes[m.id] = m.for;
+      else return;
+      Night.setT(nt);
+    },
     state(){ try { return JSON.parse(ss.get('bz-night') || 'null'); } catch (e) { return null; } },
     begin(st){ ss.set('bz-night', JSON.stringify(st)); },
     leave(){ ss.del('bz-night'); if (Night._c) try { Night._c.end(true); } catch (e) {} },
@@ -59,14 +93,24 @@
         const fail = setTimeout(() => { if (!ok) { try { c.end(true); } catch (e) {} bi++; start(); } }, 9000);
         c.on('connect', () => {
           ok = true; clearTimeout(fail); Night.online = true; Night._fire();
-          c.subscribe([ROOT + st.c + '/now', ROOT + st.c + '/hi'], { qos: 1 });
-          if (st.r === 'host' && st.fresh) { st.fresh = false; Night.begin(st); c.publish(ROOT + st.c + '/now', JSON.stringify({ g: 'lobby', t: Date.now() }), { qos: 1, retain: true }); }
+          c.subscribe([ROOT + st.c + '/now', ROOT + st.c + '/hi', ROOT + st.c + '/teams'].concat(st.r === 'host' ? [ROOT + st.c + '/up'] : []), { qos: 1 });
+          if (st.r === 'host') { Night.T = blankT(); Night._loadT(); c.publish(ROOT + st.c + '/teams', JSON.stringify(Night.T), { qos: 1, retain: true }); }
+          if (st.r === 'host' && st.fresh) { st.fresh = false; Night.begin(st); if (!ls.get(Night._tKey())) Night.T = blankT(); c.publish(ROOT + st.c + '/now', JSON.stringify({ g: 'lobby', t: Date.now() }), { qos: 1, retain: true }); }
           if (st.r === 'play') hi();
         });
         c.on('offline', () => { Night.online = false; Night._fire(); });
         c.on('error', () => {});
         c.on('message', (topic, buf) => {
           let m; try { m = JSON.parse(buf.toString()); } catch (e) { return; }
+          if (topic.endsWith('/up')) { if (st.r === 'host') Night._hostUp(m); return; }
+          if (topic.endsWith('/teams')) {
+            if (st.r === 'play' && m && typeof m.n === 'number') {
+              Night.T = Object.assign(blankT(), m);
+              const t = Night.myTeam(); ls.set('bz-team-' + st.c, t == null ? '' : String(t));
+              Night._fire();
+            }
+            return;
+          }
           if (topic.endsWith('/hi')) {
             if (m && typeof m.id === 'string' && typeof m.n === 'string') {
               if (m.bye) Night.roster.delete(m.id); else Night.roster.set(m.id, { id: m.id, n: m.n.slice(0, 20), g: m.g, t: Date.now() });

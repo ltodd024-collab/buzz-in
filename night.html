@@ -54,6 +54,31 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 .pulse{width:18px;height:18px;border-radius:50%;background:var(--gold);margin:22px auto;animation:p 1.4s ease-in-out infinite}
 @keyframes p{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.15);opacity:1}}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.teams{margin-top:30px;border-top:1px solid var(--line);padding-top:22px}
+.thead{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.thead h2{margin:0;flex:1 1 auto}
+select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;font-weight:700}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:14px}
+.tcol{border-radius:16px;padding:12px;color:#fff}
+.tcol input{width:100%;border:0;border-radius:10px;padding:8px 10px;font:400 18px/1.1 "Bowlby One",Impact,sans-serif;background:rgba(255,255,255,.18);color:#fff}
+.tcol input::placeholder{color:rgba(255,255,255,.7)}
+.tcol .mem{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tcol .mem button{border:0;border-radius:99px;padding:6px 11px;background:rgba(255,255,255,.92);color:#1a1517;font-weight:700;font-size:14px;cursor:pointer;min-height:34px}
+.tcol .mem button.gone{opacity:.5}
+.tcol .sugs{margin-top:10px;font-size:14px}
+.tcol .sugs div{display:flex;justify-content:space-between;gap:8px;background:rgba(0,0,0,.18);border-radius:8px;padding:5px 9px;margin-top:5px}
+.tcol .sugs div.win{background:rgba(255,255,255,.95);color:#1a1517;font-weight:700}
+.steps{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.steps .btn{flex:1 1 150px}
+.btn.on{background:var(--ink);color:var(--bg)}
+.myteam{border-radius:18px;padding:18px;color:#fff;margin:18px 0;text-align:left}
+.myteam .tn{font:400 clamp(26px,7vw,38px)/1.05 "Bowlby One",Impact,sans-serif;margin:2px 0 6px}
+.myteam .mates{font-size:15px;opacity:.95}
+.myteam input{width:100%;font-size:18px;padding:12px;border:0;border-radius:12px;margin-top:10px}
+.myteam .vote{display:grid;gap:8px;margin-top:12px}
+.myteam .vote button{min-height:52px;border-radius:12px;border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.15);color:#fff;font-weight:700;font-size:17px;cursor:pointer;text-align:left;padding:8px 14px}
+.myteam .vote button.on{background:#fff;color:#1a1517;border-color:#fff}
+.myteam .btn{border-color:#fff;background:#fff;color:#1a1517;margin-top:10px;width:100%}
 </style>
 </head>
 <body>
@@ -105,12 +130,27 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
         </div>
       </div>
     </div>
+    <div class="teams">
+      <div class="thead">
+        <h2>Teams</h2>
+        <select class="sel" id="tN" aria-label="Number of teams"><option value="0">No teams</option><option value="2">2 teams</option><option value="3">3 teams</option><option value="4">4 teams</option><option value="5">5 teams</option></select>
+        <button class="btn small" id="tShuffle">Shuffle</button>
+      </div>
+      <p class="note" id="tHelp">Pick how many teams. Everyone gets split evenly. Tap a name to move them to the next team.</p>
+      <div class="tgrid" id="tGrid"></div>
+      <div class="steps" id="tSteps">
+        <button class="btn" id="tSug">1 · Suggest names</button>
+        <button class="btn" id="tVote">2 · Vote</button>
+        <button class="btn pri" id="tLock">3 · Lock in names</button>
+      </div>
+    </div>
   </section>
 
   <!-- player waiting -->
   <section id="vWait" class="hide wait">
     <p class="note" style="margin:0">Room <b id="wCode"></b></p>
     <div class="big">You're in, <span id="wName"></span>!</div>
+    <div class="myteam hide" id="wTeam"></div>
     <p id="wMsg">Waiting for the host to pick a game. Keep this page open.</p>
     <div class="pulse" aria-hidden="true"></div>
     <button class="btn small" id="leave">Leave</button>
@@ -150,15 +190,103 @@ function hostView(st){
     $('#hCount').textContent = p.length;
     $('#ppl').innerHTML = p.length ? p.map(x => `<span>${esc(x.n)}</span>`).join('') : '<span class="note" style="border:0;background:none;padding:0">Waiting for phones…</span>';
     for (const b of document.querySelectorAll('.game')) b.classList.toggle('on', b.dataset.g === Night.now);
-    status();
+    autoAssign(); drawTeams(); status();
   };
+  Night._loadT();
   Night.onChange(draw); draw();
 }
+/* ---------- teams: host ---------- */
+const clone = o => JSON.parse(JSON.stringify(o));
+function smallest(T){ const c = Array(T.n).fill(0); for (const id in T.a) if (T.a[id] < T.n) c[T.a[id]]++; return c.indexOf(Math.min(...c)); }
+function autoAssign(){
+  const T = Night.T; if (T.n < 2) return;
+  const fresh = Night.players().filter(p => !Number.isInteger(T.a[p.id]) || T.a[p.id] >= T.n || T.who[p.id] !== p.n);
+  if (!fresh.length) return;
+  const nt = clone(T);
+  for (const p of fresh) { nt.who[p.id] = p.n; if (!Number.isInteger(nt.a[p.id]) || nt.a[p.id] >= nt.n) nt.a[p.id] = smallest(nt); }
+  Night.setT(nt);
+}
+function shuffle(){
+  const T = clone(Night.T); if (T.n < 2) return;
+  const ps = Night.players();
+  for (let i = ps.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ps[i], ps[j]] = [ps[j], ps[i]]; }
+  T.a = {}; ps.forEach((p, i) => { T.a[p.id] = i % T.n; T.who[p.id] = p.n; });
+  T.sug = {}; T.votes = {}; if (T.phase !== 'set') T.phase = 'set';
+  Night.setT(T);
+}
+function drawTeams(){
+  const T = Night.T, online = new Set(Night.players().map(p => p.id));
+  $('#tN').value = String(T.n);
+  $('#tShuffle').classList.toggle('hide', T.n < 2); $('#tSteps').classList.toggle('hide', T.n < 2);
+  $('#tHelp').textContent = T.n < 2 ? 'Playing solo. Pick a number to split everyone into teams.' :
+    T.phase === 'suggest' ? 'Phones are open for name ideas. Each player can suggest one.' :
+    T.phase === 'vote' ? "Each team is voting on its own suggestions. Lock in when everyone's voted." :
+    T.phase === 'done' ? 'Names are locked in. They carry into Buzz In. You can still type over a name.' :
+    'Everyone gets split evenly. Tap a name to move them to the next team.';
+  for (const [id, ph] of [['#tSug', 'suggest'], ['#tVote', 'vote']]) $(id).classList.toggle('on', T.phase === ph);
+  const keep = document.activeElement && document.activeElement.dataset.tname;
+  if (keep != null) return;
+  const html = T.n < 2 ? '' : Array.from({ length: T.n }, (_, i) => {
+    const mem = Object.keys(T.a).filter(id => T.a[id] === i);
+    const order = Object.keys(T.sug).filter(id => T.a[id] === i);
+    const tally = id => Object.keys(T.votes).filter(v => T.votes[v] === id && T.a[v] === i).length;
+    const voted = mem.filter(id => T.votes[id] != null).length;
+    const sugs = (T.phase === 'suggest' || T.phase === 'vote') ? `<div class="sugs">${order.length ? order.map(id => `<div><span>${esc(T.sug[id])}</span>${T.phase === 'vote' ? `<b>${tally(id)}</b>` : ''}</div>`).join('') : '<div><span>No ideas yet…</span></div>'}${T.phase === 'vote' ? `<p style="margin:6px 0 0;font-size:13px">${voted} of ${mem.length} voted</p>` : ''}</div>` : '';
+    return `<div class="tcol" style="background:${Night.COLORS[i]}"><input data-tname="${i}" maxlength="24" value="${esc(T.names[i] || '')}" placeholder="Team ${i + 1}" aria-label="Team ${i + 1} name">
+      <div class="mem">${mem.length ? mem.map(id => `<button data-mv="${esc(id)}" class="${online.has(id) ? '' : 'gone'}">${esc(T.who[id] || 'Player')}</button>`).join('') : '<span style="font-size:14px;opacity:.85">Nobody yet</span>'}</div>${sugs}</div>`;
+  }).join('');
+  if (html !== drawTeams.last) { drawTeams.last = html; $('#tGrid').innerHTML = html; }
+}
+$('#tN').addEventListener('change', () => {
+  const T = clone(Night.T); T.n = +$('#tN').value; T.names.length = Math.min(T.names.length, T.n); T.phase = 'set'; T.sug = {}; T.votes = {};
+  Night.setT(T); if (T.n >= 2) shuffle();
+});
+$('#tShuffle').addEventListener('click', shuffle);
+$('#tGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-mv]'); if (!b) return;
+  const T = clone(Night.T), id = b.dataset.mv; T.a[id] = ((T.a[id] || 0) + 1) % T.n; delete T.votes[id]; Night.setT(T);
+});
+$('#tGrid').addEventListener('change', e => {
+  const i = e.target.dataset.tname; if (i == null) return;
+  const T = clone(Night.T); T.names[+i] = clean(e.target.value); Night.setT(T); e.target.blur();
+});
+$('#tSug').addEventListener('click', () => { const T = clone(Night.T); T.phase = 'suggest'; T.votes = {}; Night.setT(T); });
+$('#tVote').addEventListener('click', () => { const T = clone(Night.T); T.phase = 'vote'; T.votes = {}; Night.setT(T); });
+$('#tLock').addEventListener('click', () => Night.lockNames());
+
+/* ---------- teams: player ---------- */
+let myVote = null;
+function drawMyTeam(st){
+  const T = Night.T, t = Night.myTeam(), box = $('#wTeam');
+  if (t == null) { box.classList.add('hide'); return; }
+  box.classList.remove('hide'); box.style.background = Night.COLORS[t];
+  const mates = Object.keys(T.a).filter(id => T.a[id] === t && id !== st.id).map(id => T.who[id] || 'Player');
+  const name = T.names[t] || 'Team ' + (t + 1);
+  let body = '';
+  if (T.phase === 'suggest') {
+    const mine = T.sug[st.id] || '';
+    const typing = document.activeElement && document.activeElement.id === 'mySug';
+    if (typing) return;
+    body = `<p style="margin:12px 0 0;font-weight:700">Suggest a team name</p><input id="mySug" maxlength="24" placeholder="e.g. Quiz Khalifa" value="${esc(mine)}"><button class="btn" id="sendSug">${mine ? 'Update my idea' : 'Send my idea'}</button>${mine ? `<p style="margin:8px 0 0;font-size:14px">Sent: ${esc(mine)}</p>` : ''}`;
+  } else if (T.phase === 'vote') {
+    const opts = Object.keys(T.sug).filter(id => T.a[id] === t);
+    const cur = myVote && T.sug[myVote] && T.a[myVote] === t ? myVote : T.votes[st.id];
+    body = opts.length ? `<p style="margin:12px 0 0;font-weight:700">Vote for your team name</p><div class="vote">${opts.map(id => `<button data-vote="${esc(id)}" class="${cur === id ? 'on' : ''}">${cur === id ? '✓ ' : ''}${esc(T.sug[id])}</button>`).join('')}</div>` : '<p style="margin:12px 0 0">No names were suggested for your team.</p>';
+  }
+  const html = `<div style="font-size:14px;font-weight:700;opacity:.9">${T.phase === 'done' ? 'Your team' : 'You\'re on'}</div><div class="tn">${esc(name)}</div><div class="mates">${mates.length ? 'With ' + mates.map(esc).join(', ') : 'Teammates are joining…'}</div>${body}`;
+  if (html !== drawMyTeam.last) { drawMyTeam.last = html; box.innerHTML = html; }
+}
+$('#wTeam').addEventListener('click', e => {
+  if (e.target.id === 'sendSug') { const v = clean($('#mySug').value); Night.up({ k: 'sug', t: v }); $('#mySug').blur(); e.target.textContent = 'Sent ✓'; return; }
+  const b = e.target.closest('[data-vote]'); if (b) { myVote = b.dataset.vote; Night.up({ k: 'vote', for: myVote }); drawMyTeam(Night.state()); }
+});
+$('#wTeam').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'mySug') $('#sendSug').click(); });
+
 function waitView(st){
   show('#vWait');
   $('#wCode').textContent = st.c; $('#wName').textContent = st.n;
   Night.onChange(() => {
-    status();
+    status(); drawMyTeam(st);
     if (Night.now && Night.now !== 'lobby') $('#wMsg').textContent = 'Joining ' + Night.GAMES[Night.now].n + '…';
     else $('#wMsg').textContent = Night.online ? 'Waiting for the host to pick a game. Keep this page open.' : 'Connecting to the room…';
   });
