@@ -54,7 +54,22 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 .pulse{width:18px;height:18px;border-radius:50%;background:var(--gold);margin:22px auto;animation:p 1.4s ease-in-out infinite}
 @keyframes p{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.15);opacity:1}}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
-.teams{margin-top:30px;border-top:1px solid var(--line);padding-top:22px}
+.teams{margin:0 0 28px;border-radius:18px}
+.teams.ask{border:3px solid var(--red);padding:16px;background:var(--card)}
+.teams.ask h2{color:var(--red)}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.seg button{flex:1 1 56px;min-height:54px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:400 20px/1 "Bowlby One",Impact,sans-serif;cursor:pointer;touch-action:manipulation}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.pickv{max-width:520px;margin:3vh auto 0}
+.pickgrid{display:grid;gap:12px;margin-top:16px}
+.pickgrid button{min-height:80px;border:0;border-radius:18px;color:#fff;text-align:left;padding:14px 18px;cursor:pointer;font:inherit;touch-action:manipulation}
+.pickgrid button b{display:block;font:400 25px/1.05 "Bowlby One",Impact,sans-serif;margin-bottom:3px}
+.pickgrid button span{font-size:15px;opacity:.92}
+.pickgrid button.cur{outline:4px solid var(--gold);outline-offset:3px}
+.pickgrid button:disabled{opacity:.7;cursor:default}
+.myteam .vote button:disabled{opacity:.55;border-style:dashed;cursor:default}
+.myteam .vote button small{font-weight:600;opacity:.85}
 .thead{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .thead h2{margin:0;flex:1 1 auto}
 select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;font-weight:700}
@@ -120,6 +135,24 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
         <div class="row"><button class="btn small" id="newCode">New code</button><button class="btn small" id="endNight">End game night</button></div>
       </div>
       <div>
+        <div class="teams" id="teamsBox">
+          <div class="thead">
+            <h2 id="tHead">Teams</h2>
+            <select class="sel" id="tMode" aria-label="How teams are made"><option value="pick">Players pick</option><option value="rand">Random</option></select>
+            <button class="btn small" id="tShuffle">Shuffle</button>
+            <button class="btn small" id="tRepick">Everyone re-pick</button>
+          </div>
+          <div class="seg" id="tSeg" role="group" aria-label="Number of teams">
+            <button data-n="0">Solo</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button>
+          </div>
+          <p class="note" id="tHelp"></p>
+          <div class="tgrid" id="tGrid"></div>
+          <div class="steps" id="tSteps">
+            <button class="btn" id="tSug">1 · Suggest names</button>
+            <button class="btn" id="tVote">2 · Vote</button>
+            <button class="btn pri" id="tLock">3 · Lock in names</button>
+          </div>
+        </div>
         <h2>Pick a game</h2>
         <p class="note" style="margin-top:0">Everyone's phone follows you. Switch any time from the 🎉 button at the bottom of each game.</p>
         <div class="games" id="games">
@@ -130,21 +163,15 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
         </div>
       </div>
     </div>
-    <div class="teams">
-      <div class="thead">
-        <h2>Teams</h2>
-        <select class="sel" id="tN" aria-label="Number of teams"><option value="0">No teams</option><option value="2">2 teams</option><option value="3">3 teams</option><option value="4">4 teams</option><option value="5">5 teams</option></select>
-        <select class="sel" id="tMode" aria-label="How teams are made"><option value="pick">Players pick</option><option value="rand">Random</option></select>
-        <button class="btn small" id="tShuffle">Shuffle</button>
-      </div>
-      <p class="note" id="tHelp">Pick how many teams. Everyone gets split evenly. Tap a name to move them to the next team.</p>
-      <div class="tgrid" id="tGrid"></div>
-      <div class="steps" id="tSteps">
-        <button class="btn" id="tSug">1 · Suggest names</button>
-        <button class="btn" id="tVote">2 · Vote</button>
-        <button class="btn pri" id="tLock">3 · Lock in names</button>
-      </div>
-    </div>
+  </section>
+
+  <!-- player: pick a team -->
+  <section id="vPick" class="hide pickv">
+    <p class="note" style="margin:0">Room <b id="kCode"></b> · <span id="kName"></span></p>
+    <h2 id="kHead" style="margin-top:6px">Pick your team</h2>
+    <p class="note" id="kSub" style="margin:0">Tap the team you're on.</p>
+    <div class="pickgrid" id="pickGrid"></div>
+    <div class="row"><button class="btn small hide" id="kKeep">Keep my team</button></div>
   </section>
 
   <!-- player waiting -->
@@ -158,10 +185,10 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
   </section>
 </main>
 
-<script src="mqtt.min.js?v=9"></script>
-<script src="relay.js?v=9"></script>
-<script src="qrcode.js?v=9"></script>
-<script src="hub.js?v=9"></script>
+<script src="mqtt.min.js?v=10"></script>
+<script src="relay.js?v=10"></script>
+<script src="qrcode.js?v=10"></script>
+<script src="hub.js?v=10"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -171,7 +198,7 @@ const genCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b =>
 const validCode = c => /^[A-Z]{4}$/.test(c);
 const clean = s => String(s || '').replace(/[<>&"]/g, '').trim().slice(0, 20);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const show = id => { for (const v of ['#vLand', '#vHost', '#vWait']) $(v).classList.toggle('hide', v !== id); };
+const show = id => { for (const v of ['#vLand', '#vHost', '#vWait', '#vPick']) $(v).classList.toggle('hide', v !== id); };
 const err = t => { $('#err').textContent = t; $('#err').classList.toggle('hide', !t); };
 const myId = () => { let id = ls.get('bz-night-id'); if (!id) { id = 'u' + Math.random().toString(36).slice(2, 10); ls.set('bz-night-id', id); } return id; };
 
@@ -191,46 +218,38 @@ function hostView(st){
     const p = Night.players();
     $('#hCount').textContent = p.length;
     $('#ppl').innerHTML = p.length ? p.map(x => `<span>${esc(x.n)}</span>`).join('') : '<span class="note" style="border:0;background:none;padding:0">Waiting for phones…</span>';
+    $('#ppl').classList.toggle('hide', Night.T.n >= 2 && p.length > 0);   // with teams on, the team boxes list everyone
     for (const b of document.querySelectorAll('.game')) b.classList.toggle('on', b.dataset.g === Night.now);
-    autoAssign(); drawTeams(); status();
+    Night._hostAuto(); drawTeams(); status();
   };
   Night._loadT();
   Night.onChange(draw); draw();
 }
 /* ---------- teams: host ---------- */
 const clone = o => JSON.parse(JSON.stringify(o));
-function smallest(T){ const c = Array(T.n).fill(0); for (const id in T.a) if (T.a[id] < T.n) c[T.a[id]]++; return c.indexOf(Math.min(...c)); }
-function autoAssign(){
-  const T = Night.T; if (T.n < 2) return;
-  const fresh = Night.players().filter(p => (!T.pick && !Number.isInteger(T.a[p.id])) || T.a[p.id] >= T.n || (Number.isInteger(T.a[p.id]) && T.who[p.id] !== p.n));
-  if (!fresh.length) return;
-  const nt = clone(T);
-  for (const p of fresh) {
-    if (Number.isInteger(nt.a[p.id]) && nt.a[p.id] >= nt.n) delete nt.a[p.id];
-    if (!nt.pick && !Number.isInteger(nt.a[p.id])) nt.a[p.id] = smallest(nt);
-    if (Number.isInteger(nt.a[p.id])) nt.who[p.id] = p.n;
-  }
-  if (JSON.stringify(nt) === JSON.stringify(T)) return;
-  Night.setT(nt);
-}
 function shuffle(){
   const T = clone(Night.T); if (T.n < 2) return;
   const ps = Night.players();
   for (let i = ps.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ps[i], ps[j]] = [ps[j], ps[i]]; }
   T.a = {}; ps.forEach((p, i) => { T.a[p.id] = i % T.n; T.who[p.id] = p.n; });
-  T.sug = {}; T.votes = {}; if (T.phase !== 'set') T.phase = 'set';
+  T.names = []; T.sug = {}; T.votes = {}; T.phase = 'set';   // new teams, so old names don't carry over
   Night.setT(T);
 }
 function drawTeams(){
   const T = Night.T, online = new Set(Night.players().map(p => p.id));
-  $('#tN').value = String(T.n); $('#tMode').value = T.pick ? 'pick' : 'rand';
+  for (const b of document.querySelectorAll('#tSeg button')) b.classList.toggle('on', T.set && +b.dataset.n === T.n);
+  $('#teamsBox').classList.toggle('ask', !T.set);
+  $('#tHead').textContent = T.set ? 'Teams' : 'How many teams tonight?';
+  $('#tMode').value = T.pick ? 'pick' : 'rand';
   $('#tMode').classList.toggle('hide', T.n < 2);
-  $('#tShuffle').classList.toggle('hide', T.n < 2 || T.pick); $('#tSteps').classList.toggle('hide', T.n < 2);
-  $('#tHelp').textContent = T.n < 2 ? 'Playing solo. Pick a number to split everyone into teams.' :
+  $('#tShuffle').classList.toggle('hide', T.n < 2 || T.pick); $('#tRepick').classList.toggle('hide', T.n < 2 || !T.pick);
+  $('#tSteps').classList.toggle('hide', T.n < 2);
+  $('#tHelp').textContent = !T.set ? "Pick this first. Everyone who joins gets asked to choose a team right away." :
+    T.n < 2 ? 'Playing solo: no teams. Tap a number to split everyone into teams.' :
     T.phase === 'suggest' ? 'Phones are open for name ideas. Each player can suggest one.' :
     T.phase === 'vote' ? "Each team is voting on its own suggestions. Lock in when everyone's voted." :
     T.phase === 'done' ? 'Names are locked in. They carry into Buzz In. You can still type over a name.' :
-    T.pick ? 'Everyone picks their team on their phone. Tap a name to move someone.' :
+    T.pick ? 'Each phone asks the player to pick a team as soon as they join. Tap a name to move someone.' :
     'Everyone gets split evenly. Tap a name to move them to the next team.';
   for (const [id, ph] of [['#tSug', 'suggest'], ['#tVote', 'vote']]) $(id).classList.toggle('on', T.phase === ph);
   const keep = document.activeElement && document.activeElement.dataset.tname;
@@ -240,7 +259,8 @@ function drawTeams(){
     const order = Object.keys(T.sug).filter(id => T.a[id] === i);
     const tally = id => Object.keys(T.votes).filter(v => T.votes[v] === id && T.a[v] === i).length;
     const voted = mem.filter(id => T.votes[id] != null).length;
-    const sugs = (T.phase === 'suggest' || T.phase === 'vote') ? `<div class="sugs">${order.length ? order.map(id => `<div><span>${esc(T.sug[id])}</span>${T.phase === 'vote' ? `<b>${tally(id)}</b>` : ''}</div>`).join('') : '<div><span>No ideas yet…</span></div>'}${T.phase === 'vote' ? `<p style="margin:6px 0 0;font-size:13px">${voted} of ${mem.length} voted</p>` : ''}</div>` : '';
+    const canVote = mem.filter(id => order.some(o => o !== id)).length;   // nobody can vote for their own idea
+    const sugs = (T.phase === 'suggest' || T.phase === 'vote') ? `<div class="sugs">${order.length ? order.map(id => `<div><span>${esc(T.sug[id])}</span>${T.phase === 'vote' ? `<b>${tally(id)}</b>` : ''}</div>`).join('') : '<div><span>No ideas yet…</span></div>'}${T.phase === 'vote' ? `<p style="margin:6px 0 0;font-size:13px">${voted} of ${canVote} voted</p>` : ''}</div>` : '';
     return `<div class="tcol" style="background:${Night.COLORS[i]}"><input data-tname="${i}" maxlength="24" value="${esc(T.names[i] || '')}" placeholder="Team ${i + 1}" aria-label="Team ${i + 1} name">
       <div class="mem">${mem.length ? mem.map(id => `<button data-mv="${esc(id)}" class="${online.has(id) ? '' : 'gone'}">${esc(T.who[id] || 'Player')}</button>`).join('') : '<span style="font-size:14px;opacity:.85">Nobody yet</span>'}</div>${sugs}</div>`;
   }).join('');
@@ -248,10 +268,14 @@ function drawTeams(){
   const full = html + (loose.length ? `<div class="tcol" style="background:#6b6265"><b style="font:400 18px/1.1 'Bowlby One',Impact,sans-serif">Still picking</b><div class="mem">${loose.map(p => `<button data-mv="${esc(p.id)}" data-nm="${esc(p.n)}">${esc(p.n)}</button>`).join('')}</div></div>` : '');
   if (full !== drawTeams.last) { drawTeams.last = full; $('#tGrid').innerHTML = full; }
 }
-$('#tN').addEventListener('change', () => {
-  const T = clone(Night.T); T.n = +$('#tN').value; T.names.length = Math.min(T.names.length, T.n); T.phase = 'set'; T.sug = {}; T.votes = {};
-  if (T.pick) T.a = {}; Night.setT(T); if (T.n >= 2 && !T.pick) shuffle();
+$('#tSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-n]'); if (!b) return;
+  const n = +b.dataset.n, T = clone(Night.T), changed = T.n !== n || !T.set;
+  T.set = true; T.n = n;
+  if (changed) { T.names = []; T.phase = 'set'; T.sug = {}; T.votes = {}; for (const id in T.a) if (T.a[id] >= n) delete T.a[id]; }
+  Night.setT(T); if (n >= 2 && !T.pick && changed) shuffle();
 });
+$('#tRepick').addEventListener('click', () => { const T = clone(Night.T); T.a = {}; T.names = []; T.phase = 'set'; T.sug = {}; T.votes = {}; Night.setT(T); });
 $('#tMode').addEventListener('change', () => {
   const T = clone(Night.T); T.pick = $('#tMode').value === 'pick'; Night.setT(T); if (!T.pick) shuffle();
 });
@@ -271,55 +295,86 @@ $('#tVote').addEventListener('click', () => { const T = clone(Night.T); T.phase 
 $('#tLock').addEventListener('click', () => Night.lockNames());
 
 /* ---------- teams: player ---------- */
-let myVote = null;
+let myVote = null, switching = false, joining = null;
+const teamName = (T, i) => T.names[i] || 'Team ' + (i + 1);
+
+function drawPick(st){
+  const T = Night.T, t = Night.myTeam();
+  $('#kCode').textContent = st.c; $('#kName').textContent = st.n;
+  $('#kHead').textContent = t == null ? 'Pick your team' : 'Switch team';
+  $('#kSub').textContent = t == null ? `You're in, ${st.n}! Tap the team you're on.` : 'Tap a different team, or keep yours.';
+  $('#kKeep').classList.toggle('hide', t == null);
+  const html = Array.from({ length: T.n }, (_, i) => {
+    const mem = Object.keys(T.a).filter(id => T.a[id] === i && id !== st.id).map(id => T.who[id] || 'Player');
+    const busy = joining === i && t !== i;
+    return `<button data-join="${i}" class="${t === i ? 'cur' : ''}" style="background:${Night.COLORS[i]}"${joining != null && joining !== t ? ' disabled' : ''}>
+      <b>${t === i ? '✓ ' : ''}${esc(teamName(T, i))}</b><span>${busy ? 'Joining…' : mem.length ? esc(mem.join(', ')) : 'Nobody yet'}</span></button>`;
+  }).join('');
+  if (html !== drawPick.last) { drawPick.last = html; $('#pickGrid').innerHTML = html; }
+}
+$('#pickGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-join]'); if (!b || b.disabled) return;
+  const i = +b.dataset.join;
+  if (i === Night.myTeam()) { switching = false; playerDraw(Night.state()); return; }
+  joining = i; Night.up({ k: 'join', team: i }); drawPick(Night.state());
+  setTimeout(() => { if (joining === i) { joining = null; drawPick.last = ''; playerDraw(Night.state()); } }, 6000);   // let them tap again if it didn't go through
+});
+$('#kKeep').addEventListener('click', () => { switching = false; playerDraw(Night.state()); });
+
 function drawMyTeam(st){
   const T = Night.T, t = Night.myTeam(), box = $('#wTeam');
-  const canPick = T.n >= 2 && T.pick && T.phase !== 'done';
-  const pickBtns = cur => Array.from({ length: T.n }, (_, i) => {
-    const cnt = Object.keys(T.a).filter(id => T.a[id] === i).length;
-    return `<button data-join="${i}" class="${cur === i ? 'on' : ''}" style="${cur === i ? '' : 'background:' + Night.COLORS[i] + ';border-color:' + Night.COLORS[i]}">${cur === i ? '✓ ' : ''}${esc(T.names[i] || 'Team ' + (i + 1))} <span style="font-weight:400;opacity:.85">· ${cnt}</span></button>`;
-  }).join('');
-  if (t == null) {
-    if (!canPick) { box.classList.add('hide'); drawMyTeam.last = ''; return; }
-    box.classList.remove('hide'); box.style.background = '#1a1517';
-    const html = `<div class="tn">Pick your team</div><div class="vote">${pickBtns(null)}</div>`;
-    if (html !== drawMyTeam.last) { drawMyTeam.last = html; box.innerHTML = html; }
-    return;
-  }
+  if (t == null) { box.classList.add('hide'); drawMyTeam.last = ''; return; }
   box.classList.remove('hide'); box.style.background = Night.COLORS[t];
   const mates = Object.keys(T.a).filter(id => T.a[id] === t && id !== st.id).map(id => T.who[id] || 'Player');
-  const name = T.names[t] || 'Team ' + (t + 1);
   let body = '';
-  if (T.phase === 'set' && canPick) body = `<p style="margin:12px 0 0;font-weight:700">Switch team</p><div class="vote">${pickBtns(t)}</div>`;
+  if (T.phase === 'set' && T.pick) body = `<button class="btn" id="switchT">Switch team</button>`;
   else if (T.phase === 'suggest') {
     const mine = T.sug[st.id] || '';
-    const typing = document.activeElement && document.activeElement.id === 'mySug';
-    if (typing) return;
+    if (document.activeElement && document.activeElement.id === 'mySug') return;   // don't redraw while they're typing
     body = `<p style="margin:12px 0 0;font-weight:700">Suggest a team name</p><input id="mySug" maxlength="24" placeholder="e.g. Quiz Khalifa" value="${esc(mine)}"><button class="btn" id="sendSug">${mine ? 'Update my idea' : 'Send my idea'}</button>${mine ? `<p style="margin:8px 0 0;font-size:14px">Sent: ${esc(mine)}</p>` : ''}`;
   } else if (T.phase === 'vote') {
     const opts = Object.keys(T.sug).filter(id => T.a[id] === t);
-    const cur = myVote && T.sug[myVote] && T.a[myVote] === t ? myVote : T.votes[st.id];
-    body = opts.length ? `<p style="margin:12px 0 0;font-weight:700">Vote for your team name</p><div class="vote">${opts.map(id => `<button data-vote="${esc(id)}" class="${cur === id ? 'on' : ''}">${cur === id ? '✓ ' : ''}${esc(T.sug[id])}</button>`).join('')}</div>` : '<p style="margin:12px 0 0">No names were suggested for your team.</p>';
+    const others = opts.filter(id => id !== st.id);
+    const cur = myVote && others.includes(myVote) ? myVote : T.votes[st.id];
+    const list = opts.map(id => id === st.id
+      ? `<button disabled>${esc(T.sug[id])} <small>· your idea</small></button>`
+      : `<button data-vote="${esc(id)}" class="${cur === id ? 'on' : ''}">${cur === id ? '✓ ' : ''}${esc(T.sug[id])}</button>`).join('');
+    body = !opts.length ? '<p style="margin:12px 0 0">No names were suggested for your team.</p>'
+      : !others.length ? `<p style="margin:12px 0 0;font-weight:700">Your idea is the only one in, so there's nothing for you to vote on.</p><div class="vote">${list}</div>`
+      : `<p style="margin:12px 0 0;font-weight:700">Vote for your team name</p><p style="margin:2px 0 0;font-size:14px">You can't vote for your own idea.</p><div class="vote">${list}</div>`;
   }
-  const html = `<div style="font-size:14px;font-weight:700;opacity:.9">${T.phase === 'done' ? 'Your team' : 'You\'re on'}</div><div class="tn">${esc(name)}</div><div class="mates">${mates.length ? 'With ' + mates.map(esc).join(', ') : 'Teammates are joining…'}</div>${body}`;
+  const html = `<div style="font-size:14px;font-weight:700;opacity:.9">${T.phase === 'done' ? 'Your team' : 'You\'re on'}</div><div class="tn">${esc(teamName(T, t))}</div><div class="mates">${mates.length ? 'With ' + mates.map(esc).join(', ') : 'Teammates are joining…'}</div>${body}`;
   if (html !== drawMyTeam.last) { drawMyTeam.last = html; box.innerHTML = html; }
 }
 $('#wTeam').addEventListener('click', e => {
+  if (e.target.id === 'switchT') { switching = true; playerDraw(Night.state()); return; }
   if (e.target.id === 'sendSug') { const v = clean($('#mySug').value); Night.up({ k: 'sug', t: v }); $('#mySug').blur(); e.target.textContent = 'Sent ✓'; return; }
-  const j = e.target.closest('[data-join]'); if (j) { Night.up({ k: 'join', team: +j.dataset.join }); j.textContent = 'Joining…'; return; }
   const b = e.target.closest('[data-vote]'); if (b) { myVote = b.dataset.vote; Night.up({ k: 'vote', for: myVote }); drawMyTeam(Night.state()); }
 });
 $('#wTeam').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'mySug') $('#sendSug').click(); });
 
-function waitView(st){
+/* which screen a player sees: pick a team first (when teams are on), then the waiting room */
+function playerDraw(st){
+  if (!st) return;
+  status();
+  const T = Night.T, t = Night.myTeam();
+  if (joining != null && t === joining) { joining = null; switching = false; }
+  const pickNow = Night.gotT && T.set && T.n >= 2 && T.pick && (t == null || (switching && T.phase === 'set'));
+  if (!pickNow) switching = false;
+  if (pickNow) { show('#vPick'); drawPick(st); return; }
   show('#vWait');
   $('#wCode').textContent = st.c; $('#wName').textContent = st.n;
-  Night.onChange(() => {
-    status(); drawMyTeam(st);
-    if (Night.now && Night.now !== 'lobby') $('#wMsg').textContent = 'Joining ' + Night.GAMES[Night.now].n + '…';
-    else $('#wMsg').textContent = Night.online ? 'Waiting for the host to pick a game. Keep this page open.' : 'Connecting to the room…';
-  });
-  status();
+  drawMyTeam(st);
+  $('#wMsg').textContent =
+    !Night.online || !Night.gotT ? 'Connecting to the room…' :
+    !T.set ? 'The host is setting up teams. Hang tight!' :
+    T.n >= 2 && t == null ? 'The host is putting you on a team…' :
+    Night.now && Night.now !== 'lobby' ? 'Joining ' + Night.GAMES[Night.now].n + '…' :
+    'Waiting for the host to pick a game. Keep this page open.';
+}
+function waitView(st){
+  Night.onChange(() => playerDraw(st));
+  playerDraw(st);
 }
 
 function startHost(fresh){

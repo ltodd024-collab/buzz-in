@@ -192,11 +192,11 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="mqtt.min.js?v=9"></script>
-<script src="relay.js?v=9"></script>
-<script src="peer-mqtt.js?v=9"></script>
-<script src="hub.js?v=9"></script>
-<script src="qrcode.js?v=9"></script>
+<script src="mqtt.min.js?v=10"></script>
+<script src="relay.js?v=10"></script>
+<script src="peer-mqtt.js?v=10"></script>
+<script src="hub.js?v=10"></script>
+<script src="qrcode.js?v=10"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-';
@@ -377,7 +377,7 @@ function startHost(fresh){
     }
   }
   H.undo = [];
-  const url = location.origin + location.pathname + '?room=' + H.code;
+  const url = (window.Night && Night.joinUrl()) || (location.origin + location.pathname + '?room=' + H.code);   // during a game night, new phones join the night (and pick a team)
   $('#hCode').textContent = H.code; $('#hLink').textContent = url;
   try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
   history.replaceState(null, '', location.pathname + '#host');

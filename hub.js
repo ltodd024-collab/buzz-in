@@ -36,12 +36,15 @@
   }
 
   const COLORS = ['#2364d2', '#e0701a', '#178a4a', '#8a4fd8', '#d12f7a'];
-  const blankT = () => ({ n: 0, pick: true, a: {}, who: {}, names: [], phase: 'set', sug: {}, votes: {} });
+  /* set: the host has chosen how many teams (0 = solo). Until then phones show "setting up teams". */
+  const blankT = () => ({ n: 0, set: false, pick: true, a: {}, who: {}, names: [], phase: 'set', sug: {}, votes: {} });
+  const cleanName = s => String(s || '').replace(/[<>&"]/g, '').trim().slice(0, 20);
+  function smallestTeam(T){ const c = Array(T.n).fill(0); for (const id in T.a) if (T.a[id] < T.n) c[T.a[id]]++; return c.indexOf(Math.min(...c)); }
   const Night = {
     GAMES, here, COLORS, T: blankT(),
     /* ---- teams (host keeps the master copy and publishes it) ---- */
     _tKey(){ const st = Night.state(); return st ? 'bz-night-teams-' + st.c : ''; },
-    _loadT(){ try { const t = JSON.parse(ls.get(Night._tKey()) || 'null'); if (t && typeof t.n === 'number') Night.T = Object.assign(blankT(), t); } catch (e) {} },
+    _loadT(){ try { const t = JSON.parse(ls.get(Night._tKey()) || 'null'); if (t && typeof t.n === 'number') { Night.T = Object.assign(blankT(), t); if (t.set == null) Night.T.set = t.n >= 2; } } catch (e) {} },
     setT(T){
       const st = Night.state(); if (!st || st.r !== 'host') return;
       T.t = Date.now(); delete T.mid; Night.T = T; ls.set(Night._tKey(), JSON.stringify(T));
@@ -50,7 +53,11 @@
     },
     teamNames(){ const T = Night.T; return T.n >= 2 ? Array.from({ length: T.n }, (_, i) => T.names[i] || 'Team ' + (i + 1)) : null; },
     myTeam(){ const st = Night.state(); if (!st || st.r !== 'play') return null; const t = Night.T.a[st.id]; return Night.T.n >= 2 && Number.isInteger(t) && t < Night.T.n ? t : null; },
-    up(m){ const st = Night.state(); if (!st || st.r !== 'play') return; m.id = st.id; Night._pub(ROOT + st.c + '/up', m, { qos: 1 }); },
+    up(m){ const st = Night.state(); if (!st || st.r !== 'play') return; m.id = st.id; m.n = st.n; Night._pub(ROOT + st.c + '/up', m, { qos: 1 }); },
+    /* a player who still has to get onto a team (teams are on and they aren't on one) */
+    needsTeam(){ const T = Night.T; return !!(Night.gotT && T.set && T.n >= 2 && Night.myTeam() == null); },
+    /* the join link for the whole night, used by the game pages' QR codes while hosting a night */
+    joinUrl(){ const st = Night.state(); if (!st || st.r !== 'host') return null; return location.origin + location.pathname.replace(/[^/]*$/, '') + 'night.html?room=' + st.c; },
     lockNames(){
       const T = JSON.parse(JSON.stringify(Night.T)), order = Object.keys(T.sug);
       for (let i = 0; i < T.n; i++) {
@@ -65,18 +72,31 @@
     _hostUp(m){
       const T = Night.T; if (!m || typeof m.id !== 'string' || T.n < 2) return;
       if (m.k === 'join') {
-        if (!T.pick || T.phase === 'done' || !Number.isInteger(m.team) || m.team < 0 || m.team >= T.n) return;
-        const nt = JSON.parse(JSON.stringify(T)), r = Night.roster.get(m.id);
-        if (nt.a[m.id] !== m.team) { nt.a[m.id] = m.team; delete nt.votes[m.id]; delete nt.sug[m.id]; }
-        if (r) nt.who[m.id] = r.n;
+        if (!T.pick || !Number.isInteger(m.team) || m.team < 0 || m.team >= T.n) return;
+        const cur = T.a[m.id], has = Number.isInteger(cur) && cur < T.n;
+        if (has && cur !== m.team && T.phase !== 'set') return;   // no switching once naming has started; late joiners can still pick
+        const nt = JSON.parse(JSON.stringify(T));
+        if (cur !== m.team) { nt.a[m.id] = m.team; delete nt.votes[m.id]; delete nt.sug[m.id]; }
+        nt.who[m.id] = cleanName(m.n) || (Night.roster.get(m.id) || {}).n || nt.who[m.id] || 'Player';
         Night.setT(nt); return;
       }
       const team = T.a[m.id]; if (!Number.isInteger(team)) return;
       const nt = JSON.parse(JSON.stringify(T));
       if (m.k === 'sug' && T.phase === 'suggest') { const t = String(m.t || '').replace(/[<>&"]/g, '').trim().slice(0, 24); if (!t) delete nt.sug[m.id]; else nt.sug[m.id] = t; }
-      else if (m.k === 'vote' && T.phase === 'vote' && T.a[m.for] === team && T.sug[m.for]) nt.votes[m.id] = m.for;
+      else if (m.k === 'vote' && T.phase === 'vote' && m.for !== m.id && T.a[m.for] === team && T.sug[m.for]) nt.votes[m.id] = m.for;   // never your own idea
       else return;
       Night.setT(nt);
+    },
+    /* host: keep names current, drop players from teams that no longer exist, and in Random mode put newcomers on the smallest team */
+    _hostAuto(){
+      const st = Night.state(), T = Night.T; if (!st || st.r !== 'host' || T.n < 2) return;
+      const nt = JSON.parse(JSON.stringify(T)); let changed = false;
+      for (const p of Night.players()) {
+        if (Number.isInteger(nt.a[p.id]) && nt.a[p.id] >= nt.n) { delete nt.a[p.id]; changed = true; }
+        if (!nt.pick && !Number.isInteger(nt.a[p.id])) { nt.a[p.id] = smallestTeam(nt); changed = true; }
+        if (Number.isInteger(nt.a[p.id]) && nt.who[p.id] !== p.n) { nt.who[p.id] = p.n; changed = true; }
+      }
+      if (changed) Night.setT(nt);
     },
     state(){ try { return JSON.parse(ss.get('bz-night') || 'null'); } catch (e) { return null; } },
     begin(st){ ss.set('bz-night', JSON.stringify(st)); },
@@ -98,31 +118,43 @@
       if (typeof mqtt === 'undefined' || typeof BuzzRelay === 'undefined') return;
       const topics = [ROOT + st.c + '/now', ROOT + st.c + '/hi', ROOT + st.c + '/teams'].concat(st.r === 'host' ? [ROOT + st.c + '/up'] : []);
       let nowT = 0, jump = null, wasLive = 0;
+      /* players follow the host to the current game, but only once they're on a team (when teams are on) */
+      const follow = () => {
+        if (st.r !== 'play') return;
+        clearTimeout(jump);
+        if (Night.needsTeam()) {
+          // somehow in a game without a team: go back to the lobby to pick one (re-checked, in case a newer team list is on its way)
+          if (here() !== 'lobby') jump = setTimeout(() => { if (Night.needsTeam()) location.href = urlFor('lobby', 'play', st.c); }, 2500);
+          return;
+        }
+        const g = Night.now;
+        if (!g || g === here()) return;
+        prep(g, 'play', st.c, st.n);
+        jump = setTimeout(() => { location.href = urlFor(g, 'play', st.c); }, here() === 'lobby' ? 700 : 1500);
+      };
       const hi = () => Night._pub(ROOT + st.c + '/hi', { id: st.id, n: st.n, g: here() });
       Night._r = BuzzRelay(topics, (topic, m) => {
         if (topic.endsWith('/up')) { if (st.r === 'host') Night._hostUp(m); return; }
         if (topic.endsWith('/teams')) {
           if (st.r === 'play' && typeof m.n === 'number' && (m.t || 0) >= (Night.T.t || 0)) {
-            Night.T = Object.assign(blankT(), m);
+            Night.T = Object.assign(blankT(), m); if (m.set == null) Night.T.set = m.n >= 2;
+            Night.gotT = true;
             const t = Night.myTeam(); ls.set('bz-team-' + st.c, t == null ? '' : String(t));
-            Night._fire();
+            Night._fire(); follow();
           }
           return;
         }
         if (topic.endsWith('/hi')) {
           if (typeof m.id === 'string' && typeof m.n === 'string') {
-            if (m.bye) Night.roster.delete(m.id); else Night.roster.set(m.id, { id: m.id, n: m.n.slice(0, 20), g: m.g, t: Date.now() });
+            if (m.bye) Night.roster.delete(m.id); else Night.roster.set(m.id, { id: m.id, n: cleanName(m.n) || 'Player', g: m.g, t: Date.now() });
+            if (st.r === 'host') Night._hostAuto();
             Night._fire();
           }
           return;
         }
         if (!GAMES[m.g] || (m.t || 0) < nowT) return;   // ignore an older game choice left on a slower relay
         nowT = m.t || 0; Night.now = m.g; Night._fire();
-        clearTimeout(jump);
-        if (st.r === 'play' && m.g !== here()) {
-          prep(m.g, 'play', st.c, st.n);
-          jump = setTimeout(() => { location.href = urlFor(m.g, 'play', st.c); }, here() === 'lobby' ? 700 : 1500);
-        }
+        follow();
       }, (live, total) => {
         Night.online = live > 0; Night.relays = live + '/' + total;
         if (live > 0 && !wasLive && st.r === 'play') hi();
