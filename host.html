@@ -52,21 +52,22 @@ h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 
     <h2>🎉 Game Night</h2>
     <p>One code for the whole night. Set up teams, then pick any game. Everyone's phone follows you.</p>
     <div class="row">
-      <a class="btn pri hide" id="cont" href="night.html?v=16#host">Continue night <span id="contCode" style="margin-left:6px;letter-spacing:.08em"></span></a>
-      <a class="btn" id="fresh" href="night.html?v=16#new">Start a new game night</a>
+      <a class="btn pri hide" id="cont" href="night.html?v=17#host">Continue night <span id="contCode" style="margin-left:6px;letter-spacing:.08em"></span></a>
+      <a class="btn" id="fresh" href="night.html?v=17#new">Start a new game night</a>
     </div>
   </section>
 
   <h2 style="margin-top:34px" id="sHead">Single games</h2>
   <p class="note" style="margin:0" id="sNote">Host one game on its own, with its own code and no lobby.</p>
   <div class="games" id="singles">
-    <a class="game" data-g="buzz" href="index.html?v=16#host"><b>Trivia · Round 1</b><span>Phones are buzzers. Your questions Q1–Q28.</span></a>
-    <a class="game" data-g="buzz2" href="index.html?round=2&v=16#host"><b>Trivia · Round 2</b><span>Buzzers again, Q29–Q59. Scores carry on from Round 1.</span></a>
-    <a class="game" data-g="show" href="duel.html?v=16"><b>Category Showdown</b><span>3 at a time on the clock, Floor-style.</span></a>
-    <a class="game" data-g="geo" href="geo.html?v=16#host"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></a>
+    <a class="game" data-g="buzz" href="index.html?v=17#host"><b>Trivia · Round 1</b><span>Phones are buzzers. Your questions Q1–Q28.</span></a>
+    <a class="game" data-g="buzz2" href="index.html?round=2&v=17#host"><b>Trivia · Round 2</b><span>Buzzers again, then each team gets its own questions. Scores carry on from Round 1.</span></a>
+    <a class="game" data-g="show" href="duel.html?v=17"><b>Category Showdown</b><span>3 at a time on the clock, Floor-style.</span></a>
+    <a class="game" data-g="geo" href="geo.html?v=17#host"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></a>
+    <a class="game" data-g="face" href="face.html?v=17#host"><b>Face Off</b><span>12 quick mini-games. Everyone plays at once on their own phone.</span></a>
   </div>
 
-  <div class="row"><a class="btn" href="check.html?v=16#host">Check this device's connection</a></div>
+  <div class="row"><a class="btn" href="check.html?v=17#host">Check this device's connection</a></div>
 
   <div class="joinurl">
     <div class="note">Players join at</div>
@@ -92,7 +93,7 @@ $('#joinUrl').textContent = (location.host + location.pathname.replace(/[^/]*$/,
    phone follows. Otherwise each one is a game on its own. */
 const running = valid && Date.now() - (+ls.get('bz-night-at') || 0) < 5 * 3600e3;
 if (running) { $('#sHead').textContent = 'Go straight to a game'; $('#sNote').textContent = `Everyone in game night ${code} follows you there.`; }
-const CODES = { buzz: 'bz-host-code', buzz2: 'bz-host-code', show: 'bz-duel-code', geo: 'bz-geo-code' };
+const CODES = { buzz: 'bz-host-code', buzz2: 'bz-host-code', show: 'bz-duel-code', geo: 'bz-geo-code', face: 'bz-face-code' };
 $('#singles').addEventListener('click', e => {
   const a = e.target.closest('a'); if (!a) return;
   try {

@@ -75,6 +75,8 @@ button,input,select{font:inherit}
 .qcard .lockrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .qcard .lockrow input{flex:1 1 200px;font-size:17px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 .qcard .lockrow .btn{flex:0 0 auto}
+.famrow{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.famrow select{font:inherit;font-weight:700;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:99px;min-height:40px;padding:4px 12px;max-width:100%}
 .bars{display:flex;height:88px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line);margin:4px 0 12px}
 .bars span{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 4px 8px;font-size:13px;font-weight:700;text-align:center;line-height:1.15}
 .pvis{width:min(100%,420px);margin:10px 0 0}
@@ -170,7 +172,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
     <label for="name">Your name</label>
     <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=16" style="color:var(--muted)">Hosting? Host menu →</a></p>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=17" style="color:var(--muted)">Hosting? Host menu →</a></p>
   </section>
 
   <section id="vPlay" class="play hide">
@@ -218,7 +220,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
         <details id="setupBox">
           <summary>Game setup</summary>
           <div class="setup">
-            <label>Format<select id="fmt"><option value="r1">Round 1 only (Q1–Q28)</option><option value="r12">Rounds 1 and 2 (Q1–Q59)</option><option value="reach">Full game (3 rounds, Q1–Q86)</option><option value="quick">Quick game (open questions, 10 each)</option></select></label>
+            <label>Format<select id="fmt"><option value="r1">Round 1 only (Q1–Q28)</option><option value="r12">Rounds 1 and 2</option><option value="reach">Full game (3 rounds, Q1–Q86)</option><option value="quick">Quick game (open questions, 10 each)</option></select></label>
             <label>Number of teams<select id="nTeams"><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
             <div id="tNames" class="setup"></div>
             <label class="note" style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="snd" checked style="width:20px;height:20px;accent-color:var(--red)"> Sound</label>
@@ -232,21 +234,22 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="mqtt.min.js?v=16"></script>
-<script src="relay.js?v=16"></script>
-<script src="peer-mqtt.js?v=16"></script>
-<script src="hub.js?v=16"></script>
-<script src="qrcode.js?v=16"></script>
+<script src="mqtt.min.js?v=17"></script>
+<script src="relay.js?v=17"></script>
+<script src="peer-mqtt.js?v=17"></script>
+<script src="hub.js?v=17"></script>
+<script src="qrcode.js?v=17"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-';
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 const TEAMC = ['#2364d2', '#e0701a', '#178a4a', '#8a4fd8', '#d12f7a'];
 // [round, title, type, questions, points] \u2014 numbering matches a standard Reach for the Top pack (Q1\u2013Q86, tie-breakers Q87+)
+// Family questions have their own names in the pack ("Smith 1"), so they take up no Q numbers: how many there are comes from the pack
 const REACH = [
   [1,'Snapstart','buzz',4,10],[1,'Open question','buzz',3,10],[1,'Team question','team',4,10],[1,'Sequence','buzz',1,20],
   [1,'Open question','buzz',4,10],[1,'Assigned questions','assigned',8,10],[1,'Snapout','buzz',4,10],
-  [2,'Snapstart','buzz',4,10],[2,'Open question','buzz',4,10],[2,'Who am I?','whoami',1,40],[2,'Open question','buzz',4,10],
+  [2,'Snapstart','buzz',4,10],[2,'Open question','buzz',4,10],[2,'Family questions','family',0,10],[2,'Who am I?','whoami',1,40],[2,'Open question','buzz',4,10],
   [2,'Open question','buzz',4,10],[2,'Open question','buzz',4,10],[2,'Team question','team',4,10],[2,'Chain snapout','buzz',6,10],
   [3,'Snapstart','buzz',4,10],[3,'Open question','buzz',3,10],[3,'Team question','team',4,10],[3,'Open question','buzz',3,10],
   [3,'What am I?','whoami',1,40],[3,'Snapout to end the game','buzz',12,10],
@@ -297,6 +300,7 @@ document.addEventListener('pointerdown', () => { try { if (ac && ac.state !== 'r
 /* ===================== HOST ===================== */
 const H = { code: '', players: new Map(), away: new Map(), undo: [], act: 0, dead: false };   // players: live connections · away: phones that dropped off
 let G = null;   // the game
+const PK = { data: null, state: 'off', msg: '' };   // the question pack: off | loading | locked | ok | none | error
 
 function freshGame(fmt, teams){
   // ps: points per player (phone id | team) · nm: names by phone id · log: every score change, oldest first
@@ -309,14 +313,37 @@ const curPts = () => { const s = curSeg(); return s.type === 'whoami' ? Math.max
 const qNum = () => P_().slice(0, G.seg).reduce((a, s) => a + s.count, 0) + G.qi + 1;   // pack numbering (Q1-Q86) never shifts
 // Assigned questions: 4 per team. Teams A and B use the numbered ones (Q17-Q24); a third team plays C1-C4, a fourth D1-D4...
 const perTeam = s => Math.max(1, Math.round(s.count / 2));
-const segCount = s => s.type === 'assigned' ? perTeam(s) * G.teams.length : s.count;   // questions actually played
-const assignedTeam = () => { const s = curSeg(); return Math.min(G.teams.length - 1, Math.floor(G.qi / perTeam(s))); };
+const segCount = s => s.type === 'assigned' ? perTeam(s) * G.teams.length : s.type === 'family' ? famList().length : s.count;   // questions actually played
+const assignedTeam = () => { const s = curSeg(); if (s.type === 'family') { const q = famQ(), t = q ? famTeams()[q.f] : null; return t == null ? null : t; } return Math.min(G.teams.length - 1, Math.floor(G.qi / perTeam(s))); };
+/* Family questions: the pack has a set for each family, and the teams take turns, one question each */
+const fams = () => (PK.state === 'ok' && PK.data.fam) || G.fam || [];
+const famList = () => { const out = [], f = fams(), most = Math.max(0, ...f.map(x => x.n)); for (let i = 1; i <= most; i++) for (const x of f) if (i <= x.n) out.push({ f: x.f, i }); return out; };
+const famQ = () => curSeg().type === 'family' ? famList()[G.qi] || null : null;
+/* which team is which family: the host's own choice, else the team with that name in it, else in order. null = anyone can buzz */
+const wordsOf = s => ` ${String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;   // whole words only: "Smithy" is not Team Smith
+function famTeams(){
+  const out = {}, f = fams().map(x => x.f), left = G.teams.map((t, i) => i);
+  const give = (x, i) => { out[x] = i; if (left.includes(i)) left.splice(left.indexOf(i), 1); };
+  for (const x of f) if (G.famOf && x in G.famOf && (G.famOf[x] == null || G.teams[G.famOf[x]])) give(x, G.famOf[x]);
+  for (const x of f) if (!(x in out)) { const i = left.find(i => wordsOf(G.teams[i].n).includes(wordsOf(x))); if (i != null) give(x, i); }
+  for (const x of f) if (!(x in out)) give(x, G.teams.length <= f.length && left.length ? left[0] : null);   // more teams than families: open to all, so nobody sits out
+  return out;
+}
+/* does the pack have anything for this section? Sections still blank in the doc are passed over */
+function written(i){
+  const pl = P_(), s = pl[i];
+  if (s.type === 'family') return fams().length > 0;
+  if (s.tie || s.count >= 999 || PK.state !== 'ok') return true;
+  const from = pl.slice(0, i).reduce((a, x) => a + x.count, 0);
+  return Array.from({ length: s.count }, (_, k) => PK.data.q[from + k + 1]).some(Boolean);
+}
 const extraQ = () => { const s = curSeg(); return s.type === 'assigned' && G.qi >= s.count; };
 // tie-breakers have their own numbers (Q87 on), so a tie after Round 1 never uses up Round 2's first question
-const packKey = () => curSeg().tie ? String(87 + G.qi) : extraQ() ? 'ABCDE'[assignedTeam()] + (G.qi % perTeam(curSeg()) + 1) : String(qNum());
-const qLabel = () => curSeg().tie ? 'TB' + (G.qi + 1) : extraQ() ? packKey() : 'Q' + qNum();
+const famKey = () => { const q = famQ(); return q ? q.f + ' ' + q.i : 'Family'; };
+const packKey = () => curSeg().tie ? String(87 + G.qi) : curSeg().type === 'family' ? famKey() : extraQ() ? 'ABCDE'[assignedTeam()] + (G.qi % perTeam(curSeg()) + 1) : String(qNum());
+const qLabel = () => curSeg().tie ? 'TB' + (G.qi + 1) : curSeg().type === 'family' ? famKey() : extraQ() ? packKey() : 'Q' + qNum();
 const answerer = () => G.order.find(o => o.st === 'answering') || null;
-function saveGame(){ if (!H.dead) store.set('bz-game-' + H.code, JSON.stringify(G)); }
+function saveGame(){ if (PK.state === 'ok' && PK.data.fam) G.fam = PK.data.fam; if (!H.dead) store.set('bz-game-' + H.code, JSON.stringify(G)); }
 // undo steps survive a page refresh
 const saveUndo = () => { try { sessionStorage.setItem('bz-undo-' + H.code, JSON.stringify(H.undo)); } catch(e){} };
 function snap(){ H.undo.push(JSON.stringify(G)); if (H.undo.length > 30) H.undo.shift(); saveUndo(); }
@@ -327,13 +354,14 @@ const tooSoon = () => { const t = Date.now(); if (H.dead || t - H.act < 450) ret
 function newQuestion(){
   const s = curSeg();
   G.rid = newRid(); G.locked = []; G.order = []; G.clue = 0; G.openedAt = Date.now();
-  if (s.type === 'assigned') G.phase = 'assigned';
+  if (s.type === 'assigned' || (s.type === 'family' && assignedTeam() != null)) G.phase = 'assigned';
   else if (s.type === 'team' && G.qi > 0) G.phase = 'control';
   else G.phase = 'open';
 }
 function nextSegment(){
   const pl = P_();
-  G.seg++; G.qi = 0; G.control = null;
+  do G.seg++; while (pl[G.seg] && !written(G.seg));
+  G.qi = 0; G.control = null;
   const s = pl[G.seg];
   const top = Math.max(...G.teams.map(t => t.s)), tied = G.teams.filter(t => t.s === top).length > 1;
   if (!s || (s.tie && !tied)) { G.over = true; G.seg = Math.min(G.seg, pl.length - 1); return; }
@@ -418,7 +446,6 @@ function onBuzz(p, d){
 }
 
 /* ---------- question pack: your own questions, locked with a password so only the host can read them ---------- */
-const PK = { data: null, state: 'off', msg: '' };   // off | loading | locked | ok | none | error
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function unlockPack(pass, quiet){
   PK.state = 'loading'; PK.msg = ''; renderQ();
@@ -446,7 +473,7 @@ async function unlockPack(pass, quiet){
     PK.msg = !window.crypto || !crypto.subtle ? "This browser can't unlock the pack. Try Chrome or Safari." : quiet ? 'The pack has a new password. Enter it to unlock.' : "That password didn't work. Check it and try again.";
   }
   renderQ();
-  if (PK.state === 'ok' && G && typeof broadcast === 'function') broadcast();   // phones get this question's colours right away
+  if (PK.state === 'ok' && G && typeof broadcast === 'function') { if (curSeg().type === 'family' && !G.over && (G.phase === 'assigned') !== (assignedTeam() != null)) newQuestion(); saveGame(); renderHost(); broadcast(); }   // phones get this question's colours right away
   return PK.state === 'ok';
 }
 /* team colours: plain stripes, one per colour, labelled so colour-blind players can play too */
@@ -479,7 +506,9 @@ function renderQ(){
         <ol class="clues">${[...CLUES].map((L, i) => `<li class="${i === now ? 'now' : ''}"><b>${L}</b>${esc(q.clues[L] || '(no clue written)')}</li>`).join('')}</ol>${ans(q.a)}`;
     } else {
       const note = q.note ? q.note.charAt(0).toUpperCase() + q.note.slice(1) : '';
-      html = `${q.c ? `<p class="qcat">${esc(q.c)}</p>` : ''}<p class="qtext">${esc(q.q)}</p>${ans(q.a)}${note && !hideA ? `<p class="qnote">Bonus: ${esc(note)}</p>` : ''}`;
+      const fq = famQ(), at = fq ? famTeams()[fq.f] : null;
+      html = `${fq || q.c ? `<p class="qcat">${esc([fq && 'Team ' + fq.f, q.c].filter(Boolean).join(' · '))}</p>` : ''}<p class="qtext">${esc(q.q)}</p>${ans(q.a)}${note && !hideA ? `<p class="qnote">Bonus: ${esc(note)}</p>` : ''}`
+        + (fq ? `<label class="famrow">Team ${esc(fq.f)} is <select id="famSel" data-f="${esc(fq.f)}">${G.teams.map((t, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${esc(t.n)}</option>`).join('')}<option value=""${at == null ? ' selected' : ''}>everyone (buzz in)</option></select></label>` : '');
     }
   }
   box.classList.toggle('hide', !html);
@@ -490,6 +519,12 @@ $('#qcard').addEventListener('click', e => {
   else if (e.target.id === 'pkRetry') unlockPack(store.get('bz-pack-pass') || '', true);
   else if (e.target.id === 'pkEnd') endGame();
   else if (e.target.id === 'ansTog') { store.set('bz-ans-hide', store.get('bz-ans-hide') === '1' ? '0' : '1'); renderQ(); }
+});
+$('#qcard').addEventListener('change', e => {                 // the teams chose other names, or sat in another order: say which team is which family
+  if (e.target.id !== 'famSel' || H.dead || G.over) return;
+  const f = e.target.dataset.f, to = e.target.value === '' ? null : +e.target.value, now = famTeams(), other = to == null ? null : Object.keys(now).find(x => x !== f && now[x] === to);
+  snap(); G.famOf = Object.assign({}, now, { [f]: to }); if (other) G.famOf[other] = now[f] == null ? null : now[f];   // two families never end up as one team: they swap
+  newQuestion(); commit();
 });
 $('#qcard').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pkPass') { e.preventDefault(); $('#pkGo').click(); } });
 
@@ -512,6 +547,7 @@ function setTeamCount(n){
   if (G.phase === 'answering' && !answerer()) { const nx = G.order.find(o => o.st === 'waiting'); if (nx) nx.st = 'answering'; else G.phase = 'open'; }
   if (G.control != null && G.control >= n) { G.control = null; if (G.phase === 'control') return nextSegment(); }
   if (curSeg().type === 'assigned' && G.qi >= segCount(curSeg())) nextSegment();
+  if (curSeg().type === 'family' && !G.over) newQuestion();
 }
 function startHost(fresh){
   show('host'); tone(1, .01, 'sine'); keepAwake();
@@ -588,7 +624,7 @@ function stateMsg(){
   const s = curSeg();
   return { t: 'state', rid: G.rid, over: G.over, mid: G.fmt === 'r1' && !!night(), teams: G.teams.map(t => ({ n: t.n, s: t.s })),
     seg: { title: s.title, round: s.round, type: s.type, count: segCount(s) }, qi: G.qi, qn: qNum(), ql: qLabel(), vis: visFor(), pts: curPts(),
-    phase: G.phase, locked: G.locked, control: G.control, at: s.type === 'assigned' ? assignedTeam() : null, clue: G.clue,
+    phase: G.phase, locked: G.locked, control: G.control, at: G.phase === 'assigned' ? assignedTeam() : null, clue: G.clue,
     order: G.order.map(o => ({ id: o.id, n: o.n, team: o.team, st: o.st })), ev: G.ev };
 }
 function broadcast(){ if (peer && !H.dead) peer.share(stateMsg()); }   // one message for everyone; phones that miss it ask again
@@ -614,7 +650,7 @@ function renderHost(){
   $('#hScores').innerHTML = scoreCards(G.teams, { adj: true, out: G.phase === 'answering' || G.phase === 'open' ? G.locked : [], over: G.over });
   const roundTxt = s.round ? `Round ${s.round} \u00b7 ` : '';
   const partTxt = s.type === 'team' ? (G.qi === 0 ? ' \u00b7 scramble' : ` \u00b7 part ${G.qi + 1} of ${s.count}`) :
-                  s.type === 'whoami' ? ` \u00b7 clue ${CLUES[G.clue]}` : s.count > 1 && s.count < 999 ? ` \u00b7 ${G.qi + 1} of ${segCount(s)}` : '';
+                  s.type === 'whoami' ? ` \u00b7 clue ${CLUES[G.clue]}` : segCount(s) > 1 && s.count < 999 ? ` \u00b7 ${G.qi + 1} of ${segCount(s)}` : '';
   $('#qno').textContent = G.over ? 'END' : qLabel();
   $('#segName').textContent = G.over ? 'Game over' : roundTxt + s.title + partTxt;
   $('#segPts').textContent = G.over ? '' : pts + ' pts';
@@ -632,8 +668,8 @@ function renderHost(){
   } else if (G.phase === 'control') {
     setBoard('team', `${tn(G.control)} has the team question`, `Part ${G.qi + 1}`, 'No buzzing \u2014 their team confers and answers', tc(G.control));
   } else if (G.phase === 'assigned') {
-    const at = assignedTeam();
-    setBoard('team', 'Assigned question', tn(at), 'No buzzing \u2014 only this team answers', tc(at));
+    const at = assignedTeam(), fq = famQ();
+    setBoard('team', fq && !wordsOf(tn(at)).includes(wordsOf(fq.f)) ? `Question for Team ${fq.f}` : 'Assigned question', tn(at), 'No buzzing \u2014 only this team answers', tc(at));
   } else if (G.phase === 'done') {
     setBoard('', 'Nobody got it', 'No points', s.type === 'whoami' && G.clue < 3 ? 'Give the next clue, or skip' : 'Tap Skip for the next question');
   }
@@ -654,8 +690,8 @@ function renderHost(){
   // jump list
   let n = 1;
   const pl = P_();
-  const opts = pl.map((sg, i) => { const lab = `${sg.count < 999 && !sg.tie ? 'Q' + n + ' \u00b7 ' : ''}${sg.round ? 'R' + sg.round + ' ' : ''}${sg.title}`; n += sg.count; return `<option value="${i}"${i === G.seg ? ' selected' : ''}>${esc(lab)}</option>`; }).join('') + `<option value="end"${G.over ? ' selected' : ''}>\ud83c\udfc1 Finish now (final scores)</option>`;
-  const jk = G.fmt + G.seg + G.over;
+  const opts = pl.map((sg, i) => { const ok = written(i); if (sg.type === 'family' && !ok) return ''; const lab = `${sg.count && sg.count < 999 && !sg.tie ? 'Q' + n + ' \u00b7 ' : ''}${sg.round ? 'R' + sg.round + ' ' : ''}${sg.title}${ok ? '' : ' (blank)'}`; n += sg.count; return `<option value="${i}"${i === G.seg ? ' selected' : ''}>${esc(lab)}</option>`; }).join('') + `<option value="end"${G.over ? ' selected' : ''}>\ud83c\udfc1 Finish now (final scores)</option>`;
+  const jk = G.fmt + G.seg + G.over + PK.state;
   if ($('#jump').dataset.k !== jk) { $('#jump').innerHTML = opts; $('#jump').dataset.k = jk; }
 
   // roster: everyone connected, plus phones that dropped off (they come back by themselves)
@@ -834,7 +870,7 @@ function renderPlay(){
     } else if (S.phase === 'control' || S.phase === 'assigned') {
       const t = S.phase === 'control' ? S.control : S.at;
       if (t === P.team) { cls = 'won'; label = 'YOUR'; small = 'team'; st = "Your team's question"; sub = 'No buzzing \u2014 talk it over and answer out loud.'; }
-      else { label = 'WAIT'; st = `${tn(t)}'s question`; sub = 'Sit tight \u2014 no buzzing on this one.'; }
+      else { label = 'WAIT'; st = `${tn(t)}${/s$/i.test(tn(t)) ? "'" : "'s"} question`; sub = 'Sit tight \u2014 no buzzing on this one.'; }
     } else if (mine && mine.st === 'answering') { cls = 'won'; label = 'GO!'; st = "You're answering!"; sub = `For ${S.pts} points.`; }
     else if (mine && mine.st === 'waiting') { const k = S.order.indexOf(mine) + 1; cls = 'won'; label = '#' + k; small = 'in line'; st = `You're #${k} in line`; sub = ans ? `${ans.n} is answering.` : ''; }
     else if (mine && mine.st === 'wrong') { label = 'MISSED'; st = 'Not quite'; sub = 'It goes to the other team on the rebound.'; }

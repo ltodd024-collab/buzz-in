@@ -4,14 +4,15 @@
    messages, and the host also re-sends them to any phone that says it's behind, so a phone that
    joins late, reloads or wakes up goes straight to the right place. */
 (function () {
-  const ROOT = 'buzzin-ltg/v3/night/', VER = '16';
+  const ROOT = 'buzzin-ltg/v3/night/', VER = '17';
   const GAMES = {
     /* page: which page the game runs on. Both trivia rounds are Buzz In, so players' phones stay put between them. */
     lobby: { n: 'Lobby', page: 'lobby', host: 'night.html#host', play: 'night.html' },
     buzz:  { n: 'Trivia · Round 1', page: 'buzz', host: 'index.html#host', play: 'index.html?room={c}#play', code: 'bz-host-code', name: 'bz-name' },
     buzz2: { n: 'Trivia · Round 2', page: 'buzz', host: 'index.html?round=2#host', play: 'index.html?room={c}#play', code: 'bz-host-code', name: 'bz-name' },
     show:  { n: 'Category Showdown', page: 'show', host: 'duel.html', play: 'duel.html?screen={c}', code: 'bz-duel-code' },
-    geo:   { n: 'Where in the World?', page: 'geo', host: 'geo.html#host', play: 'geo.html?room={c}#play', code: 'bz-geo-code', name: 'bz-geo-name' }
+    geo:   { n: 'Where in the World?', page: 'geo', host: 'geo.html#host', play: 'geo.html?room={c}#play', code: 'bz-geo-code', name: 'bz-geo-name' },
+    face:  { n: 'Face Off', page: 'face', host: 'face.html#host', play: 'face.html?room={c}#play', code: 'bz-face-code', name: 'bz-face-name' }
   };
   const ls = { get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
   const ss = { get(k){ try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v){ try { sessionStorage.setItem(k, v); } catch (e) {} }, del(k){ try { sessionStorage.removeItem(k); } catch (e) {} } };
@@ -23,6 +24,7 @@
     if (f.startsWith('night')) return 'lobby';
     if (f.startsWith('duel')) return 'show';
     if (f.startsWith('geo')) return 'geo';
+    if (f.startsWith('face')) return 'face';
     return 'buzz';
   }
   /* a fresh query value each time so phones never reuse an old cached copy of a page */
@@ -96,6 +98,16 @@
       let at = 0;
       const tell = () => { if (Date.now() - at < 1500) return; at = Date.now(); r.pub(ROOT + code + '/now', { g: here(), t, solo: 1 }, { qos: 1, retain: true }); r.pub(ROOT + code + '/teams', { n: 0, set: true, t }, { qos: 1, retain: true }); };
       tell();
+    },
+    /* host's own device: the families the locked question pack has questions for (none if it isn't unlocked here) */
+    async packTeams(){
+      try {
+        const pass = ls.get('bz-pack-pass'); if (!pass) return [];
+        let enc; try { enc = await (await fetch('pack.enc.json?t=' + Date.now(), { cache: 'no-store' })).json(); } catch (e) { enc = JSON.parse(ls.get('bz-pack-copy')); }
+        const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+        const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b(enc.salt), iterations: enc.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        return (JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(enc.iv) }, key, b(enc.ct)))).fam || []).map(x => x.f);
+      } catch (e) { return []; }
     },
     /* a player who still has to get onto a team (teams are on and they aren't on one) */
     needsTeam(){ const T = Night.T; return !!(Night.gotT && T.set && T.n >= 2 && Night.myTeam() == null); },

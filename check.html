@@ -39,8 +39,8 @@ li .t{flex:1}li .t small{display:block;color:var(--muted)}
   <ul id="list"></ul>
   <button class="btn" id="again">Check again</button>
 </main>
-<script src="mqtt.min.js?v=16"></script>
-<script src="relay.js?v=16"></script>
+<script src="mqtt.min.js?v=17"></script>
+<script src="relay.js?v=17"></script>
 <script>
 {
 const $ = s => document.querySelector(s), host = location.hash === '#host';
@@ -91,8 +91,8 @@ if (host) (async () => {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     const q = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.ct)))).q, n = Object.keys(q).map(Number).filter(Boolean);
-    const r1 = n.filter(x => x <= 28).length, r2 = n.filter(x => x > 28 && x <= 59).length;
-    R.pack = true; packText = `Unlocked. Round 1: ${r1} of 28 questions. Round 2: ${r2} of 31${r2 < 31 ? ' (the rest are still blank)' : ''}.`;
+    const r1 = n.filter(x => x <= 28).length, r2 = n.filter(x => x > 28 && x <= 59).length + Object.keys(q).filter(k => / \d+$/.test(k)).length;
+    R.pack = true; packText = `Unlocked. Round 1: ${r1} questions. Round 2: ${r2} questions.`;
   } catch (e) { R.pack = false; packText = 'Locked on this device. Open your unlock link here first.'; }
   draw();
 })();

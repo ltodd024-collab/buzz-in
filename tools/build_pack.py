@@ -41,7 +41,7 @@ def real(s):
 
 def parse(xml_text):
     root = ET.fromstring(xml_text)
-    pack, cur, rnd = {}, None, 0
+    pack, cur, rnd, fam = {}, None, 0, []
     for b in root:
         if b.tag == 'paragraph':
             t, h = text_of(b), b.get('heading')
@@ -72,8 +72,8 @@ def parse(xml_text):
                 col = {h.split(' (')[0].strip().lower(): i for i, h in enumerate(head)}   # columns by name
                 get = lambda r, name: real(r[col[name]]) if name in col and col[name] < len(r) else ''
                 for r in rows[1:]:
-                    # a question number (17), or a team's extra assigned question (C1 = Team C's first)
-                    m = re.match(r'(\d+|[A-E]\d)\s*(?:·\s*(.*))?$', r[0] if r else '')
+                    # a question number (17), a team's extra assigned question (C1 = Team C's first), or a family's own ("Smith 1")
+                    m = re.match(r"(\d+|[A-E]\d|[^\W\d][\w'’-]+ \d+)\s*(?:·\s*(.*))?$", r[0] if r else '')
                     if not m:
                         continue
                     key = int(m.group(1)) if m.group(1).isdigit() else m.group(1)
@@ -92,12 +92,22 @@ def parse(xml_text):
                         if not get(r, 'question'):
                             continue
                         entry['q'] = get(r, 'question').replace('\n', ' ')
+                        if get(r, 'topic'):
+                            entry['c'] = get(r, 'topic')
+                    if isinstance(key, str) and ' ' in key:      # numbered again without gaps, so a blank row is simply passed over
+                        f = key.rsplit(' ', 1)[0]
+                        x = next((x for x in fam if x['f'] == f), None)
+                        if not x:
+                            x = {'f': f, 'n': 0}
+                            fam.append(x)
+                        x['n'] += 1
+                        key = f"{f} {x['n']}"
                     pack[key] = entry
             elif head and head[0] == 'Clue':
                 for r in rows[1:]:
                     if len(r) >= 3 and r[0] in 'ABCD':
                         cur['clues'][r[0]] = real(r[2]).replace('\n', ' ')
-    return pack
+    return pack, fam
 
 
 def encrypt(obj, password):
@@ -118,12 +128,13 @@ if __name__ == '__main__':
     password = os.environ.get('PACK_PASS', '')
     if not password:
         sys.exit('Set PACK_PASS to the pack password.')
-    pack = parse(open(src, encoding='utf-8').read())
+    pack, fam = parse(open(src, encoding='utf-8').read())
     if rounds:
         pack = {k: v for k, v in pack.items() if v.get('r') in rounds}
     for v in pack.values():
         v.pop('r', None)
     order = lambda k: (0, k, '') if isinstance(k, int) else (1, 0, k)
-    data = {'title': 'Buzz In Question Pack', 'q': {str(k): pack[k] for k in sorted(pack, key=order)}}
+    fam = [x for x in fam if f"{x['f']} 1" in pack]              # families with their own questions, in the doc's order
+    data = {'title': 'Buzz In Question Pack', 'fam': fam, 'q': {str(k): pack[k] for k in sorted(pack, key=order)}}
     json.dump(encrypt(data, password), open(dst, 'w'), separators=(',', ':'))
     print(f'{len(pack)} questions written to {dst}:', ', '.join(map(str, sorted(pack, key=order))))

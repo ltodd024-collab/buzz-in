@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buzz In · Face Off</title>
+<meta name="theme-color" content="#e3262f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
+--line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
+--red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0);--ok:#1f9d55;
+--disp:"Bowlby One",Impact,"Arial Black",sans-serif}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#1a1517;--muted:#6b6265;--line:#ebe4e5;--card:#f7f2f2;--teal:#0f6d70}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit}
+.top{background:var(--red);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font:400 24px/1.05 var(--disp);margin:0;flex:1}
+.top a{color:#fff;font-weight:700;font-size:14px}
+.chip{background:rgba(0,0,0,.22);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#ddd}.dot.on{background:#7dffb0}.dot.off{background:#ffb3b3}
+.band{padding:clamp(14px,3vw,32px) max(4vw,14px);max-width:1200px;margin:0 auto}
+.hide{display:none!important}
+.btn{min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.small{min-height:40px;padding:6px 12px;font-size:14px;border-width:1.5px}
+.note{color:var(--muted);font-size:14px}
+.warn{background:var(--card);border-left:4px solid var(--red);padding:12px 14px;border-radius:8px;margin:0 0 14px}
+h2{font:400 clamp(26px,5vw,40px)/1.05 var(--disp);margin:0 0 8px;text-wrap:balance}
+h3{margin:0 0 8px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.row .btn{flex:1 1 140px}
+input.txt{width:100%;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+label.lab{display:block;font-weight:700;margin:16px 0 6px}
+.land{max-width:520px}
+/* host */
+.host{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(16px,3vw,30px);align-items:start}
+.panel{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:12px}
+.joinbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.qr{background:#fff;border-radius:10px;padding:6px;width:112px;height:112px}.qr svg{width:100%;height:100%;display:block}
+.code{font:400 30px/1 var(--disp);letter-spacing:.08em;margin:2px 0 4px}
+.link{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px}
+.seg button{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:400 22px var(--disp);cursor:pointer;touch-action:manipulation}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.mix{display:flex;flex-wrap:wrap;gap:8px}
+.mix button{min-height:40px;border-radius:99px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:700;font-size:14px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+.mix button[aria-pressed=false]{border-color:var(--line);color:var(--muted);text-decoration:line-through;font-weight:400}
+.show{background:var(--ink);color:var(--bg);border-radius:20px;padding:clamp(18px,3vw,30px);text-align:center}
+.show .k{font-weight:700;opacity:.8;margin:0}
+.show .g{font:400 clamp(36px,7vw,68px)/1 var(--disp);margin:6px 0 10px;text-wrap:balance;overflow-wrap:anywhere}
+.show .r{margin:0 auto;font-size:18px;font-weight:600;max-width:30em;text-wrap:balance}
+.show.gold{background:var(--gold);color:#2a1d00}
+.who{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 0;padding:0;list-style:none}
+.who li{border:2px solid var(--line);border-radius:99px;padding:4px 12px;font-weight:600;font-size:14px;color:var(--muted)}
+.who li.in{background:var(--c,#444);border-color:var(--c,#444);color:#fff}
+.who li.out{border-style:dashed;text-decoration:line-through}
+.top5{list-style:none;margin:14px 0 0;padding:0}
+.top5 li{display:flex;gap:12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-weight:700;font-size:18px}
+.top5 .n{width:2.2em;font-family:var(--disp);font-weight:400}
+.top5 .nm{flex:1;overflow-wrap:anywhere}.top5 .x{color:var(--muted);font-weight:600;font-size:15px;white-space:nowrap}
+.sw{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.acts .btn{min-height:56px}
+.board{list-style:none;margin:0;padding:0}
+.board li{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line);font-weight:600;align-items:center}
+.board .nm{flex:1;overflow-wrap:anywhere}
+.board .pts{font-variant-numeric:tabular-nums;white-space:nowrap}
+.board .rd{color:var(--muted);font-weight:400;font-size:13px;white-space:nowrap}
+.board li.me .nm{color:var(--red)}
+.board .off{opacity:.45}
+.teamsb li{font-size:18px}.teamsb .pts{font-weight:700}
+/* player page, between games */
+.pl{max-width:560px;margin:0 auto;display:grid;gap:14px}
+.mine{border-radius:20px;padding:22px 18px;text-align:center;background:var(--pc,#2a2326);color:#fff}
+.mine .big{font:400 clamp(40px,14vw,72px)/1 var(--disp);overflow-wrap:anywhere}
+.mine .p{font:400 26px/1.1 var(--disp);margin-top:6px}
+.mine p{margin:8px 0 0;font-weight:600}
+.mine.out{background:#4a4346}
+/* the game itself: the whole screen */
+.stage{position:fixed;top:0;left:0;right:0;bottom:0;z-index:200;background:var(--pc,#2a2326);color:#fff;display:flex;flex-direction:column;overflow:hidden;
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.stage[data-state=go]{background:#fff8ea;color:#17130e}
+.stage[data-state=hot]{background:#e2372b;color:#fff}
+.stage[data-state=green]{background:#2fd47a;color:#17130e}
+.stage[data-state=out]{background:#3a3336;color:#fff}
+.shead{display:flex;justify-content:space-between;gap:12px;padding:14px 18px 0;font-weight:700;font-size:14px}
+.sbody{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:14px 18px calc(26px + env(safe-area-inset-bottom))}
+.sbody .big{font:400 clamp(52px,20vw,120px)/1 var(--disp);text-wrap:balance}
+.sbody .name{font:400 clamp(38px,12.5vw,76px)/1.02 var(--disp);text-wrap:balance}
+.sbody .sub{font-size:clamp(18px,5.2vw,24px);font-weight:600;line-height:1.3;max-width:19em;text-wrap:balance}
+.cd{width:min(70%,260px);height:10px;border-radius:9px;background:rgba(0,0,0,.28);overflow:hidden;margin-top:8px}
+.cd i{display:block;height:100%;background:#fff;border-radius:9px;transform-origin:left;animation:cd linear forwards}
+@keyframes cd{to{transform:scaleX(0)}}
+.wordc{background:#17130e;border-radius:22px;padding:34px 18px;width:100%;max-width:420px;font:400 clamp(52px,19vw,100px)/1 var(--disp)}
+.track{position:relative;width:100%;max-width:460px;height:74px;background:#17130e;border-radius:37px}
+.track .mid{position:absolute;left:50%;top:7px;bottom:7px;width:4px;margin-left:-2px;background:#fff8ea;border-radius:2px}
+.track .ball{position:absolute;top:10px;width:54px;height:54px;margin-left:-27px;border-radius:50%;background:var(--gold);border:5px solid #fff8ea;left:0}
+.clock{font:400 48px/1 var(--disp);font-variant-numeric:tabular-nums;background:#17130e;color:#fff8ea;padding:14px 20px;border-radius:14px;min-width:3.8em}
+.grid{display:grid;gap:10px;width:100%;max-width:440px;grid-template-columns:repeat(4,1fr)}
+.cell{background:#17130e;color:#fff8ea;border-radius:12px;min-height:62px;display:flex;align-items:center;justify-content:center;font:800 32px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.grid.two{grid-template-columns:1fr 1fr}.grid.two .cell{min-height:150px;font-size:36px}
+.grid.one{grid-template-columns:1fr}.grid.one .cell{min-height:88px;font-size:40px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.field{align-self:stretch;flex:1;position:relative;min-height:0}
+.spot{position:absolute;width:88px;height:88px;border-radius:50%;background:#17130e;color:#fff8ea;display:flex;align-items:center;justify-content:center;font:400 34px var(--disp)}
+.balloonbox{height:min(330px,52vh);display:flex;align-items:center;justify-content:center}
+.balloon{width:60px;height:60px;border-radius:50%;background:#fff8ea;border:6px solid #17130e}
+@media(max-width:820px){.host{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top h1{font-size:19px}.chip{font-size:12px;padding:4px 10px}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Face Off</h1><span class="chip"><span class="dot" id="dot"></span><span id="conn">Ready</span></span><a href="./" class="hide">Host menu</a></header>
+<main class="band">
+  <p class="warn hide" id="err"></p>
+
+  <!-- LANDING -->
+  <section id="vLand" class="land">
+    <h2>Join the game</h2>
+    <p class="note">Quick mini-games, everyone at once, each on your own phone. Do better than more people and you score more.</p>
+    <label class="lab" for="code">Room code</label>
+    <input class="txt" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="letter-spacing:.2em;text-transform:uppercase;font-weight:700">
+    <label class="lab" for="name">Your name</label>
+    <input class="txt" id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
+    <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
+    <div class="row"><button class="btn small" id="goHost">Host a game</button></div>
+  </section>
+
+  <!-- HOST -->
+  <section id="vHost" class="hide">
+    <div class="host">
+      <div>
+        <div id="hSetup">
+          <h2>Face Off</h2>
+          <p style="margin:0 0 6px">Every phone plays the same quick game at the same moment. It runs by itself once you start.</p>
+          <h3 style="margin-top:18px">How many games?</h3>
+          <div class="seg" id="hTotal"><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="15">15</button></div>
+          <h3 style="margin-top:20px">In the mix <span class="note" style="font-weight:400">(tap one to leave it out)</span></h3>
+          <div class="mix" id="hMix"></div>
+          <div class="row" style="max-width:360px"><button class="btn pri" id="hStart" style="min-height:60px;font-size:19px">Start</button></div>
+          <p class="note" id="hReady"></p>
+        </div>
+        <div id="hLive" class="hide">
+          <div class="show" id="hShow"><p class="k" id="hK"></p><div class="g" id="hG"></div><p class="r" id="hR"></p></div>
+          <ol class="top5" id="hTop"></ol>
+          <ul class="who" id="hWho"></ul>
+          <p class="note" id="hNote" style="margin:12px 0 0"></p>
+          <div class="acts"><button class="btn pri" id="hGo"></button><button class="btn" id="hPause"></button></div>
+          <div class="row"><button class="btn small" id="hEnd">End this match</button></div>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="joinbox">
+          <div class="qr" id="qr"></div>
+          <div><h3 style="margin:0">Room code</h3><p class="code" id="hCode">····</p><button class="btn small" id="copy">Copy join link</button></div>
+        </div>
+        <p class="link" id="hLink"></p>
+        <div><h3>Scores</h3><div id="hTeams"></div><ul class="board" id="hBoard"></ul></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- PLAYER, between games -->
+  <section id="vPlay" class="hide pl">
+    <p class="note" id="pWho" style="margin:0;text-align:center"></p>
+    <div class="mine" id="pMine"><div class="big" id="pBig">Get ready</div><div class="p" id="pPts"></div><p id="pSub"></p></div>
+    <p id="pBest" style="margin:0;text-align:center;font-weight:700"></p>
+    <div><h3>Scores</h3><div id="pTeams"></div><ul class="board" id="pBoard"></ul></div>
+  </section>
+</main>
+
+<!-- PLAYER, during a game -->
+<div class="stage hide" id="stage"><div class="shead"><span id="sRound"></span><span id="sTeam"></span></div><div class="sbody" id="sBody"></div></div>
+
+<script src="mqtt.min.js?v=17"></script>
+<script src="relay.js?v=17"></script>
+<script src="peer-mqtt.js?v=17"></script>
+<script src="hub.js?v=17"></script>
+<script src="qrcode.js?v=17"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clean = s => String(s ?? '').replace(/[<>\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e) {} } };
+const PREFIX = 'buzzin-face-', LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'.replace('I', '');
+const validCode = c => /^[A-Z]{4}$/.test(c || '');
+const genCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
+const TEAMC = (window.Night && Night.COLORS) || ['#2364d2', '#e0701a', '#178a4a', '#8a4fd8', '#d12f7a'];
+const SOLOC = ['#c2185b', '#1565c0', '#2e7d32', '#b34700', '#6a1b9a', '#00707a', '#8d3b2f', '#3949ab', '#5f6b00', '#9c1f3a'];
+const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const status = (t, c) => { $('#conn').textContent = t; $('#dot').className = 'dot ' + (c || ''); };
+const showErr = t => { $('#err').textContent = t || ''; $('#err').classList.toggle('hide', !t); };
+const show = v => { for (const id of ['#vLand', '#vHost', '#vPlay']) $(id).classList.toggle('hide', id !== v); };
+const every = (ms, fn) => window.BuzzRelay ? BuzzRelay.every(ms, fn) : setInterval(fn, ms);
+const teamOfS = (id, S) => S.teams && S.team[id] != null && S.teams[S.team[id]] ? S.team[id] : null;
+const colorOf = (id, S) => { const t = teamOfS(id, S); return t != null ? TEAMC[t] || '#555' : SOLOC[Math.max(0, S.ids.indexOf(id)) % SOLOC.length]; };
+let ac = null;
+function tone(f, len, at){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (at || 0); o.frequency.value = f; o.type = 'triangle'; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); } catch(e){} }
+
+/* ===================== the 12 mini-games =====================
+   Each one runs entirely on the player's own phone and is timed there, so nobody loses to a slow connection.
+   c.R / c.Ri: random numbers every phone shares (same waits, same words, same sums) · c.r / c.ri: this phone's own
+   (so a neighbour's screen is no help) · c.win(value, text) or c.out(why) ends it.
+   hi: a bigger value is better (otherwise smaller is) · best: what to call the round's winner · max: seconds it can last */
+const big = (t, sub) => `<div class="big">${t}</div>${sub ? `<div class="sub">${sub}</div>` : ''}`;
+const since = t => performance.now() - t;
+const inTime = (c, t) => { const v = Math.round(since(t)); c.win(v, (v / 1000).toFixed(3) + ' s'); };   // what's on screen is exactly what's scored, so equal-looking results always tie
+const COLS = { RED: '#ff5a4f', GREEN: '#2fd47a', PINK: '#ff7fd8', WHITE: '#ffffff' };
+const GAMES = [
+  { id: 'draw', name: 'Quick Draw', rule: "Wait for your screen to turn white, then tap. Too early and you're out.", best: 'Fastest', max: 8,
+    play(c){
+      let live = false, t = 0;
+      c.html(big('Wait'));
+      c.tap = () => { if (!live || !t || since(t) < 90) return c.out('Too early'); inTime(c, t); };
+      c.later(() => { live = true; c.state('go'); c.html(big('TAP!')); requestAnimationFrame(() => { t = performance.now(); }); c.later(() => c.out('Too slow'), 3000); }, 1500 + c.R() * 3500);
+    } },
+  { id: 'odd', name: 'Odd One Out', rule: "Find the one that's different and tap it. A wrong tap and you're out.", best: 'Fastest', max: 12,
+    play(c){
+      const pr = [['O', 'Q'], ['E', 'F'], ['M', 'N'], ['P', 'R'], ['V', 'U'], ['8', 'B'], ['C', 'G'], ['X', 'K']][c.Ri(8)], flip = c.Ri(2), odd = c.ri(20), t = performance.now();
+      c.html('<div class="grid">' + Array.from({ length: 20 }, (_, i) => `<span class="cell"${i === odd ? ' data-ok="1"' : ''}>${pr[(i === odd ? 1 : 0) ^ flip]}</span>`).join('') + '</div>');
+      c.tap = e => { const el = e.target.closest('.cell'); if (!el) return; el.dataset.ok ? inTime(c, t) : c.out('Tapped the wrong one'); };
+      c.later(() => c.out('Ran out of time'), 12000);
+    } },
+  { id: 'count', name: 'Count It', rule: 'Tap exactly the number shown. Nothing counts for you, so keep track in your head.', best: 'Closest', max: 3,
+    play(c){
+      const goal = 8 + c.Ri(7); let n = 0;
+      c.html(`<div class="sub">Tap exactly</div><div class="big">${goal} times</div><div class="sub">You have 3 seconds</div>`);
+      c.tap = () => { n++; };
+      c.later(() => n ? c.win(Math.abs(n - goal), `${n} taps, wanted ${goal}`) : c.out('Never tapped'), 3000);
+    } },
+  { id: 'balloon', name: 'Balloon', rule: 'It pumps by itself. Tap to lock it in. Biggest wins, but it pops without warning.', best: 'Biggest', hi: true, max: 21,
+    play(c){
+      const pop = 35 + c.r() * 65, room = Math.min(innerWidth * .8, innerHeight * .5, 320) - 60; let size = 0, rate = 0, until = 0;
+      c.html('<div class="balloonbox"><div class="balloon"></div></div><div class="sub">Tap to lock it in</div>');
+      const b = c.el.querySelector('.balloon');
+      c.loop((now, dt) => {
+        if (now >= until) { rate = 5 + c.r() * 20; until = now + 500 + c.r() * 700; }
+        size += rate * dt;
+        if (size >= pop) return c.out('Popped!');
+        b.style.width = b.style.height = 60 + size * room / 100 + 'px';
+      });
+      c.tap = () => { const v = Math.round(size * 10) / 10; c.win(v, `Size ${v.toFixed(1)}`); };
+    } },
+  { id: 'colour', name: 'Colour Match', rule: "Tap when the word and its colour are the same. Tap a mismatch and you're out.", best: 'Fastest', max: 18,
+    play(c){
+      const names = Object.keys(COLS); let n = 0, when = 3 + c.Ri(6), match = false, first = 0, seen = 0, ended = 0, prev = '';
+      const step = () => {
+        if (match) ended = performance.now();
+        if (seen === 3) return c.out('Missed it');
+        n++;
+        const w = (a => a[c.Ri(a.length)])(names.filter(x => x !== prev)); prev = w; let col = w;
+        if (n >= when) { match = true; seen++; when = n + 2 + c.Ri(4); if (!first) first = performance.now(); }
+        else { col = (a => a[c.Ri(a.length)])(names.filter(x => x !== w)); match = false; }
+        c.html(`<div class="wordc" style="color:${COLS[col]}">${w}</div>`);
+        c.later(step, match ? 1200 : 850);
+      };
+      step();
+      c.tap = () => match || (ended && since(ended) < 160) ? inTime(c, first) : c.out('Tapped a mismatch');   // a finger already on its way still counts
+    } },
+  { id: 'centre', name: 'Dead Centre', rule: 'Tap to stop the ball. Closest to the middle line wins.', best: 'Closest', max: 8,
+    play(c){
+      const t0 = performance.now(); let x = -1;
+      c.html('<div class="track"><i class="mid"></i><b class="ball"></b></div><div class="sub">Tap to stop it</div>');
+      const b = c.el.querySelector('.ball'), at = now => { const v = ((now - t0) / 850) % 2; return v < 1 ? -1 + 2 * v : 3 - 2 * v; };
+      c.loop(now => { x = at(Math.max(now, t0)); b.style.left = 8 + (x + 1) / 2 * 84 + '%'; });
+      c.tap = () => { const v = Math.round(Math.abs(x) * 1000) / 10; c.win(v, v ? `${v.toFixed(1)}% off` : 'Dead centre!'); };
+      c.later(() => c.out('Never stopped it'), 8000);
+    } },
+  { id: 'timer', name: 'Blind Timer', rule: 'The clock hides after a moment. Tap when you think it hits the target.', best: 'Closest', max: 11,
+    play(c){
+      const goal = 4 + c.Ri(5), t0 = performance.now();
+      c.html(`<div class="sub">Tap at</div><div class="big">${goal}.0 s</div><div class="clock">0.0</div>`);
+      const k = c.el.querySelector('.clock');
+      c.loop(() => { const t = since(t0) / 1000, x = t < 1.5 ? t.toFixed(1) : '?.?'; if (k.textContent !== x) k.textContent = x; });
+      c.tap = () => { const t = Math.round(since(t0) / 10) / 100; c.win(Math.round(Math.abs(t - goal) * 100) / 100, `${t.toFixed(2)} s, wanted ${goal}`); };
+      c.later(() => c.out('Never tapped'), (goal + 3) * 1000);
+    } },
+  { id: 'pop', name: 'Pop the Dot', rule: 'Tap the dot each time it jumps. Pop five as fast as you can.', best: 'Fastest', max: 12,
+    play(c){
+      const t0 = performance.now(); let left = 5, px = .5, py = .5;
+      const place = () => { let x, y, k = 0; do { x = c.r(); y = c.r(); } while (Math.hypot(x - px, y - py) < .35 && ++k < 30); px = x; py = y; c.html(`<div class="field"><b class="spot" style="left:calc((100% - 88px) * ${x.toFixed(3)});top:calc((100% - 88px) * ${y.toFixed(3)})">${left}</b></div>`); };
+      place();
+      c.tap = e => { if (!e.target.closest('.spot')) return; if (--left) place(); else inTime(c, t0); };
+      c.later(() => c.out('Ran out of time'), 12000);
+    } },
+  { id: 'light', name: 'Red Light', rule: "Tap as many times as you can on green. Tap on red and you're out.", best: 'Most taps', hi: true, max: 11,
+    play(c){
+      let n = 0, red = false, at = 0; const t0 = performance.now();
+      const phase = r => {
+        red = r; at = performance.now(); c.state(r ? 'hot' : 'green'); c.html(big(r ? 'STOP' : 'TAP!', n + ' taps'));
+        c.later(() => { if (r && since(t0) > 6000) n ? c.win(n, n + (n === 1 ? ' tap' : ' taps')) : c.out('Never tapped'); else phase(!r); }, r ? 800 + c.R() * 900 : 700 + c.R() * 1100);
+      };
+      phase(false);
+      c.tap = () => { if (red) { if (since(at) > 200) c.out('Tapped on red'); return; } n++; const s = c.el.querySelector('.sub'); if (s) s.textContent = n + ' taps'; };   // 0.2 s for a finger already on its way down
+    } },
+  { id: 'bigger', name: 'Bigger', rule: "Tap the bigger one. Tap the smaller one and you're out.", best: 'Fastest', max: 7,
+    play(c){
+      let a, b, la, lb; const t = performance.now(), d = () => 2 + c.Ri(8);
+      if (c.Ri(2)) { a = 12 + c.Ri(80); b = a + (1 + c.Ri(9)) * (c.Ri(2) ? 1 : -1); la = a; lb = b; }
+      else { let p; do { p = [d(), d(), d(), d()]; a = p[0] + p[1]; b = p[2] + p[3]; } while (a === b); la = `${p[0]} + ${p[1]}`; lb = `${p[2]} + ${p[3]}`; }
+      const two = [[la, a > b], [lb, b > a]]; if (c.ri(2)) two.reverse();
+      c.html('<div class="grid two">' + two.map(([l, ok]) => `<span class="cell"${ok ? ' data-ok="1"' : ''}>${l}</span>`).join('') + '</div>');
+      c.tap = e => { const el = e.target.closest('.cell'); if (!el) return; el.dataset.ok ? inTime(c, t) : c.out('Tapped the smaller one'); };
+      c.later(() => c.out('Ran out of time'), 7000);
+    } },
+  { id: 'says', name: 'Do As It Says', rule: 'Tap the side it tells you to. If it says not to tap, keep your hands off.', best: 'Fastest', max: 9,
+    play(c){
+      let want = null, t = 0, steps = 0, dont = 0;
+      const step = () => {
+        steps++; const no = dont < 2 && steps < 6 && c.R() < .45, wait = 1100 + c.R() * 500;
+        if (no) { want = null; dont++; } else want = c.ri(2) ? 'L' : 'R';
+        c.html(`<div class="name">${want === 'L' ? 'Tap left' : want === 'R' ? 'Tap right' : 'Do not tap'}</div><div class="grid two"><span class="cell" data-side="L">Left</span><span class="cell" data-side="R">Right</span></div>`);
+        t = performance.now(); no ? c.later(step, wait) : c.later(() => c.out('Ran out of time'), 5000);
+      };
+      step();
+      c.tap = e => { const el = e.target.closest('.cell'); if (!el) return; if (!want) return c.out('Tapped on "Do not tap"'); el.dataset.side === want ? inTime(c, t) : c.out('Tapped the wrong side'); };
+    } },
+  { id: 'code', name: 'Flash Code', rule: 'A number flashes up for a moment. Remember it, then tap it.', best: 'Fastest', max: 9,
+    play(c){
+      const code = String(1000 + c.ri(9000)), opts = [code]; let t = 0;
+      while (opts.length < 3) { const i = c.ri(4), f = code.slice(0, i) + (+code[i] + 1 + c.ri(9)) % 10 + code.slice(i + 1); if (f[0] !== '0' && !opts.includes(f)) opts.push(f); }
+      for (let i = 2; i > 0; i--) { const j = c.ri(i + 1); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+      c.html(big(code));
+      c.later(() => c.html(big('?')), 900);
+      c.later(() => { c.html('<div class="grid one">' + opts.map(o => `<span class="cell"${o === code ? ' data-ok="1"' : ''}>${o}</span>`).join('') + '</div>'); t = performance.now(); c.later(() => c.out('Ran out of time'), 7000); }, 1500);
+      c.tap = e => { const el = e.target.closest('.cell'); if (!el || !t) return; el.dataset.ok ? inTime(c, t) : c.out('Picked the wrong number'); };
+    } }
+];
+const INTRO = 4500;       // how long the rule is up before each game
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+/* ===================== HOST ===================== */
+const H = { code: '', peer: null, conns: new Map(), act: 0, dead: false, soon: 0, tick: Date.now(), beeped: 0 };
+/* Everything is kept by phone id, so a player who reloads or drops off keeps their points.
+   got = this game's results so far {id: {ok, v, x, z}} · on = phones that have started it · res[n] = {id: {p: points, k: place, x: text}} */
+const freshG = () => ({ v: 1, code: '', phase: 'idle', total: 10, off: [], n: 0, run: 0, g: 0, seed: 0, t0: 0, nextAt: 0, paused: false, got: {}, on: {}, res: {}, gs: {}, idle: {}, bag: [], last: -1, who: {}, team: {} });
+let G;
+try { G = JSON.parse(store.get('bz-face') || 'null'); } catch(e) { G = null; }
+if (!G || G.v !== 1 || !G.res) G = freshG(); else G = Object.assign(freshG(), G);
+const saveG = () => { if (!H.dead) store.set('bz-face', JSON.stringify(G)); };
+const online = () => { const ids = []; for (const p of H.conns.values()) if (p.id && p.conn.open && !ids.includes(p.id)) ids.push(p.id); return ids; };
+const tooSoon = () => { const t = Date.now(); if (H.dead || t - H.act < 450) return true; H.act = t; return false; };
+const cleanTxt = s => clean(s).slice(0, 40);
+
+function totals(){ const s = {}; for (const n in G.res) for (const [id, r] of Object.entries(G.res[n])) s[id] = (s[id] || 0) + r.p; return s; }
+/* team score: each game, the average of that team's points, so a big team has no edge over a small one */
+function teamBoard(){
+  const names = window.Night && Night.state() && Night.state().r === 'host' ? Night.teamNames() : null; if (!names) return null;
+  for (const id in G.who) { const t = Night.teamOf(id); if (t != null) G.team[id] = t; }
+  const avg = n => names.map((_, i) => { const p = Object.entries(G.res[n] || {}).filter(([id]) => G.team[id] === i).map(([, r]) => r.p); return p.length ? Math.round(p.reduce((a, b) => a + b, 0) / p.length) : 0; });
+  const sum = names.map(() => 0); for (const n in G.res) avg(n).forEach((v, i) => { sum[i] += v; });
+  const last = G.phase === 'result' ? avg(G.n) : null;
+  return names.map((n, i) => ({ n, i, s: sum[i], r: last ? last[i] : null }));
+}
+function boardList(){
+  const t = totals(), last = G.phase === 'result' ? G.res[G.n] || {} : {}, on = online(), ids = new Set([...Object.keys(t), ...on]);
+  return [...ids].map(id => ({ id, n: G.who[id] || 'Player', s: t[id] || 0, r: last[id] ? last[id].p : null, on: on.includes(id) })).sort((a, b) => b.s - a.s || a.n.localeCompare(b.n));
+}
+
+/* ---- the match ---- */
+function startMatch(){
+  Object.assign(G, { phase: 'idle', n: 0, res: {}, gs: {}, got: {}, on: {}, idle: {}, bag: [], paused: false });
+  nextGame();
+}
+function nextGame(){
+  if (G.n >= G.total) { G.phase = 'final'; G.paused = false; tone(523, .2); tone(659, .2, .15); tone(784, .45, .3); return commit(); }
+  const mix = GAMES.map((_, i) => i).filter(i => !G.off.includes(GAMES[i].id));
+  G.bag = G.bag.filter(i => mix.includes(i));
+  if (!G.bag.length) {                                     // deal every game once before any comes round again
+    G.bag = mix.slice(); for (let i = G.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [G.bag[i], G.bag[j]] = [G.bag[j], G.bag[i]]; }
+    if (G.bag.length > 1 && G.bag[G.bag.length - 1] === G.last) G.bag.reverse();
+  }
+  G.g = G.last = G.bag.pop(); G.gs[++G.n] = G.g; G.run = Math.max(Date.now(), G.run + 1); G.seed = Math.floor(Math.random() * 2 ** 31);
+  G.got = {}; G.on = {}; G.phase = 'play'; G.t0 = Date.now(); H.allIn = 0;
+  tone(440, .12); tone(660, .16, .13); commit();
+}
+/* who we're still waiting for: phones that started this game and haven't finished (someone who left their phone on the table doesn't hold everyone up) */
+function waiting(){
+  const early = Date.now() - G.t0 < INTRO + 3500;          // phones that are still loading get a moment to start
+  return online().filter(id => !G.got[id] && (G.idle[id] || 0) < 2 && (G.on[id] || early));
+}
+function scoreGame(){
+  const g = GAMES[G.g], r = {};
+  for (const [id, x] of Object.entries(G.got)) G.idle[id] = x.z ? (G.idle[id] || 0) + 1 : 0;
+  const list = Object.entries(G.got).filter(([id, x]) => !x.z || G.idle[id] < 2);      // two games in a row without a single tap: not playing, so not counted
+  const n = list.length, good = list.filter(([, x]) => x.ok);
+  for (const [id, x] of list) {
+    if (!x.ok) { r[id] = { p: 0, k: 0, x: x.x }; continue; }
+    const k = 1 + good.filter(([, y]) => g.hi ? y.v > x.v : y.v < x.v).length;         // equal results share the place
+    r[id] = { p: Math.round(100 * (n - k + 1) / n), k, x: x.x };
+  }
+  G.res[G.n] = r; G.phase = 'result'; G.nextAt = Date.now() + 8000; tone(784, .25); commit();
+}
+function tick(){
+  const t = Date.now(), gap = t - H.tick; H.tick = t;
+  if (gap > 3000) { G.t0 += gap; G.nextAt += gap; H.allIn = 0; }                       // this screen was asleep: don't count that time against anyone
+  if (H.dead) return;
+  if (G.phase === 'play') {
+    const inn = Object.keys(G.got).length, wait = waiting().length;
+    if (inn && !wait && t - G.t0 > INTRO) { if (!H.allIn) H.allIn = t; if (t - H.allIn > 700) return scoreGame(); } else H.allIn = 0;
+    if (t - G.t0 > INTRO + GAMES[G.g].max * 1000 + 4500) return scoreGame();
+  } else if (G.phase === 'result' && !G.paused) { if (t >= G.nextAt) return nextGame(); }
+  if (G.phase === 'result' || G.phase === 'play') renderLive();
+}
+
+/* ---- connection ---- */
+function startHost(fresh){
+  show('#vHost');
+  const ns = (window.Night && Night.state()) || null, saved = store.get('bz-face-code') || '';
+  H.code = ns && ns.r === 'host' ? ns.c : !fresh && validCode(saved) ? saved : genCode(); store.set('bz-face-code', H.code);
+  if (G.code !== H.code) { const o = G; G = freshG(); G.code = H.code; G.total = o.total; G.off = o.off; saveG(); }   // a new room starts from 0
+  /* Back from a refresh: carry on where it was. Back after a while (another game in between, say): wait for the host to say go,
+     and a mini-game that was cut off doesn't count, it gets dealt again. */
+  const away = Date.now() - (G.phase === 'play' ? G.t0 : G.nextAt);
+  if (G.phase === 'play' && away > 60000) { delete G.gs[G.n--]; G.got = {}; G.bag.push(G.g); G.last = -1; if (G.n) { G.g = G.gs[G.n]; G.phase = 'result'; G.paused = true; } else G.phase = 'idle'; }
+  else if (G.phase === 'play') G.t0 = Math.max(G.t0, Date.now() - INTRO - GAMES[G.g].max * 1000 + 4000);
+  else if (G.phase === 'result') { if (away > 60000) G.paused = true; G.nextAt = Math.max(G.nextAt, Date.now() + 5000); }
+  if (window.Night) Night.hostPage(H.code);
+  const url = (window.Night && Night.joinUrl()) || (location.origin + location.pathname + '?room=' + H.code);
+  $('#hCode').textContent = H.code; $('#hLink').textContent = url;
+  try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
+  history.replaceState(null, '', location.pathname + '#host');
+  openHost(); commit(); every(250, tick);
+}
+function openHost(){
+  if (H.peer) { try { H.peer.destroy(); } catch(e){} }
+  status('Opening room…');
+  const me = H.peer = new Peer(PREFIX + H.code), live = () => { showErr(''); status('Live · room ' + H.code, 'on'); };
+  H.peer.on('open', live); H.peer.on('reconnected', live);
+  H.peer.on('connection', c => {
+    c.on('open', () => { H.conns.set(c.peer, { conn: c, id: '' }); });
+    c.on('data', d => onHostData(c, d));
+    c.on('close', () => { const p = H.conns.get(c.peer); if (!p || p.conn !== c) return; H.conns.delete(c.peer); render(); shareSoon(); });
+  });
+  H.peer.on('disconnected', () => { status('No signal', 'off'); showErr("This device lost its connection. The game carries on by itself as soon as it's back."); });
+  H.peer.on('error', e => {
+    if (e.type === 'taken') { H.dead = true; status('Open in another tab', 'off'); if (window.Night) Night.taken(); return; }
+    status('Offline', 'off'); showErr("The connection library didn't load. Refresh the page.");
+  });
+  setTimeout(() => { if (H.peer === me && !me.open && !me.destroyed) showErr("Can't reach the connection service yet. Check this device's internet. Still trying…"); }, 12000);
+}
+function onHostData(c, d){
+  if (!d || typeof d !== 'object' || H.dead) return;
+  let p = H.conns.get(c.peer); if (!p || p.conn !== c) { p = { conn: c, id: '' }; H.conns.set(c.peer, p); }
+  if (d.t === 'hello') {
+    p.id = typeof d.pid === 'string' && /^\w{4,24}$/.test(d.pid) ? d.pid : c.peer;
+    const base = clean(d.name).slice(0, 20) || 'Player'; let n = base, k = 2;
+    while (Object.entries(G.who).some(([id, w]) => id !== p.id && w === n)) n = base + ' ' + k++;   // two Daves: "Dave" and "Dave 2", each with their own points
+    if (!(G.who[p.id] && G.who[p.id].replace(/ \d+$/, '') === base)) G.who[p.id] = n;
+    const t = window.Night ? Night.teamOf(p.id) : null; if (t != null) G.team[p.id] = t;
+    saveG(); render(); shareSoon(); return;
+  }
+  if (!p.id || G.phase !== 'play' || d.run !== G.run) return;
+  if (d.t === 'go') { G.on[p.id] = 1; return; }
+  if (d.t === 'res' && !G.got[p.id]) {
+    const v = +d.v; if (d.ok && !Number.isFinite(v)) return;
+    G.got[p.id] = { ok: d.ok ? 1 : 0, v: d.ok ? v : 0, x: cleanTxt(d.x), z: d.z ? 1 : 0 };
+    saveG(); render(); shareSoon();
+  }
+}
+/* one message for every phone: each one finds itself in it by its own id */
+function stateMsg(){
+  const r = G.phase === 'result' ? G.res[G.n] || {} : {}, top = Object.entries(r).filter(([, x]) => x.k === 1);
+  return { t: 'state', phase: G.phase, n: G.n, total: G.total, run: G.run, g: G.g, seed: G.seed, intro: INTRO, paused: G.paused,
+    done: Object.keys(G.got), players: online().length, res: r, best: top.length ? { ids: top.map(([id]) => id).slice(0, 4), more: Math.max(0, top.length - 4), x: top[0][1].x } : null,
+    ids: Object.keys(G.who), who: G.who, team: G.team, teams: teamBoard(), board: boardList() };
+}
+function broadcast(){ clearTimeout(H.soon); H.soon = 0; if (H.peer && !H.dead) H.peer.share(stateMsg()); }
+function shareSoon(){ if (!H.soon) H.soon = setTimeout(broadcast, 220); }              // sixteen results in two seconds don't need sixteen messages
+function commit(){ saveG(); render(); broadcast(); }
+
+/* ---- host screen ---- */
+const teamsHTML = (S, mine) => S.teams ? `<ul class="board teamsb">${S.teams.slice().sort((a, b) => b.s - a.s).map(t => `<li class="${t.i === mine ? 'me' : ''}"><span class="sw" style="background:${TEAMC[t.i] || '#777'}"></span><span class="nm">${esc(t.n)}</span>${t.r != null ? `<span class="rd">+${t.r}</span>` : ''}<span class="pts">${t.s}</span></li>`).join('')}</ul><p class="note" style="margin:4px 0 12px">Team score: the average of the team's points each game.</p>` : '';
+const boardHTML = (S, me) => S.board.map(r => `<li class="${r.id === me ? 'me' : ''}${r.on ? '' : ' off'}"><span class="sw" style="background:${colorOf(r.id, S)}"></span><span class="nm">${esc(r.n)}</span>${r.r != null ? `<span class="rd">+${r.r}</span>` : ''}<span class="pts">${r.s}</span></li>`).join('') || '<li class="note">No players yet</li>';
+function winners(S){                                       // who won the match: teams if there are teams, otherwise players
+  const rows = S.teams ? S.teams.map(t => ({ n: t.n, s: t.s, c: TEAMC[t.i] })) : S.board.map(r => ({ n: r.n, s: r.s, c: colorOf(r.id, S) }));
+  const top = Math.max(0, ...rows.map(r => r.s)), w = rows.filter(r => r.s === top && top > 0);
+  return { title: !w.length ? 'No points scored' : w.length > 1 ? "It's a tie!" : S.teams ? w[0].n + ' win!' : w[0].n + ' wins!', who: w.length > 1 ? w.map(r => r.n).join(' and ') : '', c: w.length === 1 ? w[0].c : null, mvp: S.teams && S.board.length && S.board[0].s ? S.board[0] : null };
+}
+const set = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
+function render(){
+  const S = stateMsg(), setup = G.phase === 'idle', on = online().length;
+  $('#hSetup').classList.toggle('hide', !setup); $('#hLive').classList.toggle('hide', setup);
+  for (const b of $('#hTotal').children) b.setAttribute('aria-pressed', String(+b.dataset.n === G.total));
+  set($('#hMix'), GAMES.map(g => `<button type="button" data-id="${g.id}" aria-pressed="${!G.off.includes(g.id)}">${g.name}</button>`).join(''));
+  $('#hStart').disabled = !on; $('#hReady').textContent = on ? `${on} phone${on === 1 ? '' : 's'} ready.` : 'Waiting for phones to join…';
+  set($('#hTeams'), teamsHTML(S, null)); set($('#hBoard'), boardHTML(S, ''));
+  if (!setup) renderLive(S);
+}
+function renderLive(S){
+  const g = GAMES[G.g], show = $('#hShow');
+  show.classList.toggle('gold', G.phase === 'final');
+  if (G.phase === 'play') {
+    const ids = [...new Set([...online(), ...Object.keys(G.got)])], St = { ids: Object.keys(G.who), team: G.team, teams: window.Night && Night.teamsOn() ? Night.teamNames() : null };
+    $('#hK').textContent = `Game ${G.n} of ${G.total}`; $('#hG').textContent = g.name; $('#hR').textContent = g.rule;
+    set($('#hTop'), '');
+    set($('#hWho'), ids.map(id => { const x = G.got[id]; return `<li class="${x ? x.ok ? 'in' : 'out' : ''}" style="--c:${colorOf(id, St)}">${esc(G.who[id] || 'Player')}</li>`; }).join(''));
+    $('#hNote').textContent = `${Object.keys(G.got).length} of ${ids.length} finished.${G.paused ? ' It will stop after this one.' : ''}`;
+    $('#hGo').textContent = 'Show results now'; $('#hGo').disabled = !Object.keys(G.got).length; $('#hPause').textContent = G.paused ? "Don't stop" : 'Stop after this one'; $('#hPause').classList.remove('hide');
+  } else if (G.phase === 'result') {
+    const r = Object.entries(G.res[G.n] || {}), good = r.filter(([, x]) => x.k).sort((a, b) => a[1].k - b[1].k), out = r.filter(([, x]) => !x.k), top = good.filter(([, x]) => x.k === 1), nm = id => G.who[id] || 'Player';
+    const St = { ids: Object.keys(G.who), team: G.team, teams: window.Night && Night.teamsOn() ? Night.teamNames() : null }, last = G.n >= G.total;
+    $('#hK').textContent = `Game ${G.n} of ${G.total} · ${g.name}`;
+    $('#hG').textContent = top.length ? top.slice(0, 3).map(([id]) => nm(id)).join(', ') + (top.length > 3 ? ` +${top.length - 3}` : '') : 'Nobody!';
+    $('#hR').textContent = top.length ? `${g.best}: ${top[0][1].x}` : 'Everyone was out.';
+    set($('#hTop'), good.slice(0, 5).map(([id, x]) => `<li><span class="n">${ord(x.k)}</span><span class="sw" style="background:${colorOf(id, St)}"></span><span class="nm">${esc(nm(id))}</span><span class="x">${esc(x.x)}</span><span>+${x.p}</span></li>`).join(''));
+    set($('#hWho'), out.map(([id, x]) => `<li class="out" style="text-decoration:none">${esc(nm(id))}: ${esc(x.x.toLowerCase())}</li>`).join(''));
+    const sec = Math.max(0, Math.ceil((G.nextAt - Date.now()) / 1000));
+    $('#hNote').textContent = G.paused ? 'Stopped. Carry on whenever you like.' : last ? `Final scores in ${sec}…` : `Next game in ${sec}…`;
+    $('#hGo').disabled = false; $('#hGo').textContent = last ? 'Final scores' : 'Next game now'; $('#hPause').textContent = G.paused ? 'Run by itself' : 'Stop here for a bit'; $('#hPause').classList.remove('hide');
+  } else if (G.phase === 'final') {
+    const w = winners(S || stateMsg());
+    $('#hK').textContent = 'Final'; $('#hG').textContent = w.title; $('#hR').textContent = [w.who, w.mvp ? `Top player: ${w.mvp.n}, ${w.mvp.s} points` : ''].filter(Boolean).join(' · ');
+    set($('#hTop'), ''); set($('#hWho'), ''); $('#hNote').textContent = ''; $('#hGo').disabled = false; $('#hGo').textContent = 'New match'; $('#hPause').classList.add('hide');
+  }
+  $('#hEnd').classList.toggle('hide', G.phase === 'final');
+}
+$('#hTotal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.total = +b.dataset.n; commit(); });
+$('#hMix').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const id = b.dataset.id;
+  if (G.off.includes(id)) G.off = G.off.filter(x => x !== id); else if (G.off.length < GAMES.length - 1) G.off.push(id);
+  commit();
+});
+$('#hStart').addEventListener('click', () => { if (tooSoon() || !online().length) return; startMatch(); });
+$('#hGo').addEventListener('click', () => {
+  if (tooSoon()) return;
+  if (G.phase === 'play') { if (Object.keys(G.got).length) scoreGame(); }
+  else if (G.phase === 'result') { G.paused = false; nextGame(); }
+  else if (G.phase === 'final') { G.phase = 'idle'; G.res = {}; G.gs = {}; G.n = 0; G.got = {}; commit(); }
+});
+$('#hPause').addEventListener('click', () => { if (tooSoon()) return; G.paused = !G.paused; if (!G.paused) G.nextAt = Date.now() + 4000; commit(); });
+let endArm = 0;
+$('#hEnd').addEventListener('click', () => {
+  if (Date.now() - endArm > 3000) { endArm = Date.now(); $('#hEnd').textContent = 'Tap again to end it'; setTimeout(() => { $('#hEnd').textContent = 'End this match'; }, 3000); return; }
+  endArm = 0; $('#hEnd').textContent = 'End this match'; G.paused = false; G.got = {};
+  G.phase = Object.keys(G.res).length ? 'final' : 'idle'; if (G.phase === 'idle') G.n = 0;
+  commit();
+});
+$('#copy').addEventListener('click', async () => { const t = $('#hLink').textContent; try { await navigator.clipboard.writeText(t); } catch(e) {} $('#copy').textContent = 'Copied ✓'; setTimeout(() => { $('#copy').textContent = 'Copy join link'; }, 1500); });
+document.addEventListener('pointerdown', () => { try { if (ac && ac.state !== 'running') ac.resume(); } catch(e){} }, { passive: true });
+
+/* ===================== PLAYER ===================== */
+const P = { code: '', name: '', pid: '', conn: null, up: false, S: null, retry: null, tries: 0, run: 0, mine: null };
+const stage = $('#stage'), body = $('#sBody');
+let cur = null;                                            // the mini-game running on this phone right now
+function stopGame(){ if (!cur) return; const c = cur; cur = null; c.over = true; cancelAnimationFrame(c.raf); for (const t of c.ts) clearTimeout(t); c.ts.clear(); }
+function begin(S){
+  stopGame();
+  const g = GAMES[S.g]; if (!g) return;
+  const rnd = mulberry(S.seed), c = cur = { run: S.run, over: false, going: false, taps: 0, ts: new Set(), raf: 0, tap: null, el: body };
+  c.R = rnd; c.Ri = n => Math.floor(rnd() * n); c.r = Math.random; c.ri = n => Math.floor(Math.random() * n);
+  c.later = (fn, ms) => { const t = setTimeout(() => { c.ts.delete(t); if (cur === c && !c.over) fn(); }, ms); c.ts.add(t); return t; };
+  c.loop = fn => { let prev = performance.now(); const f = now => { if (cur !== c || c.over) return; const dt = Math.max(0, Math.min(now - prev, 100)) / 1000; prev = now; fn(now, dt); if (cur === c && !c.over) c.raf = requestAnimationFrame(f); }; c.raf = requestAnimationFrame(f); };
+  c.html = h => { body.innerHTML = h; }; c.state = s => { stage.dataset.state = s || ''; };
+  c.win = (v, x) => finish(c, true, v, x); c.out = x => finish(c, false, 0, x);
+  P.run = S.run; P.mine = null; c.state(''); stage.classList.remove('hide');
+  head(S); const t = teamOfS(P.pid, S); $('#sTeam').textContent = t != null ? S.teams[t].n : S.who[P.pid] || P.name;
+  c.html(`<div class="name">${g.name}</div><div class="sub">${g.rule}</div><div class="cd"><i style="animation-duration:${S.intro}ms"></i></div>`);
+  c.later(() => { c.going = true; send({ t: 'go', run: c.run }); g.play(c); }, S.intro);
+  try { navigator.vibrate && navigator.vibrate(60); } catch(e){}
+}
+const head = S => { $('#sRound').textContent = P.up ? S ? `Game ${S.n} of ${S.total}` : '' : 'Reconnecting… your result is saved'; };
+const send = m => !!(P.conn && P.conn.open && P.conn.send(m));
+function finish(c, ok, v, x){
+  if (cur !== c || c.over) return;
+  c.over = true; cancelAnimationFrame(c.raf); for (const t of c.ts) clearTimeout(t); c.ts.clear();
+  P.mine = { t: 'res', run: c.run, ok, v: ok ? +(+v).toFixed(4) : 0, x, z: c.taps ? 0 : 1 };
+  send(P.mine);                                            // repeated until the host confirms it; sent again after a dropped connection
+  try { navigator.vibrate && navigator.vibrate(ok ? 40 : [60, 50, 60]); } catch(e){}
+  waitScreen();
+}
+/* finished: show how it went while the others play */
+function waitScreen(){
+  const m = P.mine, S = P.S; stage.classList.remove('hide');
+  stage.dataset.state = m && !m.ok ? 'out' : 'in';
+  const left = S ? Math.max(0, S.players - S.done.length) : 0;
+  body.innerHTML = m ? big(esc(m.ok ? m.x : 'Out!'), esc(m.ok ? '' : m.x)) + `<div class="sub" style="opacity:.85">${left ? `Waiting for ${left} more` : 'Here come the results'}</div>` : big('In!', 'Waiting for the others');
+}
+stage.addEventListener('pointerdown', e => { e.preventDefault(); const c = cur; if (!c || c.over || !c.tap) return; c.taps++; c.tap(e); });
+for (const ev of ['touchmove', 'touchstart', 'gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(ev, e => { if (!stage.classList.contains('hide') && e.cancelable) e.preventDefault(); }, { passive: false });   // no scrolling, zooming or menus mid-game
+
+function startClient(code, name){
+  P.code = code; P.name = name; P.pid = window.Night ? Night.phoneId() : 'p' + Math.random().toString(36).slice(2, 11);
+  store.set('bz-face-name', name); show('#vPlay');
+  history.replaceState(null, '', location.pathname + '?room=' + code + '#play');
+  if (window.Night) Night.awake();
+  status('Connecting…'); $('#pSub').textContent = 'Connecting to the host…';
+  if (typeof Peer === 'undefined') { showErr("The connection library didn't load. Refresh the page."); return; }
+  H.peer = new Peer();
+  H.peer.on('open', connect); H.peer.on('hostup', connect);
+  H.peer.on('disconnected', () => { P.up = false; status('No signal', 'off'); head(P.S); });
+  H.peer.on('reconnected', () => { if (P.conn && P.conn.open) { P.up = true; status('Live · room ' + P.code, 'on'); head(P.S); } else connect(); });
+  H.peer.on('error', e => {
+    if (e.type !== 'peer-unavailable') { status('Offline', 'off'); return; }
+    status(P.S ? 'Waiting for the host…' : 'Looking for room…', 'off'); if (!P.S) $('#pSub').textContent = `Can't find room ${P.code} yet. Still trying…`;
+    retry();
+  });
+}
+function retry(){ if (P.retry) return; P.retry = setTimeout(() => { P.retry = null; connect(); }, P.tries++ ? Math.min(700 * P.tries, 3000) : 150 + Math.random() * 350); }
+function connect(){
+  if (P.conn && P.conn.open) return;
+  clearTimeout(P.retry); P.retry = null;
+  const old = P.conn, c = P.conn = H.peer.connect(PREFIX + P.code); if (old) old.close();
+  c.on('open', () => {
+    if (P.conn !== c) return;
+    P.tries = 0; P.up = true; status('Live · room ' + P.code, 'on'); head(P.S); c.send({ t: 'hello', name: P.name, pid: P.pid });
+    if (cur && cur.going && !cur.over) c.send({ t: 'go', run: cur.run });
+    if (P.mine) c.send(P.mine);                            // finished just as the signal dropped: it still counts
+  });
+  c.on('data', d => { if (P.conn === c && d && d.t === 'state' && Array.isArray(d.done) && Array.isArray(d.board)) { P.S = d; onState(); } });
+  c.on('close', () => { if (P.conn !== c) return; P.up = false; status('Reconnecting…'); head(P.S); retry(); });
+}
+function onState(){
+  const S = P.S, t = teamOfS(P.pid, S), col = colorOf(P.pid, S);
+  document.documentElement.style.setProperty('--pc', S.ids.includes(P.pid) ? col : '#2a2326');
+  if (S.phase === 'play') {
+    if (S.done.includes(P.pid)) { if (cur && !cur.over) stopGame(); waitScreen(); }        // (after a refresh too: no second try)
+    else if (P.run !== S.run) begin(S);
+    else if (P.mine) waitScreen();
+  } else { stopGame(); stage.classList.add('hide'); stage.dataset.state = ''; }
+  const me = S.who[P.pid] || P.name, r = S.res[P.pid], box = $('#pMine');
+  $('#pWho').textContent = `Playing as ${me}${t != null ? ' · ' + S.teams[t].n : ''} · room ${P.code}`;
+  box.classList.toggle('out', S.phase === 'result' && !(r && r.k)); box.style.background = '';
+  let b = 'Get ready', p = '', s = 'Quick mini-games, everyone at once. Watch this screen: they start by themselves.', best = '';
+  if (S.phase === 'result') {
+    const n = Object.keys(S.res).length;
+    if (!r) { b = 'Missed it'; s = "You'll be in the next one."; }
+    else if (r.k) { b = r.k === 1 ? '1st!' : `${ord(r.k)} of ${n}`; p = `+${r.p}`; s = r.x; }
+    else { b = 'Out'; p = '+0'; s = r.x; }
+    best = S.best ? `${GAMES[S.g].best}: ${S.best.ids.map(id => S.who[id] || 'Player').join(', ')}${S.best.more ? ` +${S.best.more}` : ''} (${S.best.x})` : 'Everyone was out!';
+    if (S.paused) best += '. Taking a break: the host starts the next one.';
+  } else if (S.phase === 'final') {
+    const w = winners(S); b = w.title; s = w.who; if (w.c) box.style.background = w.c; if (w.mvp) best = `Top player: ${w.mvp.n}, ${w.mvp.s} points`;
+    const at = S.board.findIndex(x => x.id === P.pid); if (at >= 0) p = `You: ${ord(1 + S.board.filter(x => x.s > S.board[at].s).length)} of ${S.board.length}`;
+  }
+  $('#pBig').textContent = b; $('#pPts').textContent = p; $('#pSub').textContent = s; $('#pBest').textContent = best;
+  set($('#pTeams'), teamsHTML(S, t)); set($('#pBoard'), boardHTML(S, P.pid));
+}
+
+/* ===================== start ===================== */
+$('#goPlay').addEventListener('click', () => {
+  const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''), n = clean($('#name').value).slice(0, 20);
+  if (!validCode(c)) { showErr('Room codes are 4 letters.'); $('#code').focus(); return; }
+  if (!n) { showErr('Type your name first.'); $('#name').focus(); return; }
+  showErr(''); startClient(c, n);
+});
+$('#name').addEventListener('keydown', e => { if (e.key === 'Enter') $('#goPlay').click(); });
+$('#goHost').addEventListener('click', () => { if (typeof Peer === 'undefined') { showErr("The connection library didn't load. Refresh the page."); return; } startHost(false); });
+const q = new URLSearchParams(location.search), room = (q.get('room') || '').toUpperCase();
+$('#name').value = clean(store.get('bz-face-name') || '');
+if (validCode(room)) $('#code').value = room;
+if (location.hash === '#host') startHost(false);
+else if (location.hash === '#play' && validCode(room) && $('#name').value) startClient(room, $('#name').value);
+else { show('#vLand'); if (validCode(room)) $('#name').focus(); }
+}
+</script>
+</body>
+</html>

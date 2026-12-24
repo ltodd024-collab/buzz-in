@@ -106,7 +106,7 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
 <header class="top">
   <h1>Game Night</h1>
   <span class="chip"><span class="dot" id="dot"></span><span id="stat">Not connected</span></span>
-  <a href="host.html?v=16" id="hostMenu" class="hide">Host menu</a>
+  <a href="host.html?v=17" id="hostMenu" class="hide">Host menu</a>
 </header>
 
 <main class="band">
@@ -121,7 +121,7 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
     <label class="lab" for="code">Room code</label>
     <input class="txt" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=16" style="color:var(--muted)">Hosting? Host menu →</a></p>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=17" style="color:var(--muted)">Hosting? Host menu →</a></p>
   </section>
 
   <!-- host lobby -->
@@ -161,9 +161,10 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
         <p class="note" style="margin-top:0">Everyone's phone follows you. Switch any time with <b>Switch game</b> at the top of each game.</p>
         <div class="games" id="games">
           <button class="game" data-g="buzz"><b>Trivia · Round 1</b><span>Phones are buzzers. Your questions Q1–Q28.</span></button>
-          <button class="game" data-g="buzz2"><b>Trivia · Round 2</b><span>Buzzers again, Q29–Q59. Scores carry on from Round 1.</span></button>
+          <button class="game" data-g="buzz2"><b>Trivia · Round 2</b><span>Buzzers again, then each team gets its own questions. Scores carry on from Round 1.</span></button>
           <button class="game" data-g="show"><b>Category Showdown</b><span>3 at a time on the clock. Phones show the pictures and clocks.</span></button>
           <button class="game" data-g="geo"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></button>
+          <button class="game" data-g="face"><b>Face Off</b><span>12 quick mini-games. Everyone plays at once on their own phone.</span></button>
         </div>
       </div>
     </div>
@@ -184,16 +185,16 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
     <div class="big">You're in, <span id="wName"></span>!</div>
     <div class="myteam hide" id="wTeam"></div>
     <p id="wMsg">Waiting for the host to pick a game. Keep this page open.</p>
-    <p class="note hide" id="wHelp"><a href="check.html?v=16" style="color:inherit">Trouble? Check this phone's connection</a></p>
+    <p class="note hide" id="wHelp"><a href="check.html?v=17" style="color:inherit">Trouble? Check this phone's connection</a></p>
     <div class="pulse" aria-hidden="true"></div>
     <button class="btn small" id="leave">Leave</button>
   </section>
 </main>
 
-<script src="mqtt.min.js?v=16"></script>
-<script src="relay.js?v=16"></script>
-<script src="qrcode.js?v=16"></script>
-<script src="hub.js?v=16"></script>
+<script src="mqtt.min.js?v=17"></script>
+<script src="relay.js?v=17"></script>
+<script src="qrcode.js?v=17"></script>
+<script src="hub.js?v=17"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -227,16 +228,25 @@ function hostView(st){
     Night._hostAuto(); drawTeams(); status();
   };
   Night._loadT();
-  Night.onChange(draw); draw();
+  Night.onChange(draw); draw(); loadFamNames();
 }
 /* ---------- teams: host ---------- */
+/* When the question pack has a set for each family, those are the teams' names to start with (they can still vote for a better one).
+   The names come out of the locked pack, so only the host's unlocked device knows them. */
+let famNames = [];
+const startNames = n => n >= 2 && n === famNames.length ? famNames.slice() : [];
+async function loadFamNames(){
+  famNames = (await Night.packTeams()).map(f => 'Team ' + f);
+  const T = clone(Night.T), st = Night.state();
+  if (st && st.r === 'host' && T.set && T.phase === 'set' && !T.names.some(Boolean) && startNames(T.n).length) { T.names = startNames(T.n); Night.setT(T); }
+}
 const clone = o => JSON.parse(JSON.stringify(o));
 function shuffle(){
   const T = clone(Night.T); if (T.n < 2) return;
   const ps = Night.players();
   for (let i = ps.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ps[i], ps[j]] = [ps[j], ps[i]]; }
   T.a = {}; ps.forEach((p, i) => { T.a[p.id] = i % T.n; T.who[p.id] = p.n; });
-  T.names = []; T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; T.phase = 'set';   // new teams, so old names don't carry over
+  T.names = startNames(T.n); T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; T.phase = 'set';   // new teams, so old names don't carry over
   Night.setT(T);
 }
 function drawTeams(){
@@ -281,10 +291,10 @@ $('#tSeg').addEventListener('click', e => {
   const b = e.target.closest('[data-n]'); if (!b) return;
   const n = +b.dataset.n, T = clone(Night.T), changed = T.n !== n || !T.set;
   T.set = true; T.n = n;
-  if (changed) { T.names = []; T.phase = 'set'; T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; for (const id in T.a) if (T.a[id] >= n) delete T.a[id]; }
+  if (changed) { T.names = startNames(n); T.phase = 'set'; T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; for (const id in T.a) if (T.a[id] >= n) delete T.a[id]; }
   Night.setT(T); if (n >= 2 && !T.pick && changed) shuffle();
 });
-$('#tRepick').addEventListener('click', () => { const T = clone(Night.T); T.a = {}; T.names = []; T.phase = 'set'; T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; Night.setT(T); });
+$('#tRepick').addEventListener('click', () => { const T = clone(Night.T); T.a = {}; T.names = startNames(T.n); T.phase = 'set'; T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; Night.setT(T); });
 $('#tMode').addEventListener('change', () => {
   const T = clone(Night.T); T.pick = $('#tMode').value === 'pick'; Night.setT(T); if (!T.pick) shuffle();
 });
@@ -299,7 +309,7 @@ $('#tGrid').addEventListener('change', e => {
   const i = e.target.dataset.tname; if (i == null) return;
   const T = clone(Night.T); T.names[+i] = clean(e.target.value, 24); Night.setT(T); e.target.blur();
 });
-$('#tSug').addEventListener('click', () => { const T = clone(Night.T); T.phase = 'suggest'; T.names = []; T.votes = {}; T.re = {}; T.dec = {}; Night.setT(T); });
+$('#tSug').addEventListener('click', () => { const T = clone(Night.T); T.phase = 'suggest'; T.names = startNames(T.n); T.votes = {}; T.re = {}; T.dec = {}; Night.setT(T); });
 $('#tVote').addEventListener('click', () => { const T = clone(Night.T); T.phase = 'vote'; T.votes = {}; T.re = {}; T.dec = {}; Night.setT(T); });
 $('#tLock').addEventListener('click', () => Night.lockNames());
 $('#tGrid').addEventListener('click', e => { const b = e.target.closest('[data-tie]'); if (b) Night.breakTie(+b.dataset.tie); });
