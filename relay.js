@@ -4,13 +4,16 @@
 
    - Everything on a page shares ONE set of connections (fewer sockets, faster joins).
    - When a phone wakes up or changes network, dead connections are found and replaced right away.
-   - The first relay is on port 443 (the normal secure web port), which almost every network allows. */
+   - The first two relays are on port 443 (the normal secure web port), which almost every network allows.
+   Tried on Dec 24, 2026 with 21 devices on one Wi-Fi: Coreflux, FlashMQ and MQTTGO delivered everything (0.1-0.4 s);
+   EMQX is quick but dropped a third or more; ConnectMQ takes 10 devices per network; HiveMQ ran 15 s behind;
+   mqtt.eclipseprojects.io and test.mosquitto.org weren't answering at all. */
 (function () {
   const URLS = window.BUZZ_MQTT_URLS || [
-    'wss://mqtt.eclipseprojects.io:443/mqtt',
+    'wss://iot.coreflux.cloud:443/mqtt',
+    'wss://demo.flashmq.org:443/mqtt',
     'wss://broker.emqx.io:8084/mqtt',
-    'wss://broker.hivemq.com:8884/mqtt',
-    'wss://test.mosquitto.org:8081/mqtt'
+    'wss://mqttgo.io:8084/mqtt'
   ];
   const PRE = 'buzzin-ltg/v3/';
   const now = () => Date.now();
@@ -64,12 +67,15 @@
     catch (e) { L.c = null; return; }
     c.on('connect', () => {
       if (gen !== L.gen) return;
-      L.rx = now(); L.on = new Set();
+      L.rx = now(); L.on = new Set(); L.fails = 0; c.options.reconnectPeriod = 2500;
       for (const [topic, s] of keep) send(L, topic, s, { qos: 1, retain: true });
       listen(L, topicsNow());
     });
     c.on('reconnect', () => { if (gen === L.gen) L.t0 = now(); });
     const lost = () => { if (gen !== L.gen) return; L.on = new Set(); fire(); };
+    c.on('close', () => {                       // a relay that keeps refusing while others work (full, or down): try it less and less often
+      if (gen === L.gen) c.options.reconnectPeriod = links.some(x => x !== L && alive(x)) ? Math.min(2500 * 2 ** Math.min(L.fails = (L.fails || 0) + 1, 4), 30000) : 2500;
+    });
     c.on('close', lost); c.on('offline', lost); c.on('error', () => {});
     c.on('message', (topic, buf, packet) => {
       if (gen !== L.gen) return;
@@ -109,6 +115,7 @@
     every(1000, () => {                         // a long gap between ticks means the device was asleep
       const t = now(), gap = t - lastTick; lastTick = t;
       if (gap > 6000) return wake();
+      if (!links.some(alive)) for (const L of links) if (L.fails > 1 && L.c && L.c.reconnectTimer) { L.fails = 0; redial(L); }   // lost the last one: the ones we'd been leaving alone get tried right now
       const quiet = Math.min(...links.filter(alive).map(L => t - L.rx));   // nothing from any relay
       for (const L of links) if (alive(L) && (t - L.rx > 11000 || (quiet > 5500 && quiet < 1e9))) probe(L);
     });

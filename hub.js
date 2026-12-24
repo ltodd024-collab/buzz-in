@@ -4,7 +4,7 @@
    messages, and the host also re-sends them to any phone that says it's behind, so a phone that
    joins late, reloads or wakes up goes straight to the right place. */
 (function () {
-  const ROOT = 'buzzin-ltg/v3/night/', VER = '18';
+  const ROOT = 'buzzin-ltg/v3/night/', VER = '19';
   const GAMES = {
     /* page: which page the game runs on. Both trivia rounds are Buzz In, so players' phones stay put between them. */
     lobby: { n: 'Home', page: 'lobby', host: 'night.html#host', play: 'night.html' },
@@ -76,8 +76,8 @@
     teamsOn(){ return !!Night.state() && Night.T.n >= 2; },
     up(m){ const st = Night.state(); if (!st || st.r !== 'play') return; Night._pub(ROOT + st.c + '/up', Object.assign({ id: st.id, n: st.n }, m), { qos: 1 }); },
     /* player -> host requests (a team, a name idea, a vote): repeated until the host's copy shows them */
-    _asks: {},
-    ask(k, m){ Night._asks[k] = { m: Object.assign({ k }, m), at: 0, until: Date.now() + 25000 }; Night._askTick(); },
+    _asks: {}, _askS: 0, _upS: null,
+    ask(k, m){ Night._asks[k] = { m: Object.assign({ k, s: Night._askS = later(Night._askS) }, m), at: 0, until: Date.now() + 25000 }; Night._askTick(); },
     _askTick(){
       const st = Night.state(), T = Night.T; if (!st || st.r !== 'play') return;
       const done = { join: a => T.a[st.id] === a.m.team, sug: a => T.phase !== 'suggest' || (T.sug[st.id] || '') === a.m.t, vote: a => T.phase !== 'vote' || T.votes[st.id] === a.m.for };
@@ -148,6 +148,12 @@
     },
     _hostUp(m){
       const T = Night.T; if (!m || typeof m.id !== 'string' || T.n < 2) return;
+      /* a slow relay can deliver an old request many seconds late: never let it undo a newer one from the same phone */
+      if (m.s) {
+        const sk = m.id + '|' + m.k; if (!Night._upS) try { Night._upS = JSON.parse(ss.get('bz-night-ups')) || {}; } catch (e) { Night._upS = {}; }   // kept when the host changes games
+        if (m.s < (Night._upS[sk] || 0)) return;
+        if (m.s > (Night._upS[sk] || 0)) { Night._upS[sk] = m.s; ss.set('bz-night-ups', JSON.stringify(Night._upS)); }
+      }
       if (m.k === 'join') {
         if (!T.pick || !Number.isInteger(m.team) || m.team < 0 || m.team >= T.n) return;
         const cur = T.a[m.id], has = Number.isInteger(cur) && cur < T.n;

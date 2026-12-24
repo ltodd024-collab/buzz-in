@@ -164,32 +164,33 @@ body.tv .band{max-width:1600px}
   </section>
 </main>
 
-<script src="mqtt.min.js?v=18"></script>
-<script src="relay.js?v=18"></script>
-<script src="peer-mqtt.js?v=18"></script>
-<script src="hub.js?v=18"></script>
-<script src="qrcode.js?v=18"></script>
-<script src="leaflet.js?v=18"></script>
-<script src="topojson-client.min.js?v=18"></script>
+<script src="mqtt.min.js?v=19"></script>
+<script src="relay.js?v=19"></script>
+<script src="peer-mqtt.js?v=19"></script>
+<script src="hub.js?v=19"></script>
+<script src="qrcode.js?v=19"></script>
+<script src="leaflet.js?v=19"></script>
+<script src="topojson-client.min.js?v=19"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-geo-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', MAXPTS = 5000;
-// "Answer shown at the reveal|Wikipedia article" — the photo and exact coordinates come from the article
+// "Answer shown at the reveal|Wikipedia article" — the photo and exact coordinates come from the article.
+// "…|photo file|lat,lng" where the article opens with a map instead of a photo, or gives no coordinates
 const PLACES = [
-  'Moraine Lake, Alberta|Moraine Lake', "Peggy's Cove, Nova Scotia|Peggy's Cove", 'Old Quebec, Quebec City|Old Quebec', 'Niagara Falls|Niagara Falls',
+  'Moraine Lake, Alberta|Moraine Lake', "Peggy's Cove, Nova Scotia|Peggy's Cove", 'Old Quebec, Quebec City|Old Quebec|Chateau Frontenac from a street in Old Quebec.jpg|46.8125,-71.2056', 'Niagara Falls|Niagara Falls',
   'The Big Nickel, Sudbury|Big Nickel', 'Sleeping Giant, Thunder Bay|Sleeping Giant Provincial Park', 'Bruce Peninsula, Ontario|Bruce Peninsula National Park',
   'Dawson City, Yukon|Dawson City', 'Tofino, British Columbia|Tofino', 'Percé Rock, Quebec|Percé Rock', 'Iqaluit, Nunavut|Iqaluit', 'Lake Louise, Alberta|Lake Louise (Alberta)',
-  'Santorini, Greece|Santorini', 'Cinque Terre, Italy|Cinque Terre', 'Hallstatt, Austria|Hallstatt', 'Machu Picchu, Peru|Machu Picchu', 'Petra, Jordan|Petra',
+  'Santorini, Greece|Santorini|1000 Three domes of Oia in Santorini Photo by Giles Laurent.jpg', 'Cinque Terre, Italy|Cinque Terre', 'Hallstatt, Austria|Hallstatt', 'Machu Picchu, Peru|Machu Picchu', 'Petra, Jordan|Petra|Al-Khazneh (The Treasury) 2, Petra, Jordan.jpg|30.3286,35.4419',
   'Angkor Wat, Cambodia|Angkor Wat', 'Great Wall of China|Great Wall of China', 'Mount Fuji, Japan|Mount Fuji', 'Ha Long Bay, Vietnam|Ha Long Bay', 'Uluru, Australia|Uluru',
   'Sydney Opera House, Australia|Sydney Opera House', 'Milford Sound, New Zealand|Milford Sound', 'Table Mountain, Cape Town|Table Mountain', 'Victoria Falls, Zambia/Zimbabwe|Victoria Falls',
   'Pyramids of Giza, Egypt|Giza pyramid complex', 'Chefchaouen, Morocco|Chefchaouen', 'Cappadocia, Turkey|Cappadocia', 'Matterhorn, Switzerland/Italy|Matterhorn',
   'Neuschwanstein Castle, Germany|Neuschwanstein Castle', 'Bruges, Belgium|Bruges', 'Dubrovnik, Croatia|Dubrovnik', 'Kirkjufell, Iceland|Kirkjufell', 'Lofoten, Norway|Lofoten',
   'Times Square, New York|Times Square', 'Golden Gate Bridge, San Francisco|Golden Gate Bridge', 'Grand Canyon, Arizona|Grand Canyon', 'Monument Valley, Utah/Arizona|Monument Valley',
-  'Las Vegas Strip, Nevada|Las Vegas Strip', 'Grand Canal, Venice|Grand Canal (Venice)', 'Shibuya Crossing, Tokyo|Shibuya Crossing', 'Taj Mahal, India|Taj Mahal',
+  'Las Vegas Strip, Nevada|Las Vegas Strip|Las Vegas (Nevada, USA), The Strip -- 2012 -- 6232.jpg|36.1147,-115.1728', 'Grand Canal, Venice|Grand Canal (Venice)|Panorama of Canal Grande and Ponte di Rialto, Venice - September 2017.jpg|45.4380,12.3359', 'Shibuya Crossing, Tokyo|Shibuya Crossing', 'Taj Mahal, India|Taj Mahal',
   'Christ the Redeemer, Rio de Janeiro|Christ the Redeemer (statue)', 'Iguazu Falls, Argentina/Brazil|Iguazu Falls', 'Torres del Paine, Chile|Torres del Paine National Park',
-  'Salar de Uyuni, Bolivia|Salar de Uyuni', 'Easter Island moai, Chile|Moai', 'Bora Bora, French Polynesia|Bora Bora', 'Antelope Canyon, Arizona|Antelope Canyon',
+  'Salar de Uyuni, Bolivia|Salar de Uyuni', 'Easter Island moai, Chile|Moai|Ahu Tongariki cropped.jpg|-27.1258,-109.2769', 'Bora Bora, French Polynesia|Bora Bora', 'Antelope Canyon, Arizona|Antelope Canyon',
   'Stonehenge, England|Stonehenge', 'Edinburgh Castle, Scotland|Edinburgh Castle', 'Mont-Saint-Michel, France|Mont-Saint-Michel', 'Alhambra, Granada, Spain|Alhambra',
-  "Red Square, Moscow|Red Square", 'Burj Khalifa, Dubai|Burj Khalifa', 'Victoria Harbour, Hong Kong|Victoria Harbour', 'Old Havana, Cuba|Old Havana',
+  "Red Square, Moscow|Red Square", 'Burj Khalifa, Dubai|Burj Khalifa', 'Victoria Harbour, Hong Kong|Victoria Harbour|Hong Kong Harbour Night 2019-06-11.jpg', 'Old Havana, Cuba|Old Havana|Yellow vintage car Havana (Unsplash).jpg',
   'Eiffel Tower, Paris|Eiffel Tower', 'Colosseum, Rome|Colosseum', 'Banff, Alberta|Banff, Alberta', 'Lake Bled, Slovenia|Lake Bled', 'Meteora, Greece|Meteora',
   'Yosemite Valley, California|Yosemite Valley', 'Ngorongoro Crater, Tanzania|Ngorongoro Conservation Area', 'Marina Bay Sands, Singapore|Marina Bay Sands',
   'Hagia Sophia, Istanbul|Hagia Sophia', 'Plitvice Lakes, Croatia|Plitvice Lakes National Park', 'Pamukkale, Turkey|Pamukkale', 'Kyoto (Fushimi Inari), Japan|Fushimi Inari-taisha'
@@ -292,7 +293,8 @@ const cur = () => H.pool[G.order[G.oi]];
 const tooSoon = () => { const t = Date.now(); if (H.dead || t - H.act < 500) return true; H.act = t; return false; };   // a double tap counts once
 
 async function loadPlaces(){
-  const items = PLACES.map(s => { const [a, t] = s.split('|'); return { name: a, title: t || a }; }), out = [];
+  const pic = f => 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f.replace(/ /g, '_')) + '?width=1280';   // Wikimedia only serves standard sizes to other sites
+  const items = PLACES.map(s => { const [a, t, f, at] = s.split('|'); return { name: a, title: t || a, f, at: at ? at.split(',').map(Number) : null }; }), out = [];
   for (let i = 0; i < items.length; i += 45) {
     const chunk = items.slice(i, i + 45);
     const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Ccoordinates&piprop=thumbnail%7Cname&pithumbsize=1280&pilicense=free&colimit=max&titles=' + encodeURIComponent(chunk.map(x => x.title).join('|'));
@@ -302,8 +304,8 @@ async function loadPlaces(){
     const res = t => { let k = t, n = 0; while (fwd[k] && n++ < 5) k = fwd[k]; return k; };
     const pages = {}; for (const p of q.pages || []) pages[p.title] = p;
     for (const it of chunk) {
-      const p = pages[res(it.title)], c = p && p.coordinates && p.coordinates[0];
-      if (p && p.thumbnail && p.thumbnail.source && c) out.push({ name: it.name, src: p.thumbnail.source, file: p.pageimage || '', lat: c.lat, lng: c.lon });
+      const p = pages[res(it.title)] || {}, c = it.at ? { lat: it.at[0], lon: it.at[1] } : p.coordinates && p.coordinates[0], src = it.f ? pic(it.f) : p.thumbnail && p.thumbnail.source;
+      if (src && c) out.push({ name: it.name, src, file: it.f || p.pageimage || '', lat: c.lat, lng: c.lon });
     }
   }
   return out;
