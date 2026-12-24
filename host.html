@@ -13,6 +13,7 @@
 --bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
 --line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
 --red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0)}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#1a1517;--muted:#6b6265;--line:#ebe4e5;--card:#f7f2f2;--teal:#0f6d70}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 .top{background:var(--red);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -35,6 +36,8 @@ h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 
 .joinurl{margin-top:30px;background:var(--card);border-radius:14px;padding:14px 16px}
 .joinurl b{font-size:18px;word-break:break-all}
 .hide{display:none!important}
+.unlocked.locked{background:var(--card);color:var(--ink)}
+.unlocked a{color:inherit}
 .unlocked{background:light-dark(#e3f6ea,#123322);color:light-dark(#137a42,#7fe0a6);border-radius:12px;padding:12px 14px;font-weight:700;margin:0 0 16px}
 </style>
 </head>
@@ -44,24 +47,26 @@ h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 
   <a href="./">Player join screen</a>
 </header>
 <main class="band">
-  <p class="unlocked hide" id="unlocked">✓ Your question pack is unlocked on this phone. The questions show on the Buzz In host screen.</p>
+  <p class="unlocked" id="unlocked"></p>
   <section class="hero">
     <h2>🎉 Game Night</h2>
     <p>One code for the whole night. Set up teams, then pick any game. Everyone's phone follows you.</p>
     <div class="row">
-      <a class="btn pri hide" id="cont" href="night.html?v=15#host">Continue night <span id="contCode" style="margin-left:6px;letter-spacing:.08em"></span></a>
-      <a class="btn" id="fresh" href="night.html?v=15#new">Start a new game night</a>
+      <a class="btn pri hide" id="cont" href="night.html?v=16#host">Continue night <span id="contCode" style="margin-left:6px;letter-spacing:.08em"></span></a>
+      <a class="btn" id="fresh" href="night.html?v=16#new">Start a new game night</a>
     </div>
   </section>
 
-  <h2 style="margin-top:34px">Single games</h2>
-  <p class="note" style="margin:0">Host one game on its own, with its own code and no lobby.</p>
+  <h2 style="margin-top:34px" id="sHead">Single games</h2>
+  <p class="note" style="margin:0" id="sNote">Host one game on its own, with its own code and no lobby.</p>
   <div class="games" id="singles">
-    <a class="game" href="index.html?v=15#host"><b>Trivia · Round 1</b><span>Phones are buzzers. Your questions Q1–Q28.</span></a>
-    <a class="game" href="index.html?round=2&v=15#host"><b>Trivia · Round 2</b><span>Buzzers again, Q29–Q59. Scores carry on from Round 1.</span></a>
-    <a class="game" href="duel.html?v=15"><b>Category Showdown</b><span>3 at a time on the clock, Floor-style.</span></a>
-    <a class="game" href="geo.html?v=15#host"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></a>
+    <a class="game" data-g="buzz" href="index.html?v=16#host"><b>Trivia · Round 1</b><span>Phones are buzzers. Your questions Q1–Q28.</span></a>
+    <a class="game" data-g="buzz2" href="index.html?round=2&v=16#host"><b>Trivia · Round 2</b><span>Buzzers again, Q29–Q59. Scores carry on from Round 1.</span></a>
+    <a class="game" data-g="show" href="duel.html?v=16"><b>Category Showdown</b><span>3 at a time on the clock, Floor-style.</span></a>
+    <a class="game" data-g="geo" href="geo.html?v=16#host"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></a>
   </div>
+
+  <div class="row"><a class="btn" href="check.html?v=16#host">Check this device's connection</a></div>
 
   <div class="joinurl">
     <div class="note">Players join at</div>
@@ -72,18 +77,30 @@ h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 
 <script>
 {
 const $ = s => document.querySelector(s);
+const ls = { get(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
 // one-tap unlock link for the question pack: host.html#pack=PASSWORD (the part after # never leaves the phone)
 const pk = location.hash.match(/^#pack=(.+)$/);
-if (pk) {
-  try { localStorage.setItem('bz-pack-pass', decodeURIComponent(pk[1])); $('#unlocked').classList.remove('hide'); } catch (e) {}
-  history.replaceState(null, '', location.pathname + location.search);
-}
-let code = ''; try { code = localStorage.getItem('bz-night-code') || ''; } catch (e) {}
-if (/^[A-Z]{4}$/.test(code)) { $('#contCode').textContent = code; $('#cont').classList.remove('hide'); $('#fresh').classList.remove('pri'); }
+if (pk) { ls.set('bz-pack-pass', decodeURIComponent(pk[1])); history.replaceState(null, '', location.pathname + location.search); }
+const open = !!ls.get('bz-pack-pass');
+$('#unlocked').classList.toggle('locked', !open);
+$('#unlocked').textContent = open ? '✓ Your question pack is unlocked on this device. The questions show on the Trivia host screen.' : "🔒 Your question pack is locked on this device. Open your unlock link here before you start, or type the password on the Trivia screen.";
+const code = ls.get('bz-night-code'), valid = /^[A-Z]{4}$/.test(code);
+if (valid) { $('#contCode').textContent = code; $('#cont').classList.remove('hide'); $('#fresh').classList.remove('pri'); }
 else $('#fresh').classList.add('pri');
 $('#joinUrl').textContent = (location.host + location.pathname.replace(/[^/]*$/, '')).replace(/\/$/, '');
-// a single game isn't part of a game night: forget any night this tab was running
-$('#singles').addEventListener('click', e => { if (e.target.closest('a')) { try { sessionStorage.removeItem('bz-night'); } catch (err) {} } });
+/* While a game night is running (used in the last few hours), these buttons are part of it: same code, and everyone's
+   phone follows. Otherwise each one is a game on its own. */
+const running = valid && Date.now() - (+ls.get('bz-night-at') || 0) < 5 * 3600e3;
+if (running) { $('#sHead').textContent = 'Go straight to a game'; $('#sNote').textContent = `Everyone in game night ${code} follows you there.`; }
+const CODES = { buzz: 'bz-host-code', buzz2: 'bz-host-code', show: 'bz-duel-code', geo: 'bz-geo-code' };
+$('#singles').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a) return;
+  try {
+    if (!running) { sessionStorage.removeItem('bz-night'); return; }
+    sessionStorage.setItem('bz-night', JSON.stringify({ c: code, r: 'host', now: { g: a.dataset.g, t: Date.now() } })); ls.set(CODES[a.dataset.g], code);
+  } catch (err) {}
+});
+window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 }
 </script>
 </body>

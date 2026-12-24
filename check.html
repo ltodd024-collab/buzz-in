@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buzz In · Connection check</title>
+<meta name="theme-color" content="#e3262f">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
+--line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
+--red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0);--ok:#1f9d55}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#1a1517;--muted:#6b6265;--line:#ebe4e5;--card:#f7f2f2;--teal:#0f6d70}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;min-height:100vh}
+.top{background:var(--red);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font:400 24px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
+.top a{color:#fff;font-weight:700;font-size:14px}
+.band{padding:clamp(16px,4vw,34px) max(4vw,16px);max-width:620px;margin:0 auto}
+.big{border-radius:20px;padding:22px;text-align:center;background:var(--card);border:3px solid var(--line)}
+.big b{display:block;font:400 clamp(28px,7vw,40px)/1.05 "Bowlby One",Impact,sans-serif;text-wrap:balance}
+.big.ok{background:var(--ok);border-color:var(--ok);color:#fff}.big.bad{background:var(--red);border-color:var(--red);color:#fff}
+.big p{margin:8px 0 0}
+ul{list-style:none;margin:20px 0 0;padding:0}
+li{display:flex;gap:12px;align-items:flex-start;padding:12px 2px;border-bottom:1px solid var(--line)}
+li .i{flex:none;width:1.6em;text-align:center;font-weight:700}
+li .t{flex:1}li .t small{display:block;color:var(--muted)}
+.ok .i{color:var(--ok)}.bad .i{color:var(--red)}
+.btn{display:inline-block;min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 18px;font:700 16px Archivo,system-ui,sans-serif;margin-top:20px;cursor:pointer}
+</style>
+</head>
+<body>
+<header class="top"><h1>Connection check</h1><a href="./" id="back">Join a game</a></header>
+<main class="band">
+  <div class="big" id="big" role="status" aria-live="polite"><b id="verdict">Checking…</b><p id="why">This takes a few seconds.</p></div>
+  <ul id="list"></ul>
+  <button class="btn" id="again">Check again</button>
+</main>
+<script src="mqtt.min.js?v=16"></script>
+<script src="relay.js?v=16"></script>
+<script>
+{
+const $ = s => document.querySelector(s), host = location.hash === '#host';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+if (host) { $('#back').textContent = 'Host menu'; $('#back').href = 'host.html'; }
+$('#again').addEventListener('click', () => location.reload());
+const R = { relay: null, pics: null, awake: null, store: null, pack: null }, t0 = Date.now();
+const row = (k, title, text) => { const v = R[k]; return v === undefined ? '' : `<li class="${v === null ? '' : v ? 'ok' : 'bad'}"><span class="i">${v === null ? '…' : v ? '✓' : '✗'}</span><span class="t"><b>${title}</b><small>${text}</small></span></li>`; };
+let relayText = 'Connecting…', picText = 'Loading a test picture from Wikipedia…', packText = 'Unlocking…', awakeText = '';
+function draw(){
+  $('#list').innerHTML = row('relay', 'Game connection', relayText) + row('pics', 'Pictures', picText) + row('awake', 'Screen stays on', awakeText) + row('store', 'Remembers your name and team', R.store ? 'Yes.' : "This browser blocks saving. Turn off private browsing, or don't refresh during the game.") + (host ? row('pack', 'Your question pack', packText) : '');
+  const waiting = R.relay === null || R.pics === null || (host && R.pack === null), b = $('#big');
+  if (R.relay === false) { b.className = 'big bad'; $('#verdict').textContent = "Can't connect"; $('#why').textContent = "This device can't reach the game service. Try switching between Wi-Fi and mobile data, turn off any VPN, then check again."; }
+  else if (waiting) { b.className = 'big'; }
+  else if (host && !R.pack) { b.className = 'big bad'; $('#verdict').textContent = 'Connected, but the questions are locked'; $('#why').textContent = 'Open your unlock link on this device, then check again.'; }
+  else if (!R.pics) { b.className = 'big ok'; $('#verdict').textContent = 'Trivia is ready'; $('#why').textContent = "Pictures didn't load, so Category Showdown and Where in the World? may not work here."; }
+  else { b.className = 'big ok'; $('#verdict').textContent = host ? 'Ready to host' : 'This phone is ready'; $('#why').textContent = 'Everything the games need is working here.'; }
+}
+/* relays: one is enough, two or more means a backup if one goes down */
+if (typeof BuzzRelay === 'undefined' || typeof mqtt === 'undefined') { R.relay = false; relayText = "The game code didn't load. Refresh the page."; }
+else {
+  BuzzRelay([BuzzRelay.root + 'check'], () => {}, () => {});
+  const look = () => {
+    const info = BuzzRelay.info(), up = info.filter(x => x.up && x.ms), secs = (Date.now() - t0) / 1000;
+    if (up.length) { R.relay = true; relayText = `${up.length} of ${info.length} relays working${up.length > 1 ? ', so there\'s a backup if one drops' : ' (no backup, but one is enough)'}. Fastest: ${Math.min(...up.map(x => x.ms))} ms.<br>` + info.map(x => `${x.up && x.ms ? '✓' : '–'} ${esc(x.name)}${x.up && x.ms ? ` (${x.ms} ms)` : ''}`).join('<br>'); }
+    else if (secs > 14) { R.relay = false; relayText = 'None of the relays answered.'; }
+    draw();
+  };
+  setInterval(look, 700);
+}
+/* pictures: the same Wikipedia request the games make */
+(async () => {
+  try {
+    const j = await (await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize=960&pilicense=free&titles=Violin')).json();
+    const src = j.query.pages[0].thumbnail.source, im = new Image();
+    await new Promise((y, n) => { im.onload = y; im.onerror = n; setTimeout(n, 12000); im.src = src; });
+    R.pics = true; picText = 'Wikipedia pictures load fine.';
+  } catch (e) { R.pics = false; picText = "Wikipedia pictures didn't load. Check the internet and try again."; }
+  draw();
+})();
+R.awake = !!navigator.wakeLock; awakeText = R.awake ? 'The screen stays on during games (unless Low Power Mode is on).' : 'This browser can\'t keep the screen on. Set Auto-Lock to 5 minutes or more in Settings.';
+try { localStorage.setItem('bz-test', '1'); sessionStorage.setItem('bz-test', '1'); R.store = localStorage.getItem('bz-test') === '1'; localStorage.removeItem('bz-test'); sessionStorage.removeItem('bz-test'); } catch (e) { R.store = false; }
+/* the host's question pack: does the saved password open it? */
+if (host) (async () => {
+  try {
+    const pass = localStorage.getItem('bz-pack-pass'); if (!pass) throw new Error('none');
+    const enc = await (await fetch('pack.enc.json?t=' + Date.now(), { cache: 'no-store' })).json(), b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const q = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.ct)))).q, n = Object.keys(q).map(Number).filter(Boolean);
+    const r1 = n.filter(x => x <= 28).length, r2 = n.filter(x => x > 28 && x <= 59).length;
+    R.pack = true; packText = `Unlocked. Round 1: ${r1} of 28 questions. Round 2: ${r2} of 31${r2 < 31 ? ' (the rest are still blank)' : ''}.`;
+  } catch (e) { R.pack = false; packText = 'Locked on this device. Open your unlock link here first.'; }
+  draw();
+})();
+draw();
+}
+</script>
+</body>
+</html>

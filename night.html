@@ -12,6 +12,7 @@
 --bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
 --line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
 --red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0);--ok:#1f9d55}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#1a1517;--muted:#6b6265;--line:#ebe4e5;--card:#f7f2f2;--teal:#0f6d70}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 button,input{font:inherit}
@@ -57,6 +58,8 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 .teams{margin:0 0 28px;border-radius:18px}
 .teams.ask{border:3px solid var(--red);padding:16px;background:var(--card)}
 .teams.ask h2{color:var(--red)}
+.teams.nudge{animation:nudge .5s ease-in-out 2}
+@keyframes nudge{50%{transform:scale(1.02);box-shadow:0 0 0 6px color-mix(in srgb,var(--red) 35%,transparent)}}
 .seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .seg button{flex:1 1 56px;min-height:54px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:400 20px/1 "Bowlby One",Impact,sans-serif;cursor:pointer;touch-action:manipulation}
 .seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -103,7 +106,7 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
 <header class="top">
   <h1>Game Night</h1>
   <span class="chip"><span class="dot" id="dot"></span><span id="stat">Not connected</span></span>
-  <a href="host.html?v=15" id="hostMenu" class="hide">Host menu</a>
+  <a href="host.html?v=16" id="hostMenu" class="hide">Host menu</a>
 </header>
 
 <main class="band">
@@ -118,7 +121,7 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
     <label class="lab" for="code">Room code</label>
     <input class="txt" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=15" style="color:var(--muted)">Hosting? Host menu →</a></p>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=16" style="color:var(--muted)">Hosting? Host menu →</a></p>
   </section>
 
   <!-- host lobby -->
@@ -155,7 +158,7 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
           </div>
         </div>
         <h2>Pick a game</h2>
-        <p class="note" style="margin-top:0">Everyone's phone follows you. Switch any time from the 🎉 button at the bottom of each game.</p>
+        <p class="note" style="margin-top:0">Everyone's phone follows you. Switch any time with <b>Switch game</b> at the top of each game.</p>
         <div class="games" id="games">
           <button class="game" data-g="buzz"><b>Trivia · Round 1</b><span>Phones are buzzers. Your questions Q1–Q28.</span></button>
           <button class="game" data-g="buzz2"><b>Trivia · Round 2</b><span>Buzzers again, Q29–Q59. Scores carry on from Round 1.</span></button>
@@ -181,15 +184,16 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
     <div class="big">You're in, <span id="wName"></span>!</div>
     <div class="myteam hide" id="wTeam"></div>
     <p id="wMsg">Waiting for the host to pick a game. Keep this page open.</p>
+    <p class="note hide" id="wHelp"><a href="check.html?v=16" style="color:inherit">Trouble? Check this phone's connection</a></p>
     <div class="pulse" aria-hidden="true"></div>
     <button class="btn small" id="leave">Leave</button>
   </section>
 </main>
 
-<script src="mqtt.min.js?v=15"></script>
-<script src="relay.js?v=15"></script>
-<script src="qrcode.js?v=15"></script>
-<script src="hub.js?v=15"></script>
+<script src="mqtt.min.js?v=16"></script>
+<script src="relay.js?v=16"></script>
+<script src="qrcode.js?v=16"></script>
+<script src="hub.js?v=16"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -197,17 +201,16 @@ const ls = { get(k){ try { return localStorage.getItem(k); } catch(e){ return nu
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 const genCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => LETTERS[b % LETTERS.length]).join('');
 const validCode = c => /^[A-Z]{4}$/.test(c);
-const clean = s => String(s || '').replace(/[<>&"]/g, '').trim().slice(0, 20);
+const clean = (s, n) => Night.cleanName(s, n || 20);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const show = id => { for (const v of ['#vLand', '#vHost', '#vWait', '#vPick']) $(v).classList.toggle('hide', v !== id); };
 const err = t => { $('#err').textContent = t; $('#err').classList.toggle('hide', !t); };
-const myId = () => { let id = ls.get('bz-night-id'); if (!id) { id = 'u' + Math.random().toString(36).slice(2, 10); ls.set('bz-night-id', id); } return id; };
 
 function status(){
   const on = !!Night.online;
   $('#dot').className = 'dot ' + (on ? 'on' : 'off');
   const st = Night.state();
-  $('#stat').textContent = !st ? 'Not connected' : on ? (st.r === 'host' ? 'Room ' + st.c + ' · live' : 'Connected') + ' · ' + (Night.relays || '') + ' relays' : 'Connecting… ' + (Night.relays || '');
+  $('#stat').textContent = !st ? 'Not connected' : on ? (st.r === 'host' ? 'Room ' + st.c + ' · live' : 'Connected') : 'Connecting…';
 }
 
 function hostView(st){
@@ -294,7 +297,7 @@ $('#tGrid').addEventListener('click', e => {
 });
 $('#tGrid').addEventListener('change', e => {
   const i = e.target.dataset.tname; if (i == null) return;
-  const T = clone(Night.T); T.names[+i] = clean(e.target.value); Night.setT(T); e.target.blur();
+  const T = clone(Night.T); T.names[+i] = clean(e.target.value, 24); Night.setT(T); e.target.blur();
 });
 $('#tSug').addEventListener('click', () => { const T = clone(Night.T); T.phase = 'suggest'; T.names = []; T.votes = {}; T.re = {}; T.dec = {}; Night.setT(T); });
 $('#tVote').addEventListener('click', () => { const T = clone(Night.T); T.phase = 'vote'; T.votes = {}; T.re = {}; T.dec = {}; Night.setT(T); });
@@ -302,7 +305,7 @@ $('#tLock').addEventListener('click', () => Night.lockNames());
 $('#tGrid').addEventListener('click', e => { const b = e.target.closest('[data-tie]'); if (b) Night.breakTie(+b.dataset.tie); });
 
 /* ---------- teams: player ---------- */
-let myVote = null, myVoteRound = '', switching = false, joining = null, joinedAt = Date.now();
+let myVote = null, myVoteRound = '', switching = false, joining = null, joinTap = 0, joinedAt = Date.now();
 const roundKey = (T, t) => JSON.stringify((T.re || {})[t] || null);   // a revote is a new round of voting
 const teamName = (T, i) => T.names[i] || 'Team ' + (i + 1);
 
@@ -324,8 +327,8 @@ $('#pickGrid').addEventListener('click', e => {
   const b = e.target.closest('[data-join]'); if (!b || b.disabled) return;
   const i = +b.dataset.join;
   if (i === Night.myTeam()) { switching = false; playerDraw(Night.state()); return; }
-  joining = i; Night.up({ k: 'join', team: i }); drawPick(Night.state());
-  setTimeout(() => { if (joining === i) { joining = null; drawPick.last = ''; playerDraw(Night.state()); } }, 6000);   // let them tap again if it didn't go through
+  joining = i; joinTap = Date.now(); Night.ask('join', { team: i }); drawPick(Night.state());
+  setTimeout(() => { if (joining === i && Date.now() - joinTap > 5500) { joining = null; drawPick.last = ''; playerDraw(Night.state()); } }, 6000);   // let them tap again if it didn't go through
 });
 $('#kKeep').addEventListener('click', () => { switching = false; playerDraw(Night.state()); });
 
@@ -359,8 +362,8 @@ function drawMyTeam(st){
 }
 $('#wTeam').addEventListener('click', e => {
   if (e.target.id === 'switchT') { switching = true; playerDraw(Night.state()); return; }
-  if (e.target.id === 'sendSug') { const v = clean($('#mySug').value); Night.up({ k: 'sug', t: v }); $('#mySug').blur(); e.target.textContent = 'Sent ✓'; return; }
-  const b = e.target.closest('[data-vote]'); if (b) { myVote = b.dataset.vote; myVoteRound = roundKey(Night.T, Night.myTeam()); Night.up({ k: 'vote', for: myVote }); drawMyTeam(Night.state()); }
+  if (e.target.id === 'sendSug') { const v = clean($('#mySug').value, 24); Night.ask('sug', { t: v }); $('#mySug').blur(); e.target.textContent = 'Sending…'; drawMyTeam.last = ''; return; }
+  const b = e.target.closest('[data-vote]'); if (b) { myVote = b.dataset.vote; myVoteRound = roundKey(Night.T, Night.myTeam()); Night.ask('vote', { for: myVote }); drawMyTeam(Night.state()); }
 });
 $('#wTeam').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'mySug') $('#sendSug').click(); });
 
@@ -376,9 +379,11 @@ function playerDraw(st){
   show('#vWait');
   $('#wCode').textContent = st.c; $('#wName').textContent = st.n;
   drawMyTeam(st);
+  $('#wHelp').classList.toggle('hide', (Night.online && Night.gotT) || Date.now() - joinedAt < 12000);
   $('#wMsg').textContent =
     Night.online && !Night.gotT && Date.now() - joinedAt > 9000 ? `Can't find room ${st.c} yet. Check the code with the host. Still trying…` :
     !Night.online || !Night.gotT ? 'Connecting to the room…' :
+    Night.hostAt && Date.now() - Night.hostAt > 15000 && (!Night.now || Night.now === 'lobby') ? "The host's screen is away. Hang tight, it reconnects by itself." :
     !T.set ? 'The host is setting up teams. Hang tight!' :
     T.n >= 2 && t == null ? 'The host is putting you on a team…' :
     Night.now && Night.now !== 'lobby' ? 'Joining ' + Night.GAMES[Night.now].n + '…' :
@@ -400,16 +405,33 @@ function startHost(fresh){
 }
 function startPlay(c, n){
   ls.set('bz-name', n); joinedAt = Date.now();
-  const st = { c, r: 'play', n, id: myId() };
+  const st = { c, r: 'play', n, id: Night.phoneId() };
   Night.begin(st); Night._connect(st);
   history.replaceState(null, '', location.pathname + '?room=' + c);
   waitView(st);
 }
 
-$('#newCode').addEventListener('click', () => startHost(true));
-$('#endNight').addEventListener('click', () => { Night.leave(); history.replaceState(null, '', location.pathname); show('#vLand'); status(); });
+let codeArm = 0;
+$('#newCode').addEventListener('click', () => {                // a new code leaves everyone who already joined behind
+  const b = $('#newCode');
+  if (Night.players().length && Date.now() - codeArm > 4000) { codeArm = Date.now(); b.textContent = 'Tap again: everyone re-joins'; setTimeout(() => { b.textContent = 'New code'; }, 4000); return; }
+  codeArm = 0; b.textContent = 'New code'; startHost(true);
+});
+let endArm = 0;
+$('#endNight').addEventListener('click', () => {               // ends it for everyone's phones too, so ask twice
+  const b = $('#endNight');
+  if (Date.now() - endArm > 4000) { endArm = Date.now(); b.textContent = 'Tap again to end'; setTimeout(() => { b.textContent = 'End game night'; }, 4000); return; }
+  Night.leave(); try { localStorage.removeItem('bz-night-code'); } catch (e) {} location.href = 'host.html';
+});
 $('#leave').addEventListener('click', () => { Night.leave(); history.replaceState(null, '', location.pathname); show('#vLand'); status(); });
-$('#games').addEventListener('click', e => { const b = e.target.closest('.game'); if (!b) return; b.querySelector('span').textContent = 'Sending everyone…'; Night.go(b.dataset.g); });
+$('#games').addEventListener('click', e => {
+  const b = e.target.closest('.game'); if (!b) return;
+  if (!Night.T.set) {                                        // no team count yet: ask for it instead of starting without teams
+    $('#tHelp').textContent = 'Pick how many teams first (or Solo). Then choose the game.';
+    $('#teamsBox').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('#teamsBox').classList.remove('nudge'); void $('#teamsBox').offsetWidth; $('#teamsBox').classList.add('nudge'); return;
+  }
+  b.querySelector('span').textContent = 'Sending everyone…'; Night.go(b.dataset.g);
+});
 $('#goPlay').addEventListener('click', () => {
   const n = clean($('#name').value), c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, '');
   if (!n) { err('Type your name first.'); $('#name').focus(); return; }
@@ -432,7 +454,7 @@ else if (location.hash === '#join' && validCode(room) && savedName) {           
 else if (st && st.r === 'host') hostView(st);
 else if (st && st.r === 'play' && (!validCode(room) || room === st.c)) waitView(st);
 else { if (st) Night.leave(); show('#vLand'); if (validCode(room)) $(savedName ? '#goPlay' : '#name').focus(); }
-setInterval(status, 3000);
+setInterval(() => { const s = Night.state(); if (s && s.r === 'play' && $('#vLand').classList.contains('hide')) playerDraw(s); else status(); }, 1500);
 }
 </script>
 </body>

@@ -12,6 +12,7 @@
 --bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
 --line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
 --red:#e3262f;--red-d:#a3141c;--gold:#ffc928;--gold-d:#c48a00;--teal:light-dark(#0f6d70,#3fb8b0);--ok:#1f9d55}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#1a1517;--muted:#6b6265;--line:#ebe4e5;--card:#f7f2f2;--teal:#0f6d70}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 button,input,select{font:inherit}
@@ -39,7 +40,9 @@ button,input,select{font:inherit}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row .btn{flex:1 1 160px}
 .or{display:flex;align-items:center;gap:12px;color:var(--muted);margin:30px 0 4px;font-size:14px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 /* scoreboard */
-.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.scores{display:grid;grid-template-columns:repeat(var(--m,3),minmax(0,1fr));gap:10px}   /* all teams side by side */
+@media(min-width:700px){.scores{grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}}
+@media(max-width:699px){.scores{gap:8px}.tcard{padding:9px 10px!important}.tcard .tn{font-size:13px!important;line-height:1.2}.tcard .ts{font-size:30px!important}.tcard .adj{gap:5px}.tcard .adj button{font-size:14px;padding:0}}
 .tcard{border-radius:16px;padding:12px 14px;color:#fff;position:relative}
 .tcard .tn{font-weight:700;font-size:15px;overflow-wrap:anywhere}
 .tcard .ts{font:400 clamp(34px,5vw,52px)/1 "Bowlby One",Impact,sans-serif;font-variant-numeric:tabular-nums;margin-top:4px}
@@ -106,6 +109,10 @@ li.wrong .nm,li.out .nm{text-decoration:line-through;opacity:.55}
 .rteam div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pts:empty{display:none}
 .rteam span.sw{padding:0;border:0;background:none}
+.rteam span.off{opacity:.5;border-style:dashed!important}
+.hlog{list-style:none;margin:8px 0 0;padding:0;max-height:260px;overflow:auto;font-size:14px}
+.hlog li{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.hlog li b{min-width:2.6em}.hlog small{color:var(--muted);font-weight:400}
 .rteam span:not(.sw){background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:600}
 details summary{cursor:pointer;font-weight:700;min-height:32px}
 .setup{display:grid;gap:10px;margin-top:10px}
@@ -116,10 +123,13 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 .play .scores{width:min(100%,520px)}
 .who{font-weight:700;font-size:16px;margin:14px 0 0;display:flex;align-items:center;gap:8px}
 .pseg{margin:2px 0 0}
-.dome{--s:min(70vw,320px);width:var(--s);height:var(--s);border-radius:50%;border:0;cursor:pointer;margin:16px 0 24px;
+.dome{--s:min(70vw,320px);flex:none;width:var(--s);height:var(--s);border-radius:50%;border:0;cursor:pointer;margin:16px 0 24px;
  background:radial-gradient(circle at 35% 28%,#ff8a8f 0 8%,var(--red) 38%,var(--red-d) 100%);
  box-shadow:0 14px 0 #6e0c12,0 26px 40px rgba(0,0,0,.28),inset 0 -10px 24px rgba(0,0,0,.25);
  color:#fff;font:400 clamp(28px,8.5vw,46px)/1 "Bowlby One",Impact,sans-serif;transition:transform .06s,box-shadow .06s;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+/* the whole button always fits on the screen, even on a small phone with the browser bars showing */
+@supports(height:100svh){.dome{--s:clamp(170px,calc(100svh - 318px),min(70vw,320px))}}
+.play.vis .dome{--s:min(38vw,150px);font-size:24px;margin:14px 0 22px}   /* colours question: no buzzing, so make room for the colours */
 .dome:active:not(:disabled){transform:translateY(10px);box-shadow:0 4px 0 #6e0c12,0 10px 20px rgba(0,0,0,.25),inset 0 -6px 18px rgba(0,0,0,.3)}
 .dome.ready{animation:glow 1.6s ease-in-out infinite}
 .dome:disabled{cursor:default}
@@ -132,7 +142,14 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 .pick button{min-height:60px;border:0;border-radius:14px;color:#fff;font:400 22px/1 "Bowlby One",Impact,sans-serif;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,40px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;transition:.25s;max-width:92vw;text-align:center;z-index:9;pointer-events:none}
 .toast.show{transform:translate(-50%,0);opacity:1}
-@media(max-width:820px){.host{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.host{grid-template-columns:minmax(0,1fr);margin-top:14px}
+/* hosting from a phone: who's answering and Correct / Wrong stay on screen without scrolling */
+.deck{position:sticky;bottom:0;z-index:5;margin:14px -8px 0;padding:10px 8px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.deck .acts{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin-top:10px}
+.deck .acts .btn{min-height:56px;font-size:16px;line-height:1.15;padding:6px 8px}
+.deck .board{min-height:0;padding:9px 14px;border-radius:14px;box-shadow:none}
+.deck .board .lab{font-size:13px;line-height:1.3}.deck .board .big{font-size:26px;margin:1px 0}
+.segline{gap:4px 10px;margin-bottom:8px}.segline .qno{font-size:28px}.segline .sn{font-size:15px}.segline .pts{font-size:14px;padding:3px 10px}}
 @media(prefers-reduced-motion:reduce){.dome.ready,.board.flash{animation:none}.toast{transition:none}}
 </style>
 </head>
@@ -153,7 +170,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
     <label for="name">Your name</label>
     <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=15" style="color:var(--muted)">Hosting? Host menu →</a></p>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=16" style="color:var(--muted)">Hosting? Host menu →</a></p>
   </section>
 
   <section id="vPlay" class="play hide">
@@ -174,12 +191,14 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
       <div>
         <div class="segline"><span class="qno" id="qno">Q1</span><span class="sn" id="segName"></span><span class="pts" id="segPts"></span></div>
         <div class="qcard hide" id="qcard" aria-live="polite"></div>
+        <div class="deck">
         <div class="board" id="board"><p class="lab" id="bLab"></p><p class="big" id="bBig"></p><p class="lab" id="bSub">&nbsp;</p></div>
         <div class="acts">
           <button class="btn ok" id="aRight">✓ Correct</button>
           <button class="btn pri" id="aWrong">✗ Wrong</button>
           <button class="btn" id="aClue">Next clue</button>
           <button class="btn" id="aSkip">Skip</button>
+        </div>
         </div>
         <ol class="order" id="order"></ol>
         <p class="note" style="margin-top:14px"><kbd>C</kbd> correct · <kbd>W</kbd> wrong · <kbd>S</kbd> skip · <kbd>K</kbd> next clue · <kbd>U</kbd> undo</p>
@@ -195,6 +214,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
           <div class="navrow"><select id="jump" aria-label="Jump to segment"></select><button class="btn small" id="undo">Undo</button></div>
         </div>
         <div><h3>Players <span class="note" id="pCount"></span></h3><div class="roster" id="roster" style="margin-top:8px"></div></div>
+        <details id="logBox"><summary>Score history</summary><ol class="hlog" id="hLog"></ol></details>
         <details id="setupBox">
           <summary>Game setup</summary>
           <div class="setup">
@@ -212,11 +232,11 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="mqtt.min.js?v=15"></script>
-<script src="relay.js?v=15"></script>
-<script src="peer-mqtt.js?v=15"></script>
-<script src="hub.js?v=15"></script>
-<script src="qrcode.js?v=15"></script>
+<script src="mqtt.min.js?v=16"></script>
+<script src="relay.js?v=16"></script>
+<script src="peer-mqtt.js?v=16"></script>
+<script src="hub.js?v=16"></script>
+<script src="qrcode.js?v=16"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-';
@@ -239,7 +259,7 @@ const plan = f => (f === 'quick' ? QUICK : f === 'r1' ? ROUND1 : f === 'r12' ? R
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, 20);
+const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, n || 20);
 const store = { get(k){ try { return localStorage.getItem(k) } catch(e){ return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch(e){} } };
 const secs = ms => (ms / 1000).toFixed(2) + 's';
 const newRid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -249,6 +269,7 @@ const tc = i => TEAMC[i] || '#777';
 const CLUES = 'ABCD';
 
 let mode = 'land', peer = null;
+const night = () => (window.Night && Night.state()) || null;
 function status(text, cls){ $('#conn').textContent = text; $('#dot').className = 'dot ' + (cls || ''); }
 function showErr(t){ $('#err').textContent = t || ''; $('#err').classList.toggle('hide', !t); }
 function show(m){ mode = m; for (const [v, k] of [['#vLand','land'],['#vPlay','play'],['#vHost','host']]) $(v).classList.toggle('hide', m !== k); }
@@ -260,7 +281,7 @@ function tone(freq, dur, type){
   if (mode === 'host' && !$('#snd').checked) return;
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
+    if (ac.state !== 'running') ac.resume();
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = type || 'square'; o.frequency.value = freq;
     g.gain.setValueAtTime(.13, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
@@ -270,15 +291,16 @@ function tone(freq, dur, type){
 const ding = () => { tone(880, .14, 'sine'); setTimeout(() => tone(1320, .25, 'sine'), 120); };
 const buzzSound = () => { tone(880, .18); setTimeout(() => tone(1320, .3), 140); };
 const nope = () => tone(160, .35, 'sawtooth');
-async function keepAwake(){ try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch(e){} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mode !== 'land') keepAwake(); });
+const keepAwake = () => { if (window.Night) Night.awake(); };   // re-taken every time the page comes back (see hub.js)
+document.addEventListener('pointerdown', () => { try { if (ac && ac.state !== 'running') ac.resume(); } catch(e){} }, { passive: true });   // phones only allow sound after a tap
 
 /* ===================== HOST ===================== */
-const H = { code: '', players: new Map(), idTries: 0, undo: [] };
+const H = { code: '', players: new Map(), away: new Map(), undo: [], act: 0, dead: false };   // players: live connections · away: phones that dropped off
 let G = null;   // the game
 
 function freshGame(fmt, teams){
-  return { fmt, teams: teams || [{ n: 'Team A', s: 0 }, { n: 'Team B', s: 0 }], seg: 0, qi: 0, control: null, over: false, ps: {}, ev: null,
+  // ps: points per player (phone id | team) · nm: names by phone id · log: every score change, oldest first
+  return { fmt, teams: teams || [{ n: 'Team A', s: 0 }, { n: 'Team B', s: 0 }], seg: 0, qi: 0, control: null, over: false, ps: {}, nm: {}, log: [], ev: null,
            rid: '', phase: 'open', locked: [], order: [], clue: 0, openedAt: 0 };
 }
 const P_ = () => plan(G.fmt);
@@ -290,11 +312,17 @@ const perTeam = s => Math.max(1, Math.round(s.count / 2));
 const segCount = s => s.type === 'assigned' ? perTeam(s) * G.teams.length : s.count;   // questions actually played
 const assignedTeam = () => { const s = curSeg(); return Math.min(G.teams.length - 1, Math.floor(G.qi / perTeam(s))); };
 const extraQ = () => { const s = curSeg(); return s.type === 'assigned' && G.qi >= s.count; };
-const packKey = () => extraQ() ? 'ABCDE'[assignedTeam()] + (G.qi % perTeam(curSeg()) + 1) : String(qNum());
-const qLabel = () => extraQ() ? packKey() : 'Q' + qNum();
+// tie-breakers have their own numbers (Q87 on), so a tie after Round 1 never uses up Round 2's first question
+const packKey = () => curSeg().tie ? String(87 + G.qi) : extraQ() ? 'ABCDE'[assignedTeam()] + (G.qi % perTeam(curSeg()) + 1) : String(qNum());
+const qLabel = () => curSeg().tie ? 'TB' + (G.qi + 1) : extraQ() ? packKey() : 'Q' + qNum();
 const answerer = () => G.order.find(o => o.st === 'answering') || null;
-function saveGame(){ store.set('bz-game-' + H.code, JSON.stringify(G)); }
-function snap(){ H.undo.push(JSON.stringify(G)); if (H.undo.length > 40) H.undo.shift(); }
+function saveGame(){ if (!H.dead) store.set('bz-game-' + H.code, JSON.stringify(G)); }
+// undo steps survive a page refresh
+const saveUndo = () => { try { sessionStorage.setItem('bz-undo-' + H.code, JSON.stringify(H.undo)); } catch(e){} };
+function snap(){ H.undo.push(JSON.stringify(G)); if (H.undo.length > 30) H.undo.shift(); saveUndo(); }
+function logPts(team, n, pts, q){ (G.log = G.log || []).push({ q: q || qLabel(), team, n: n || '', pts }); if (G.log.length > 400) G.log.shift(); }
+// one tap = one decision: a double tap on Correct must not also score the next question
+const tooSoon = () => { const t = Date.now(); if (H.dead || t - H.act < 450) return true; H.act = t; return false; };
 
 function newQuestion(){
   const s = curSeg();
@@ -317,7 +345,7 @@ function advance(){
   G.qi++;
   if (G.qi >= segCount(curSeg())) nextSegment(); else newQuestion();
 }
-function commit(){ saveGame(); broadcast(); renderHost(); }
+function commit(){ saveGame(); broadcast(); renderHost(); if (window.Night) Night.mark(G.fmt === 'r12' && curSeg().round !== 1 ? 'buzz2' : 'buzz'); }
 
 function actCorrect(){
   if (G.over) return;
@@ -326,10 +354,10 @@ function actCorrect(){
   if (G.phase === 'answering' && ans) { team = ans.team; who = ans.n; }
   else if (G.phase === 'control') team = G.control;
   else if (G.phase === 'assigned') team = assignedTeam();
-  if (team == null || !G.teams[team]) return;
+  if (team == null || !G.teams[team] || tooSoon()) return;
   snap();
-  G.teams[team].s += pts;
-  if (who) { const k = who + '|' + team; G.ps[k] = (G.ps[k] || 0) + pts; ans.st = 'right'; }
+  G.teams[team].s += pts; logPts(team, who, pts);
+  if (who) { const k = ans.id + '|' + team; G.ps[k] = (G.ps[k] || 0) + pts; ans.st = 'right'; }
   G.ev = { k: newRid(), kind: 'right', n: who, team, pts };
   if (curSeg().type === 'team' && G.qi === 0) G.control = team;
   ding(); advance(); commit(); flash();
@@ -338,6 +366,7 @@ function actWrong(){
   if (G.over) return;
   const ans = answerer();
   if (G.phase === 'answering' && ans) {
+    if (tooSoon()) return;
     snap();
     ans.st = 'wrong';
     if (!G.locked.includes(ans.team)) G.locked.push(ans.team);
@@ -349,6 +378,7 @@ function actWrong(){
     else G.phase = anyLeft ? 'open' : 'done';
     nope(); commit();
   } else if (G.phase === 'control' || G.phase === 'assigned') {
+    if (tooSoon()) return;
     snap();
     const team = G.phase === 'control' ? G.control : assignedTeam();
     G.ev = { k: newRid(), kind: 'wrong', n: '', team, pts: 0 };
@@ -356,7 +386,7 @@ function actWrong(){
   }
 }
 function actSkip(){
-  if (G.over) return;
+  if (G.over || tooSoon()) return;
   snap();
   G.ev = { k: newRid(), kind: 'skip', n: '', team: null, pts: 0 };
   // nobody won the team-question scramble: the rest of that team question isn't played
@@ -364,25 +394,25 @@ function actSkip(){
   commit();
 }
 function actClue(){
-  if (G.over || curSeg().type !== 'whoami' || G.clue >= 3) return;
+  if (G.over || curSeg().type !== 'whoami' || G.clue >= 3 || tooSoon()) return;
   snap();
   G.clue++; G.locked = []; G.order = []; G.phase = 'open'; G.rid = newRid(); G.openedAt = Date.now();
   tone(660, .07, 'sine'); commit();
 }
-function actUndo(){ const s = H.undo.pop(); if (!s) return; G = JSON.parse(s); G.ev = { k: newRid(), kind: 'undo', n: '', team: null, pts: 0 }; syncSetup(); commit(); toast('Undone'); }
+function actUndo(){ const s = H.dead ? null : H.undo.pop(); if (!s) return; saveUndo(); G = JSON.parse(s); G.ev = { k: newRid(), kind: 'undo', n: '', team: null, pts: 0 }; syncSetup(); commit(); toast('Undone'); }
+function endGame(){ if (G.over || H.dead) return; snap(); G.over = true; G.ev = null; commit(); }   // finish early: final scores on every phone
 function jumpTo(i){
-  snap(); G.seg = i; G.qi = 0; G.control = null; G.over = false; G.ev = null; newQuestion(); commit();
+  if (H.dead) return; snap(); G.seg = i; G.qi = 0; G.control = null; G.over = false; G.ev = null; newQuestion(); commit();
 }
-function adjust(team, d){ snap(); G.teams[team].s += d; commit(); }
+function adjust(team, d){ if (H.dead || !G.teams[team]) return; snap(); G.teams[team].s += d; logPts(team, 'by hand', d); commit(); }
 function flash(){ const b = $('#board'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
 
-function onBuzz(conn, d){
-  const p = H.players.get(conn.peer);
-  if (!p || G.over || p.team == null || !G.teams[p.team]) return;
+function onBuzz(p, d){
+  if (H.dead || G.over || p.team == null || !G.teams[p.team]) return;
   if (!['open', 'answering'].includes(G.phase) || d.rid !== G.rid) return;
-  if (G.locked.includes(p.team) || G.order.some(o => o.id === conn.peer)) return;
+  if (G.locked.includes(p.team) || G.order.some(o => o.id === p.pid)) return;
   const first = !answerer();
-  G.order.push({ id: conn.peer, n: p.name, team: p.team, ms: Date.now() - G.openedAt, st: first ? 'answering' : 'waiting' });
+  G.order.push({ id: p.pid, n: p.name, team: p.team, ms: Date.now() - G.openedAt, st: first ? 'answering' : 'waiting' });
   if (first) { G.phase = 'answering'; buzzSound(); flash(); } else tone(520, .08, 'triangle');
   commit();
 }
@@ -397,8 +427,12 @@ async function unlockPack(pass, quiet){
     const r = await fetch('pack.enc.json?t=' + Date.now(), { cache: 'no-store' });
     if (r.status === 404) { PK.state = 'none'; renderQ(); return false; }
     if (!r.ok) throw new Error('http ' + r.status);
-    enc = await r.json();
-  } catch (e) { PK.state = 'error'; renderQ(); return false; }
+    enc = await r.json(); if (!enc || !enc.ct) throw new Error('empty');
+    store.set('bz-pack-copy', JSON.stringify(enc));          // still locked; a spare copy for when the internet hiccups
+  } catch (e) {
+    try { enc = JSON.parse(store.get('bz-pack-copy') || 'null'); } catch (e2) { enc = null; }
+    if (!enc) { PK.state = 'error'; renderQ(); if ((PK.n = (PK.n || 0) + 1) < 8) setTimeout(() => { if (PK.state === 'error') unlockPack(store.get('bz-pack-pass') || '', true); }, 3000); return false; }
+  }
   if (!pass) { PK.state = 'locked'; renderQ(); return false; }
   try {
     if (!window.crypto || !crypto.subtle) throw new Error('no crypto');
@@ -434,8 +468,8 @@ function renderQ(){
   else {
     const n = qLabel(), q = PK.data.q[packKey()], hideA = store.get('bz-ans-hide') === '1';
     const ans = a => a ? `<div class="qans"><span class="k">Answer</span>${hideA ? '<b class="hidden">hidden</b>' : `<b>${esc(a)}</b>`}<button class="mini" id="ansTog">${hideA ? 'Show answer' : 'Hide'}</button></div>` : '';
-    if (!q && curSeg().tie) html = `<p class="qcat">Tie-breaker</p><p class="qtext none">No tie-breaker question in your pack. Ask one of your own: first correct answer wins.</p>`;
-    else if (!q) html = `<p class="qcat">${n}</p><p class="qtext none">No question written for ${n} yet. Add it to your question pack doc.</p>`;
+    if (!q && curSeg().tie) html = `<p class="qcat">It's a tie!</p><p class="qtext none">${G.fmt === 'r1' ? 'Playing Round 2 next? Tap Switch game at the top and pick it: the scores carry on. ' : ''}To break the tie now, ask a question of your own. First correct answer wins.</p><div class="lockrow"><button class="mini" id="pkEnd">Leave it as a tie</button></div>`;
+    else if (!q) html = `<p class="qcat">${n}</p><p class="qtext none">No question written for ${n} yet. Ask one of your own, or finish here.</p><div class="lockrow"><button class="mini" id="pkEnd">Finish the game here</button></div>`;
     else if (q.colors) {
       html = `${q.c ? `<p class="qcat">${esc(q.c.split('.')[0])} · showing on everyone's phone</p>` : ''}${colorBars(q.colors)}<p class="qtext">${esc(q.q)}</p>${ans(q.a)}${q.clue && !hideA ? `<p class="qnote">Extra clue: ${esc(q.clue)}</p>` : ''}`;
     }
@@ -454,38 +488,57 @@ function renderQ(){
 $('#qcard').addEventListener('click', e => {
   if (e.target.id === 'pkGo') { const v = $('#pkPass').value.trim(); if (v) unlockPack(v, false); else $('#pkPass').focus(); }
   else if (e.target.id === 'pkRetry') unlockPack(store.get('bz-pack-pass') || '', true);
+  else if (e.target.id === 'pkEnd') endGame();
   else if (e.target.id === 'ansTog') { store.set('bz-ans-hide', store.get('bz-ans-hide') === '1' ? '0' : '1'); renderQ(); }
 });
 $('#qcard').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pkPass') { e.preventDefault(); $('#pkGo').click(); } });
 
-/* Trivia Round 2: the same game carries on at Q29, keeping the team scores from Round 1 */
+/* Trivia Round 2: the same game carries on at Q29, keeping every point from Round 1 */
 function startRound2(){
   const seg = P_()[G.seg] || {};
   if (G.fmt === 'r12' && seg.round !== 1) return;   // already in Round 2 (or its tie-breaker, or finished): keep going
-  G = freshGame('r12', G.teams.map(t => ({ n: t.n, s: t.s })));
+  const early = !G.over && !seg.tie && (G.seg || G.qi) ? qLabel() : '';
+  snap();
+  G = Object.assign(freshGame('r12', G.teams.map(t => ({ n: t.n, s: t.s }))), { ps: G.ps || {}, nm: G.nm || {}, log: G.log || [] });
   G.seg = P_().findIndex(s => s.round === 2); G.qi = 0; newQuestion(); saveGame();
+  if (early) setTimeout(() => toast(`Round 2 started early. Undo goes back to Round 1 at ${early}.`), 700);
+}
+/* change how many teams are playing without losing anyone's points or the place in the game */
+function setTeamCount(n){
+  while (G.teams.length < n) G.teams.push({ n: 'Team ' + 'ABCDE'[G.teams.length], s: 0 });
+  G.teams.length = n;
+  for (const p of H.players.values()) if (p.team != null && p.team >= n) p.team = null;
+  G.locked = G.locked.filter(t => t < n); G.order = G.order.filter(o => o.team < n);
+  if (G.phase === 'answering' && !answerer()) { const nx = G.order.find(o => o.st === 'waiting'); if (nx) nx.st = 'answering'; else G.phase = 'open'; }
+  if (G.control != null && G.control >= n) { G.control = null; if (G.phase === 'control') return nextSegment(); }
+  if (curSeg().type === 'assigned' && G.qi >= segCount(curSeg())) nextSegment();
 }
 function startHost(fresh){
   show('host'); tone(1, .01, 'sine'); keepAwake();
-  H.code = (!fresh && validCode(store.get('bz-host-code') || '')) ? store.get('bz-host-code') : genCode();
-  store.set('bz-host-code', H.code);
+  const ns = night(), hosting = !!ns && ns.r === 'host', old = store.get('bz-host-code') || '';
+  H.code = hosting ? ns.c : !fresh && validCode(old) ? old : genCode();   // a game night always keeps the night's code
+  store.set('bz-host-code', H.code); H.dead = false; H.away.clear();
   if (window.Night) Night.hostPage(H.code);
   if (PK.state === 'off') unlockPack(store.get('bz-pack-pass') || '', true);
   let saved = null; try { saved = JSON.parse(store.get('bz-game-' + H.code) || 'null'); } catch(e){}
-  if (saved && saved.teams && saved.fmt) G = saved;
+  if (saved && saved.teams && saved.fmt) G = Object.assign(freshGame(saved.fmt), saved);
   else { G = freshGame('r1'); newQuestion(); }
+  H.undo = []; try { const u = JSON.parse(sessionStorage.getItem('bz-undo-' + H.code) || '[]'); if (Array.isArray(u)) H.undo = u; } catch(e){}
   // Game Night: use the teams and names picked in the lobby
-  const ns = window.Night && Night.state();
-  if (ns && ns.r === 'host') {
-    Night._loadT(); const nt = Night.teamNames();
+  if (hosting) {
+    const nt = Night.teamNames();
     if (nt) {
-      if (G.teams.length !== nt.length) { G = freshGame(G.fmt, nt.map(n => ({ n, s: 0 }))); newQuestion(); }
-      else nt.forEach((n, i) => { G.teams[i].n = n; });
+      if (G.teams.length !== nt.length) {
+        if (G.over || G.seg || G.qi || G.teams.some(t => t.s)) setTeamCount(nt.length);   // mid-game: keep the scores
+        else { G = freshGame(G.fmt, nt.map(n => ({ n, s: 0 }))); newQuestion(); }
+      }
+      nt.forEach((n, i) => { G.teams[i].n = n; });
       saveGame();
     }
   }
   if (new URLSearchParams(location.search).get('round') === '2') startRound2();
-  H.undo = [];
+  else if (hosting && ns.now && ns.now.g === 'buzz' && G.fmt === 'r12' && (P_()[G.seg] || {}).round !== 1) setTimeout(() => toast('Picking up where you left off, in Round 2'), 700);
+  $('#newRoom').classList.toggle('hide', hosting);
   const url = (window.Night && Night.joinUrl()) || (location.origin + location.pathname + '?room=' + H.code);   // during a game night, new phones join the night (and pick a team)
   $('#hCode').textContent = H.code; $('#hLink').textContent = url;
   try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
@@ -495,45 +548,53 @@ function startHost(fresh){
 function openHostPeer(){
   if (peer) { try { peer.destroy(); } catch(e){} }
   status('Opening room\u2026');
-  peer = new Peer(PREFIX + H.code, Object.assign({ debug: 0 }, window.BUZZ_PEER_OPTS));
-  peer.on('open', () => { H.idTries = 0; showErr(''); status('Live \u00b7 room ' + H.code, 'on'); });
+  const me = peer = new Peer(PREFIX + H.code);
+  const live = () => { showErr(''); status('Live \u00b7 room ' + H.code, 'on'); };
+  peer.on('open', live); peer.on('reconnected', live);
   peer.on('connection', conn => {
-    conn.on('open', () => { H.players.set(conn.peer, { conn, name: 'Player', team: null }); sendState(conn); renderHost(); });
+    conn.on('open', () => { H.players.set(conn.peer, { conn, pid: conn.peer, name: '', team: null }); });
     conn.on('data', d => onHostData(conn, d));
-    conn.on('close', () => { H.players.delete(conn.peer); renderHost(); });
-    conn.on('error', () => {});
+    conn.on('close', () => dropPlayer(conn));
   });
-  peer.on('disconnected', () => { status('Reconnecting\u2026'); setTimeout(() => { try { if (peer && !peer.destroyed) peer.reconnect(); } catch(e){} }, 1500); });
+  peer.on('disconnected', () => { status('No signal', 'off'); showErr("This device lost its connection. The game carries on by itself as soon as it's back."); });
   peer.on('error', e => {
-    if (e.type === 'unavailable-id') {
-      if (++H.idTries < 5) { status('Reclaiming room\u2026'); setTimeout(openHostPeer, 3000); }
-      else { H.idTries = 0; startHost(true); }
-    } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
-      status('Offline', 'off'); showErr("Can't reach the connection service. Check your internet \u2014 retrying\u2026");
-      setTimeout(openHostPeer, 4000);
-    }
+    if (e.type === 'taken') { H.dead = true; status('Open in another tab', 'off'); if (window.Night) Night.taken(); return; }
+    status('Offline', 'off'); showErr("The connection library didn't load. Refresh the page.");
   });
+  setTimeout(() => { if (peer === me && !me.open && !me.destroyed) showErr("Can't reach the connection service yet. Check this device's internet. Still trying\u2026"); }, 12000);
+}
+function dropPlayer(conn){
+  const p = H.players.get(conn.peer); if (!p || p.conn !== conn) return;   // that phone already has a newer connection
+  H.players.delete(conn.peer);
+  if (p.name && ![...H.players.values()].some(x => x.pid === p.pid)) H.away.set(p.pid, { name: p.name, team: p.team });
+  renderHost();
 }
 function onHostData(conn, d){
-  if (!d || typeof d !== 'object') return;
-  const p = H.players.get(conn.peer) || { conn, name: 'Player', team: null };
-  H.players.set(conn.peer, p);
-  const teamOk = t => Number.isInteger(t) && t >= 0 && t < G.teams.length;
-  if (d.t === 'hello') { p.name = clean(d.name) || 'Player'; p.team = teamOk(d.team) ? d.team : null; renderHost(); return; }
-  if (d.t === 'team') { p.team = teamOk(d.team) ? d.team : null; renderHost(); return; }
-  if (d.t === 'buzz') onBuzz(conn, d);
+  if (!d || typeof d !== 'object' || H.dead) return;
+  let p = H.players.get(conn.peer);
+  if (!p || p.conn !== conn) { p = { conn, pid: conn.peer, name: '', team: null }; H.players.set(conn.peer, p); }
+  // during a game night the lobby's team list decides who's on which team
+  const teamFor = t => { const n = window.Night ? Night.teamOf(p.pid) : null; const x = n != null ? n : t; return Number.isInteger(x) && x >= 0 && x < G.teams.length ? x : null; };
+  if (d.t === 'hello') {
+    if (typeof d.pid === 'string' && /^\w{4,24}$/.test(d.pid)) p.pid = d.pid;
+    p.name = clean(d.name) || 'Player'; p.team = teamFor(d.team);
+    H.away.delete(p.pid); (G.nm = G.nm || {})[p.pid] = p.name; renderHost(); return;
+  }
+  if (!p.name) return;
+  if (d.t === 'team') { p.team = teamFor(d.team); renderHost(); return; }
+  if (d.t === 'buzz') onBuzz(p, d);
 }
 function stateMsg(){
   const s = curSeg();
-  return { t: 'state', rid: G.rid, over: G.over, teams: G.teams.map(t => ({ n: t.n, s: t.s })),
+  return { t: 'state', rid: G.rid, over: G.over, mid: G.fmt === 'r1' && !!night(), teams: G.teams.map(t => ({ n: t.n, s: t.s })),
     seg: { title: s.title, round: s.round, type: s.type, count: segCount(s) }, qi: G.qi, qn: qNum(), ql: qLabel(), vis: visFor(), pts: curPts(),
     phase: G.phase, locked: G.locked, control: G.control, at: s.type === 'assigned' ? assignedTeam() : null, clue: G.clue,
     order: G.order.map(o => ({ id: o.id, n: o.n, team: o.team, st: o.st })), ev: G.ev };
 }
-function sendState(conn){ try { if (conn.open) conn.send(stateMsg()); } catch(e){} }
-function broadcast(){ const m = stateMsg(); for (const p of H.players.values()) { try { if (p.conn.open) p.conn.send(m); } catch(e){} } }
+function broadcast(){ if (peer && !H.dead) peer.share(stateMsg()); }   // one message for everyone; phones that miss it ask again
 
 /* host rendering */
+const cols = (el, n) => { el.style.setProperty('--n', n); el.style.setProperty('--m', n > 4 ? 3 : n); };
 function scoreCards(teams, opts){
   const top = Math.max(...teams.map(t => t.s));
   return teams.map((t, i) => `<div class="tcard${opts.out && opts.out.includes(i) ? ' out' : ''}${opts.mine === i ? ' mine' : ''}" style="background:${tc(i)}">
@@ -549,6 +610,7 @@ function setBoard(kind, lab, big, sub, color){
 function renderHost(){
   if (!G) return;
   const s = curSeg(), pts = curPts(), ans = answerer(), tn = i => (G.teams[i] || {}).n || 'Team';
+  cols($('#hScores'), G.teams.length);
   $('#hScores').innerHTML = scoreCards(G.teams, { adj: true, out: G.phase === 'answering' || G.phase === 'open' ? G.locked : [], over: G.over });
   const roundTxt = s.round ? `Round ${s.round} \u00b7 ` : '';
   const partTxt = s.type === 'team' ? (G.qi === 0 ? ' \u00b7 scramble' : ` \u00b7 part ${G.qi + 1} of ${s.count}`) :
@@ -560,7 +622,8 @@ function renderHost(){
 
   if (G.over) {
     const top = Math.max(...G.teams.map(t => t.s)), w = G.teams.filter(t => t.s === top);
-    setBoard('gold', 'Final', w.length > 1 ? "It's a tie!" : w[0].n + ' wins!', G.teams.map(t => `${t.n} ${t.s}`).join(' \u00b7 '));
+    const mid = G.fmt === 'r1' && !!night();                 // Round 2 is still to come
+    setBoard('gold', mid ? 'End of Round 1' : 'Final', w.length > 1 ? "It's a tie!" : w[0].n + (mid ? ' leads!' : ' wins!'), G.teams.map(t => `${t.n} ${t.s}`).join(' \u00b7 ') + (mid ? '. Switch to Round 2 to carry on' : ''));
   } else if (G.phase === 'answering' && ans) {
     setBoard('gold', 'Answering for ' + pts, ans.n, tn(ans.team) + (G.order[0] === ans ? ` \u00b7 buzzed in ${secs(ans.ms)}` : ' \u00b7 rebound'));
   } else if (G.phase === 'open') {
@@ -591,47 +654,53 @@ function renderHost(){
   // jump list
   let n = 1;
   const pl = P_();
-  const opts = pl.map((sg, i) => { const lab = `${sg.count < 999 ? 'Q' + n + ' \u00b7 ' : ''}${sg.round ? 'R' + sg.round + ' ' : ''}${sg.title}`; n += sg.count; return `<option value="${i}"${i === G.seg ? ' selected' : ''}>${esc(lab)}</option>`; }).join('');
-  if ($('#jump').dataset.k !== G.fmt + G.seg) { $('#jump').innerHTML = opts; $('#jump').dataset.k = G.fmt + G.seg; }
+  const opts = pl.map((sg, i) => { const lab = `${sg.count < 999 && !sg.tie ? 'Q' + n + ' \u00b7 ' : ''}${sg.round ? 'R' + sg.round + ' ' : ''}${sg.title}`; n += sg.count; return `<option value="${i}"${i === G.seg ? ' selected' : ''}>${esc(lab)}</option>`; }).join('') + `<option value="end"${G.over ? ' selected' : ''}>\ud83c\udfc1 Finish now (final scores)</option>`;
+  const jk = G.fmt + G.seg + G.over;
+  if ($('#jump').dataset.k !== jk) { $('#jump').innerHTML = opts; $('#jump').dataset.k = jk; }
 
-  // roster
-  const list = [...H.players.values()];
-  $('#pCount').textContent = list.length ? `(${list.length})` : '';
+  // roster: everyone connected, plus phones that dropped off (they come back by themselves)
+  const seen = new Set(), list = [];
+  for (const p of [...H.players.values()].reverse()) if (p.name && !seen.has(p.pid)) { seen.add(p.pid); list.push({ pid: p.pid, name: p.name, team: p.team, on: true }); }
+  for (const [pid, a] of H.away) if (!seen.has(pid)) list.push({ pid, name: a.name, team: a.team, on: false });
+  list.sort((a, b) => a.name.localeCompare(b.name));
+  const on = list.filter(p => p.on).length, off = list.length - on;
+  $('#pCount').textContent = list.length ? `(${on}${off ? `, ${off} away` : ''})` : '';
+  const tag = (p, i) => `<span class="${p.on ? '' : 'off'}"${p.on ? '' : ' title="Phone asleep or offline"'}>${esc(p.name)}${i != null ? ' \u00b7 ' + esc((G.ps || {})[p.pid + '|' + i] || 0) : ''}${p.on ? '' : ' \u00b7 away'}</span>`;
   const groups = G.teams.map((t, i) => ({ n: t.n, i, ps: list.filter(p => p.team === i) }));
   const none = list.filter(p => p.team == null || !G.teams[p.team]);
-  $('#roster').innerHTML = list.length ? groups.map(g => `<div class="rteam"><b><span class="sw" style="background-color:${tc(g.i)}"></span>${esc(g.n)}</b><div>${g.ps.map(p => `<span>${esc(p.name)} \u00b7 ${esc(G.ps[p.name + '|' + g.i] || 0)}</span>`).join('') || '<span class="note">nobody yet</span>'}</div></div>`).join('')
-    + (none.length ? `<div class="rteam"><b>Picking a team</b><div>${none.map(p => `<span>${esc(p.name)}</span>`).join('')}</div></div>` : '')
+  $('#roster').innerHTML = list.length ? groups.map(g => `<div class="rteam"><b><span class="sw" style="background-color:${tc(g.i)}"></span>${esc(g.n)}</b><div>${g.ps.map(p => tag(p, g.i)).join('') || '<span class="note">nobody yet</span>'}</div></div>`).join('')
+    + (none.length ? `<div class="rteam"><b>Picking a team</b><div>${none.map(p => tag(p, null)).join('')}</div></div>` : '')
     : '<span class="note">Waiting for players \u2014 share the code or QR</span>';
+  // every score change, newest first
+  const log = G.log || [];
+  $('#hLog').innerHTML = log.length ? log.slice(-80).reverse().map(l => `<li><b>${esc(l.q)}</b><span class="sw" style="background:${tc(l.team)}"></span><span class="nm">${esc(tn(l.team))}${l.n ? ` <small>${esc(l.n)}</small>` : ''}</span><span class="t">${l.pts > 0 ? '+' : '\u2212'}${esc(Math.abs(l.pts))}</span></li>`).join('') : '<li class="note">No points yet</li>';
 }
 
 /* setup */
 function syncSetup(){
   $('#fmt').value = G.fmt; $('#nTeams').value = String(G.teams.length);
-  $('#tNames').innerHTML = G.teams.map((t, i) => `<label>Team ${i + 1} name<input type="text" maxlength="20" data-tn="${i}" value="${esc(t.n)}"></label>`).join('');
+  $('#nTeams').closest('label').classList.toggle('hide', !!(window.Night && Night.teamsOn()));   // during a game night the lobby sets the teams
+  $('#tNames').innerHTML = G.teams.map((t, i) => `<label>Team ${i + 1} name<input type="text" maxlength="24" data-tn="${i}" value="${esc(t.n)}"></label>`).join('');
 }
-$('#tNames').addEventListener('input', e => { const i = +e.target.dataset.tn; if (!G.teams[i]) return; G.teams[i].n = clean(e.target.value) || 'Team ' + 'ABCDE'[i]; saveGame(); broadcast(); renderHost(); });
+$('#tNames').addEventListener('input', e => { const i = +e.target.dataset.tn; if (!G.teams[i]) return; G.teams[i].n = clean(e.target.value, 24) || 'Team ' + 'ABCDE'[i]; saveGame(); broadcast(); renderHost();
+  if (window.Night && Night.teamsOn()) { const T = JSON.parse(JSON.stringify(Night.T)); T.names[i] = G.teams[i].n; Night.setT(T); } });   // keep the lobby's copy the same
 $('#nTeams').addEventListener('change', () => {
-  const n = +$('#nTeams').value; snap();
-  while (G.teams.length < n) G.teams.push({ n: 'Team ' + 'ABCDE'[G.teams.length], s: 0 });
-  G.teams.length = n;
-  for (const p of H.players.values()) if (p.team != null && p.team >= n) p.team = null;
-  G.locked = G.locked.filter(t => t < n); if (G.control != null && G.control >= n) G.control = null;
-  syncSetup(); commit();
+  snap(); setTeamCount(+$('#nTeams').value); syncSetup(); commit();
 });
-$('#fmt').addEventListener('change', () => { snap(); const teams = G.teams.map(t => ({ n: t.n, s: 0 })); G = freshGame($('#fmt').value, teams); newQuestion(); commit(); toast('Format changed \u2014 scores reset'); });
+$('#fmt').addEventListener('change', () => { snap(); const teams = G.teams.map(t => ({ n: t.n, s: 0 })); G = freshGame($('#fmt').value, teams); newQuestion(); commit(); toast('Format changed and scores reset. Tap Undo to go back.'); });
 let resetArm = 0;
 $('#resetGame').addEventListener('click', () => {
   if (Date.now() - resetArm > 3000) { resetArm = Date.now(); $('#resetGame').textContent = 'Tap again to confirm'; setTimeout(() => $('#resetGame').textContent = 'Start a new game (scores to 0)', 3000); return; }
   snap(); const teams = G.teams.map(t => ({ n: t.n, s: 0 })); G = freshGame(G.fmt, teams); newQuestion(); commit();
   $('#resetGame').textContent = 'Start a new game (scores to 0)'; resetArm = 0; toast('New game \u2014 scores reset');
 });
-$('#newRoom').addEventListener('click', e => { e.preventDefault(); H.players.clear(); startHost(true); });
+$('#newRoom').addEventListener('click', e => { e.preventDefault(); H.players.clear(); H.away.clear(); startHost(true); });
 $('#aRight').addEventListener('click', actCorrect);
 $('#aWrong').addEventListener('click', actWrong);
 $('#aSkip').addEventListener('click', actSkip);
 $('#aClue').addEventListener('click', actClue);
 $('#undo').addEventListener('click', actUndo);
-$('#jump').addEventListener('change', () => jumpTo(+$('#jump').value));
+$('#jump').addEventListener('change', () => $('#jump').value === 'end' ? endGame() : jumpTo(+$('#jump').value));
 $('#hScores').addEventListener('click', e => { const b = e.target.closest('[data-adj]'); if (b) adjust(+b.dataset.adj, +b.dataset.d); });
 $('#copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('#hLink').textContent); $('#copy').textContent = 'Copied!'; }
@@ -640,46 +709,63 @@ $('#copy').addEventListener('click', async () => {
 });
 
 /* ===================== PLAYER ===================== */
-const P = { code: '', name: '', team: null, conn: null, S: null, pending: null, retry: null, tries: 0, lastEv: null };
-const myId = () => peer && peer.id;
+const P = { code: '', name: '', pid: '', team: null, conn: null, up: false, S: null, pending: null, retry: null, tries: 0, lastEv: null };
+const myId = () => P.pid;   // the same after a reload, so points and your place in line stay yours
 
 function startPlayer(code, name){
   P.code = code; P.name = name; store.set('bz-name', name);
+  P.pid = window.Night ? Night.phoneId() : 'p' + Math.random().toString(36).slice(2, 11);
   const t = parseInt(store.get('bz-team-' + code), 10); P.team = Number.isInteger(t) ? t : null;
   show('play'); tone(1, .01, 'sine'); keepAwake();
   history.replaceState(null, '', location.pathname + '?room=' + code + '#play');
   status('Connecting\u2026');
   if (peer) { try { peer.destroy(); } catch(e){} }
-  peer = new Peer(Object.assign({ debug: 0 }, window.BUZZ_PEER_OPTS));
+  peer = new Peer();
   peer.on('open', connectToHost);
-  peer.on('disconnected', () => { setTimeout(() => { try { if (peer && !peer.destroyed) peer.reconnect(); } catch(e){} }, 1500); });
+  peer.on('hostup', connectToHost);                       // the host's screen just came (back) on
+  peer.on('disconnected', () => { P.up = false; status('No signal', 'off'); renderPlay(); });
+  peer.on('reconnected', () => { if (P.conn && P.conn.open) { P.up = true; status('Live \u00b7 room ' + P.code, 'on'); renderPlay(); } else connectToHost(); });
   peer.on('error', e => {
     if (e.type === 'peer-unavailable') {
-      P.S = null; renderPlay(); status('Looking for room\u2026', 'off');
-      $('#pState').textContent = `Can't find room ${code}`;
-      $('#pSub').textContent = 'Check the code, or wait for the host to open the game. Retrying\u2026';
+      status(P.S ? 'Waiting for the host\u2026' : 'Looking for room\u2026', 'off'); renderPlay();
+      if (!P.S) { $('#pState').textContent = `Can't find room ${code}`; $('#pSub').textContent = 'Check the code, or wait for the host to open the game. Retrying\u2026'; }
       scheduleRetry();
-    } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { status('Offline', 'off'); scheduleRetry(); }
+    } else { status('Offline', 'off'); showErr("The connection library didn't load. Refresh the page."); }
   });
+  if (window.Night) { Night.onChange(syncTeam); syncTeam(); }
+  renderPlay();
+}
+/* during a game night, the team picked in the lobby is the one that counts */
+function syncTeam(){
+  const st = night(); if (!st || st.r !== 'play') return;
+  const t = Night.myTeam(); if (t == null || t === P.team) return;
+  P.team = t; store.set('bz-team-' + P.code, String(t));
+  if (P.conn && P.conn.open) P.conn.send({ t: 'team', team: t });
   renderPlay();
 }
 function scheduleRetry(){
   if (P.retry) return;
-  P.retry = setTimeout(() => { P.retry = null; if (peer && peer.open) connectToHost(); else if (peer && peer.disconnected && !peer.destroyed) { try { peer.reconnect(); } catch(e){} } }, Math.min(2000 + P.tries++ * 500, 6000));
+  P.retry = setTimeout(() => { P.retry = null; connectToHost(); }, P.tries++ ? Math.min(700 * P.tries, 3000) : 150 + Math.random() * 350);
 }
 function connectToHost(){
-  if (P.conn) { try { P.conn.close(); } catch(e){} }
-  const conn = peer.connect(PREFIX + P.code, { reliable: true });
-  P.conn = conn;
-  conn.on('open', () => { P.tries = 0; status('Live \u00b7 room ' + P.code, 'on'); conn.send({ t: 'hello', name: P.name, team: P.team }); });
-  conn.on('data', d => { if (d && d.t === 'state' && typeof d.rid === 'string' && Array.isArray(d.teams)) { onState(d); } });
-  conn.on('close', () => { if (P.conn !== conn) return; P.S = null; status('Reconnecting\u2026'); renderPlay(); scheduleRetry(); });
-  conn.on('error', () => {});
+  if (P.conn && P.conn.open) return;
+  clearTimeout(P.retry); P.retry = null;
+  const old = P.conn, conn = P.conn = peer.connect(PREFIX + P.code); if (old) old.close();
+  conn.on('open', () => {
+    if (P.conn !== conn) return;
+    P.tries = 0; P.up = true; status('Live \u00b7 room ' + P.code, 'on');
+    conn.send({ t: 'hello', name: P.name, team: P.team, pid: P.pid });
+    if (P.pending && Date.now() - P.pending.at < 5000) conn.send({ t: 'buzz', rid: P.pending.rid });   // buzzed just as the signal dropped: it still counts
+    renderPlay();
+  });
+  conn.on('data', d => { if (P.conn === conn && d && d.t === 'state' && typeof d.rid === 'string' && Array.isArray(d.teams)) onState(d); });
+  conn.on('close', () => { if (P.conn !== conn) return; P.up = false; status('Reconnecting\u2026'); renderPlay(); scheduleRetry(); });
 }
 function onState(S){
   const first = !P.S;
   P.S = S;
   if (P.team != null && !S.teams[P.team]) P.team = null;
+  if (P.pending && P.pending.rid !== S.rid) P.pending = null;
   const ev = S.ev;
   if (ev && ev.k !== P.lastEv) {
     if (!first) {
@@ -699,16 +785,19 @@ function pickTeam(i){
 }
 function buzz(){
   const S = P.S;
-  if (!S || !canBuzz(S) || !P.conn || !P.conn.open) return;
-  P.pending = S.rid;
-  try { P.conn.send({ t: 'buzz', rid: S.rid }); } catch(e){}
+  if (!S || !P.up || !canBuzz(S) || !P.conn || !P.conn.open) return;
+  const rid = S.rid; P.pending = { rid, at: Date.now() };
+  P.conn.send({ t: 'buzz', rid });                        // repeated until the host confirms it got it
+  setTimeout(() => {                                      // the host has it but didn't count it (a teammate was wrong first, say): let them see where things stand
+    if (P.pending && P.pending.rid === rid && P.up && P.S && P.S.rid === rid && !P.S.order.some(o => o.id === myId())) { P.pending = null; renderPlay(); }
+  }, 2500);
   tone(740, .12);
   try { navigator.vibrate && navigator.vibrate(60); } catch(e){}
   renderPlay();
 }
 function canBuzz(S){
   if (S.over || P.team == null || !['open', 'answering'].includes(S.phase)) return false;
-  if (S.locked.includes(P.team) || P.pending === S.rid) return false;
+  if (S.locked.includes(P.team) || (P.pending && P.pending.rid === S.rid)) return false;
   if (S.order.some(o => o.id === myId())) return false;
   const ans = S.order.find(o => o.st === 'answering');
   return !(ans && ans.team === P.team);
@@ -722,11 +811,12 @@ function renderPlay(){
   const S = P.S, d = $('#dome');
   const tn = i => S && S.teams[i] ? S.teams[i].n : 'Team';
   $('#pName').innerHTML = `${P.team != null && S ? `<span class="sw" style="background:${tc(P.team)}"></span>` : ''}${esc(P.name)}${P.team != null && S ? ' \u00b7 ' + esc(tn(P.team)) : ''}`;
+  if (S) cols($('#pScores'), S.teams.length);
   $('#pScores').innerHTML = S ? scoreCards(S.teams, { mine: P.team, out: S.locked, over: S.over }) : '';
   const needPick = S && P.team == null;
   $('#pick').classList.toggle('hide', !needPick);
   d.classList.toggle('hide', !!needPick);
-  $('#switchTeam').classList.toggle('hide', !S || needPick);
+  $('#switchTeam').classList.toggle('hide', !S || needPick || !!(night() && Night.teamsOn()));   // teams are set in the lobby on a game night
   if (needPick) {
     $('#pick').innerHTML = S.teams.map((t, i) => `<button data-pick="${i}" style="background:${tc(i)}">${esc(t.n)}</button>`).join('');
     $('#pState').textContent = 'Pick your team'; $('#pSub').textContent = '\u00a0'; $('#pSeg').textContent = '\u00a0';
@@ -739,7 +829,7 @@ function renderPlay(){
     const mine = S.order.find(o => o.id === myId()), ans = S.order.find(o => o.st === 'answering');
     if (S.over) {
       const top = Math.max(...S.teams.map(t => t.s)), w = S.teams.filter(t => t.s === top);
-      label = 'FINAL'; st = w.length > 1 ? "It's a tie!" : w[0].n + ' wins!'; sub = S.teams.map(t => `${t.n} ${t.s}`).join(' \u00b7 ');
+      label = S.mid ? 'DONE' : 'FINAL'; st = w.length > 1 ? "It's a tie!" : S.mid ? w[0].n + ' leads after Round 1' : w[0].n + ' wins!'; sub = S.teams.map(t => `${t.n} ${t.s}`).join(' \u00b7 ');
       if (w.length === 1 && S.teams[P.team] === w[0]) cls = 'won';
     } else if (S.phase === 'control' || S.phase === 'assigned') {
       const t = S.phase === 'control' ? S.control : S.at;
@@ -750,18 +840,19 @@ function renderPlay(){
     else if (mine && mine.st === 'wrong') { label = 'MISSED'; st = 'Not quite'; sub = 'It goes to the other team on the rebound.'; }
     else if (S.locked.includes(P.team)) { label = 'OUT'; st = 'Your team is out on this one'; sub = 'Wait for the next question.'; }
     else if (ans && ans.team === P.team) { label = 'WAIT'; st = `${ans.n} is answering`; sub = 'For your team \u2014 fingers crossed.'; }
-    else if (P.pending === S.rid && !mine) { cls = 'won'; label = '\u2026'; st = 'Buzzed!'; sub = 'Waiting for the host\u2026'; }
+    else if (P.pending && P.pending.rid === S.rid && !mine) { cls = 'won'; label = '\u2026'; st = 'Buzzed!'; sub = 'Waiting for the host\u2026'; }
     else if (canBuzz(S)) {
       cls = 'ready'; label = 'BUZZ'; st = S.locked.length ? 'Rebound \u2014 your chance!' : 'Buzzers open';
       sub = ans ? `${ans.n} is answering \u2014 buzz to get in line.` : 'Tap the button or press space.';
     } else { st = S.phase === 'done' ? 'Nobody got it' : 'Waiting for the next question'; sub = '\u00a0'; }
+    if (!P.up) { cls = 'idle'; label = 'WAIT'; small = ''; st = 'Reconnecting\u2026'; sub = 'Hang tight. Your points are safe.'; }   // keep the scores on screen while the signal's out
   } else $('#pSeg').textContent = '\u00a0';
   const vis = S && !S.over && S.vis && S.vis.colors ? S.vis : null;   // team colours for this question
   const vhtml = vis ? `<p class="pvq">Whose colours?${vis.hint ? ' \u00b7 ' + esc(vis.hint) : ''}</p>${colorBars(vis.colors)}` : '';
-  $('#pVis').classList.toggle('hide', !vis);
+  $('#pVis').classList.toggle('hide', !vis); $('#vPlay').classList.toggle('vis', !!vis);
   if ($('#pVis').dataset.h !== vhtml) { $('#pVis').dataset.h = vhtml; $('#pVis').innerHTML = vhtml; }
   if (S || $('#pState').textContent === 'Connecting\u2026') { $('#pState').textContent = st; $('#pSub').textContent = sub; }
-  d.className = 'dome ' + cls; d.disabled = cls !== 'ready';
+  d.className = 'dome ' + cls; d.disabled = cls !== 'ready'; d.dataset.q = S ? S.rid : '';
   d.innerHTML = esc(label) + (small ? `<small>${esc(small)}</small>` : '');
 }
 
@@ -792,7 +883,12 @@ $('#name').value = clean(store.get('bz-name')) || '';
 if (validCode(room)) $('#code').value = room;
 if (location.hash === '#host') startHost(false);
 else if (location.hash === '#play' && validCode(room) && clean(store.get('bz-name'))) startPlayer(room, clean(store.get('bz-name')));
-else { show('land'); if (validCode(room)) $('#name').focus(); }
+else {
+  show('land'); if (validCode(room)) $('#name').focus();
+  // already in a game night that's running (they tapped the title, say): go straight back in. An old, finished night just shows the join screen.
+  const was = night();
+  if (was && was.r === 'play' && !validCode(room)) Night.onChange(() => { if (mode === 'land' && Night.hostAt && (document.activeElement || {}).tagName !== 'INPUT') startPlayer(was.c, was.n); });
+}
 }
 </script>
 </body>

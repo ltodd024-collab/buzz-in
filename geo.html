@@ -13,6 +13,7 @@
 --bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
 --line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
 --red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0);--ok:#1f9d55}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#1a1517;--muted:#6b6265;--line:#ebe4e5;--card:#f7f2f2;--teal:#0f6d70}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 button,input{font:inherit}
@@ -40,7 +41,7 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 .land{max-width:520px}
 /* photo + map */
 .photo{position:relative;background:#111;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;aspect-ratio:16/10}
-.photo img{width:100%;height:100%;object-fit:cover}
+.photo img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;width:100%;height:100%;object-fit:cover}
 .photo .tag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.7);color:#fff;font-weight:700;padding:4px 10px;border-radius:8px;font-size:14px}
 .photo .empty{color:#bbb;padding:20px;text-align:center}
 .map{height:52vh;min-height:300px;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
@@ -73,7 +74,11 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 .board .rd{color:var(--muted);font-weight:400;font-size:13px;white-space:nowrap}
 .board li.me .nm{color:var(--red)}
 .board .off{opacity:.45}
-/* player */
+.teamsb li{font-size:18px}.teamsb .pts{font-weight:700}
+/* the map keeps its own layers to itself, so menus and buttons can sit on top of it */
+.map{position:relative;z-index:0}
+/* player: the lock-in button stays in reach under the map */
+#pLock{position:sticky;bottom:12px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.25)}#pLock:disabled{opacity:1;background:var(--card);color:var(--muted);border-color:var(--line);box-shadow:none}
 .pl{max-width:640px;margin:0 auto;display:grid;gap:12px}
 .res{border-radius:16px;padding:14px;text-align:center;font-weight:700;background:var(--card)}
 .res .big{font:400 clamp(26px,7vw,40px)/1.05 "Bowlby One",Impact,sans-serif;display:block}
@@ -83,11 +88,11 @@ body.tv .band{max-width:1600px}
 .tvgrid .photo{aspect-ratio:auto;height:68vh}
 .tvgrid .map{height:68vh}
 @media(max-width:820px){.host,.tvgrid{grid-template-columns:minmax(0,1fr)}.acts{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.top h1{font-size:18px}.chip{font-size:12px;padding:4px 10px}.map{height:46vh}}
+@media(max-width:600px){.top h1{font-size:18px}.chip{font-size:12px;padding:4px 10px}.map{height:42vh;min-height:230px}}
 </style>
 </head>
 <body>
-<header class="top"><h1>Where in the World?</h1><span class="chip"><span class="dot" id="dot"></span><span id="conn">Ready</span></span><a href="./">Buzz In</a></header>
+<header class="top"><h1>Where in the World?</h1><span class="chip"><span class="dot" id="dot"></span><span id="conn">Ready</span></span><a href="./" class="hide">Host menu</a></header>
 <main class="band">
   <p class="warn hide" id="err"></p>
 
@@ -125,7 +130,7 @@ body.tv .band{max-width:1600px}
         </div>
         <p class="link" id="hLink"></p>
         <p class="note" style="margin:0">TV: open this page on the TV, enter the code and tap <b>TV screen</b>.</p>
-        <div><h3>Scores</h3><ul class="board" id="hBoard"></ul></div>
+        <div><h3>Scores</h3><div id="hTeams"></div><ul class="board" id="hBoard"></ul></div>
         <button class="btn small" id="hReset">New game (scores to 0)</button>
       </aside>
     </div>
@@ -139,7 +144,7 @@ body.tv .band{max-width:1600px}
     <div class="map" id="pMap"></div>
     <p class="note" id="pHint" style="margin:0;text-align:center">Tap the map to drop your pin. Pinch to zoom.</p>
     <button class="btn ok" id="pLock" disabled style="min-height:56px">Lock in my guess</button>
-    <div><h3>Scores</h3><ul class="board" id="pBoard"></ul></div>
+    <div><h3>Scores</h3><div id="pTeams"></div><ul class="board" id="pBoard"></ul></div>
   </section>
 
   <!-- TV -->
@@ -153,19 +158,19 @@ body.tv .band{max-width:1600px}
       <div style="display:grid;gap:14px">
         <div class="ans hide" id="tAns"><span>It was</span><span class="big" id="tAnsN"></span></div>
         <p class="note" id="tSub" style="margin:0;font-size:18px"></p>
-        <div><h2>Scores</h2><ul class="board" id="tBoard"></ul></div>
+        <div><h2>Scores</h2><div id="tTeams"></div><ul class="board" id="tBoard"></ul></div>
       </div>
     </div>
   </section>
 </main>
 
-<script src="mqtt.min.js?v=15"></script>
-<script src="relay.js?v=15"></script>
-<script src="peer-mqtt.js?v=15"></script>
-<script src="hub.js?v=15"></script>
-<script src="qrcode.js?v=15"></script>
-<script src="leaflet.js?v=15"></script>
-<script src="topojson-client.min.js?v=15"></script>
+<script src="mqtt.min.js?v=16"></script>
+<script src="relay.js?v=16"></script>
+<script src="peer-mqtt.js?v=16"></script>
+<script src="hub.js?v=16"></script>
+<script src="qrcode.js?v=16"></script>
+<script src="leaflet.js?v=16"></script>
+<script src="topojson-client.min.js?v=16"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-geo-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', MAXPTS = 5000;
@@ -207,7 +212,6 @@ const clean = s => String(s ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim();
 const store = { get(k){ try { return localStorage.getItem(k) } catch(e){ return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch(e){} } };
 const validCode = c => /^[A-Z]{4}$/.test(c);
 const genCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
-const peerOpts = () => Object.assign({ debug: 0 }, window.BUZZ_PEER_OPTS);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function status(t, c){ $('#conn').textContent = t; $('#dot').className = 'dot ' + (c || ''); }
 function showErr(t){ $('#err').textContent = t || ''; $('#err').classList.toggle('hide', !t); }
@@ -220,7 +224,9 @@ function km(a, b){
 const points = d => Math.round(MAXPTS * Math.exp(-d / 2000));
 const fmtKm = d => d < 1 ? `${Math.round(d * 1000)} m` : d < 100 ? `${d.toFixed(1)} km` : `${Math.round(d).toLocaleString()} km`;
 const fmtPts = p => Number(p || 0).toLocaleString();
-const colorOf = (n, names) => COLORS[Math.max(0, names.indexOf(n)) % COLORS.length];
+const TEAMC = (window.Night && Night.COLORS) || COLORS;
+// a player's colour: their team's when teams are on, otherwise their own (by the order they joined, so it never changes mid-game)
+const colorOf = (id, S) => S.teams && S.team[id] != null ? TEAMC[S.team[id]] || '#777' : COLORS[Math.max(0, S.ids.indexOf(id)) % COLORS.length];
 function setPhoto(pfx, src, tag, empty){
   const img = $(pfx + 'Img');
   if (src) { if (img.getAttribute('src') !== src) img.src = src; img.classList.remove('hide'); $(pfx + 'Empty').classList.add('hide'); }
@@ -232,51 +238,64 @@ function makeMap(el){
   if (typeof L === 'undefined') return null;
   const m = L.map(el, { preferCanvas: true, minZoom: 1, maxZoom: 9, zoomSnap: .5, maxBounds: [[-90, -240], [90, 240]], maxBoundsViscosity: .8 }).setView([25, 0], 1.5);
   m.attributionControl.setPrefix(false); m.attributionControl.addAttribution('Borders: Natural Earth');
-  getBorders().then(fc => { L.geoJSON(fc, { interactive: false, style: { color: '#6f6a64', weight: 1, fillColor: '#f4efe4', fillOpacity: 1 } }).addTo(m); }).catch(() => {});
+  getBorders().then(fc => { L.geoJSON(fc, { interactive: false, style: { color: '#6f6a64', weight: 1, fillColor: '#f4efe4', fillOpacity: 1 } }).addTo(m).bringToBack(); }).catch(() => {});
   return m;
 }
 function setLabels(){}
 const pinIcon = c => L.divIcon({ className: '', html: `<div class="pin" style="background:${c}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
 const starIcon = () => L.divIcon({ className: '', html: '<div class="star">★</div>', iconSize: [26, 26], iconAnchor: [13, 15] });
 // draw the reveal on a map: the real spot, each guess, lines between them
-function drawReveal(m, R, names, me){
-  if (!m || !R) return;
-  if (m._bzGroup) m._bzGroup.remove();
-  const g = L.layerGroup().addTo(m), pts = [[R.lat, R.lng]];
-  L.marker([R.lat, R.lng], { icon: starIcon(), zIndexOffset: 1000 }).addTo(g).bindTooltip(R.name, { permanent: true, direction: 'top', className: 'plabel', offset: [0, -12] });
-  for (const q of R.guesses) {
-    if (me && q.n !== me && R.onlyMe) continue;
+function drawReveal(m, S){
+  const R = S && S.reveal; if (!m || !R) return;
+  const key = S.round + '|' + S.ask + '|' + JSON.stringify(R.guesses);
+  if (m._bzKey === key && m._bzGroup) return;                          // already up: don't yank the map around while people are zooming in
+  m._bzKey = key; if (m._bzGroup) m._bzGroup.remove();
+  const g = L.layerGroup().addTo(m), pts = [[R.lat, R.lng]], crowd = R.guesses.length > 9;
+  L.marker([R.lat, R.lng], { icon: starIcon(), zIndexOffset: 1000 }).addTo(g).bindTooltip(esc(R.name), { permanent: true, direction: 'top', className: 'plabel', offset: [0, -12] });
+  R.guesses.forEach((q, i) => {
     let lng = q.lng; while (lng - R.lng > 180) lng -= 360; while (R.lng - lng > 180) lng += 360; // draw the short way round
-    const c = colorOf(q.n, names);
+    const c = colorOf(q.id, S);
     L.polyline([[R.lat, R.lng], [q.lat, lng]], { color: c, weight: 3, dashArray: '6 6', opacity: .9 }).addTo(g);
-    L.marker([q.lat, lng], { icon: pinIcon(c) }).addTo(g).bindTooltip(`${q.n} · ${fmtKm(q.km)}`, { permanent: true, direction: 'right', className: 'plabel', offset: [10, 0] });
+    L.marker([q.lat, lng], { icon: pinIcon(c) }).addTo(g).bindTooltip(`${esc(S.who[q.id] || 'Player')} · ${esc(fmtKm(q.km))}`, { permanent: !crowd || i < 5, direction: 'right', className: 'plabel', offset: [10, 0] });   // a big crowd: name the five closest, the rest on tap
     pts.push([q.lat, lng]);
-  }
+  });
   m._bzGroup = g;
   setTimeout(() => { m.invalidateSize(); if (pts.length > 1) m.fitBounds(pts, { padding: [50, 50], maxZoom: 9 }); else m.setView(pts[0], 6); }, 60);
 }
+function clearReveal(m){ if (m && m._bzGroup) { m._bzGroup.remove(); m._bzGroup = null; } if (m) m._bzKey = ''; }
 
 /* ===================== HOST ===================== */
-const H = { code: '', peer: null, conns: new Map(), tries: 0, pool: [], map: null };
+const H = { code: '', peer: null, conns: new Map(), pool: [], map: null, act: 0, dead: false };
+const freshG = () => ({ v: 2, code: '', order: [], oi: 0, phase: 'idle', round: 1, ask: 0, res: {}, guesses: {}, used: [], who: {}, team: {} });
 let G;
 try { G = JSON.parse(store.get('bz-geo') || 'null'); } catch(e) { G = null; }
-if (!G || !G.res) G = { order: [], oi: 0, phase: 'idle', round: 1, res: {}, guesses: {}, used: [] };
-// res[round] = { name: {km, pts} } · guesses = this round's pins {name: {lat,lng,at}}
-const saveG = () => store.set('bz-geo', JSON.stringify(G));
-const online = () => [...H.conns.values()].filter(p => p.role === 'player' && p.conn.open).map(p => p.name);
-function totals(){ const s = {}; for (const r in G.res) for (const [n, v] of Object.entries(G.res[r])) s[n] = (s[n] || 0) + v.pts; return s; }
-function boardList(){
-  const t = totals(), last = G.phase === 'reveal' ? (G.res[G.round] || {}) : {}, names = new Set([...Object.keys(t), ...online()]);
-  return [...names].map(n => ({ n, s: t[n] || 0, r: last[n] ? last[n].pts : null, on: online().includes(n) })).sort((a, b) => b.s - a.s || a.n.localeCompare(b.n));
+if (!G || !G.res || G.v !== 2) G = freshG();
+// Everything is kept by phone id, so a player who reloads or drops off keeps their points.
+// res[round] = { id: {km, pts} } · guesses = this round's pins {id: {lat, lng}} · who = names · team = team numbers (when teams are on)
+const saveG = () => { if (!H.dead) store.set('bz-geo', JSON.stringify(G)); };
+const online = () => { const ids = []; for (const p of H.conns.values()) if (p.role === 'player' && p.id && p.conn.open && !ids.includes(p.id)) ids.push(p.id); return ids; };
+function totals(){ const s = {}; for (const r in G.res) for (const [id, v] of Object.entries(G.res[r])) s[id] = (s[id] || 0) + v.pts; return s; }
+/* team score: each round, the average of that team's guesses (so a big team has no edge over a small one) */
+function teamBoard(){
+  const names = window.Night && Night.state() && Night.state().r === 'host' ? Night.teamNames() : null; if (!names) return null;
+  for (const id in G.who) { const t = Night.teamOf(id); if (t != null) G.team[id] = t; }
+  const avg = r => names.map((_, i) => { const p = Object.entries(G.res[r] || {}).filter(([id]) => G.team[id] === i).map(([, v]) => v.pts); return p.length ? Math.round(p.reduce((a, b) => a + b, 0) / p.length) : 0; });
+  const sum = names.map(() => 0); for (const r in G.res) avg(r).forEach((v, i) => { sum[i] += v; });
+  const last = G.phase === 'reveal' ? avg(G.round) : null;
+  return names.map((n, i) => ({ n, i, s: sum[i], r: last ? last[i] : null }));
 }
-const allNames = () => boardList().map(r => r.n).sort();
+function boardList(){
+  const t = totals(), last = G.phase === 'reveal' ? (G.res[G.round] || {}) : {}, on = online(), ids = new Set([...Object.keys(t), ...on]);
+  return [...ids].map(id => ({ id, n: G.who[id] || 'Player', s: t[id] || 0, r: last[id] ? last[id].pts : null, on: on.includes(id) })).sort((a, b) => b.s - a.s || a.n.localeCompare(b.n));
+}
 const cur = () => H.pool[G.order[G.oi]];
+const tooSoon = () => { const t = Date.now(); if (H.dead || t - H.act < 500) return true; H.act = t; return false; };   // a double tap counts once
 
 async function loadPlaces(){
   const items = PLACES.map(s => { const [a, t] = s.split('|'); return { name: a, title: t || a }; }), out = [];
   for (let i = 0; i < items.length; i += 45) {
     const chunk = items.slice(i, i + 45);
-    const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Ccoordinates&piprop=thumbnail%7Cname&pithumbsize=1400&pilicense=free&colimit=max&titles=' + encodeURIComponent(chunk.map(x => x.title).join('|'));
+    const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Ccoordinates&piprop=thumbnail%7Cname&pithumbsize=1280&pilicense=free&colimit=max&titles=' + encodeURIComponent(chunk.map(x => x.title).join('|'));
     const r = await fetch(url); if (!r.ok) throw new Error('http ' + r.status);
     const q = (await r.json()).query || {};
     const fwd = {}; for (const m of [...(q.normalized || []), ...(q.redirects || [])]) fwd[m.from] = m.to;
@@ -291,177 +310,214 @@ async function loadPlaces(){
 }
 async function startHost(fresh){
   show('#vHost');
-  const saved = store.get('bz-geo-code') || '';
-  H.code = !fresh && validCode(saved) ? saved : genCode(); store.set('bz-geo-code', H.code);
+  const ns = (window.Night && Night.state()) || null, saved = store.get('bz-geo-code') || '';
+  H.code = ns && ns.r === 'host' ? ns.c : !fresh && validCode(saved) ? saved : genCode(); store.set('bz-geo-code', H.code);
+  if (G.code !== H.code) { const used = G.used || []; G = freshG(); G.code = H.code; G.used = used; saveG(); }   // a new room starts from 0 (places already seen are remembered)
   if (window.Night) Night.hostPage(H.code);
   const url = (window.Night && Night.joinUrl()) || (location.origin + location.pathname + '?room=' + H.code);   // during a game night, new phones join the night (and pick a team)
   $('#hCode').textContent = H.code; $('#hLink').textContent = url;
   try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
   history.replaceState(null, '', location.pathname + '#host');
-  openHost(); renderHost();
-  try { H.pool = await loadPlaces(); }
-  catch(e) { setPhoto('#h', null, '', "Couldn't load places from Wikipedia. Check the internet and refresh."); return; }
-  if (!H.pool.length) { setPhoto('#h', null, '', 'No places loaded.'); return; }
-  const valid = G.order.length === H.pool.length && G.order.every(i => i < H.pool.length);
-  if (!valid) { G.order = shuffle(H.pool.map((_, i) => i)); G.oi = 0; }
-  if (G.phase === 'ask' && !G.guesses) G.guesses = {};
+  openHost(); renderHost(); broadcast();
+  for (let n = 0; ; n++) {
+    try { H.pool = await loadPlaces(); if (H.pool.length) break; throw new Error('none'); }
+    catch(e) { setPhoto('#h', null, '', n < 5 ? "Couldn't load places from Wikipedia. Trying again…" : "Couldn't load places from Wikipedia. Check the internet and refresh."); if (n >= 5) return; await new Promise(r => setTimeout(r, 1500 * (n + 1))); }
+  }
+  // the order is kept by place name, so it survives a refresh even if Wikipedia returns a slightly different list
+  const at = new Map(H.pool.map((p, i) => [p.name, i])), names = Array.isArray(G.names) ? G.names : [], here = names[G.oi];
+  if (names.length && at.has(here)) { G.order = names.filter(n => at.has(n)).map(n => at.get(n)); G.oi = G.order.indexOf(at.get(here)); }
+  else { const seen = new Set(G.used); const i = H.pool.map((_, k) => k), fresh = shuffle(i.filter(k => !seen.has(H.pool[k].name))), old = shuffle(i.filter(k => seen.has(H.pool[k].name))); G.order = fresh.concat(old); G.oi = 0; if (G.phase === 'ask') G.phase = 'idle'; }
+  G.names = G.order.map(i => H.pool[i].name);
   commit();
 }
 function openHost(){
   if (H.peer) { try { H.peer.destroy(); } catch(e){} }
   status('Opening room…');
-  H.peer = new Peer(PREFIX + H.code, peerOpts());
-  H.peer.on('open', () => { H.tries = 0; showErr(''); status('Live · room ' + H.code, 'on'); });
+  const me = H.peer = new Peer(PREFIX + H.code);
+  const live = () => { showErr(''); status('Live · room ' + H.code, 'on'); };
+  H.peer.on('open', live); H.peer.on('reconnected', live);
   H.peer.on('connection', c => {
-    c.on('open', () => { H.conns.set(c.peer, { conn: c, name: '', role: 'player' }); });
+    c.on('open', () => { H.conns.set(c.peer, { conn: c, id: '', name: '', role: '' }); });
     c.on('data', d => onHostData(c, d));
-    c.on('close', () => { H.conns.delete(c.peer); renderHost(); broadcast(); });
-    c.on('error', () => {});
+    c.on('close', () => { const p = H.conns.get(c.peer); if (!p || p.conn !== c) return; H.conns.delete(c.peer); renderHost(); broadcast(); });   // unless that phone already has a newer connection
   });
-  H.peer.on('disconnected', () => { status('Reconnecting…'); setTimeout(() => { try { if (H.peer && !H.peer.destroyed) H.peer.reconnect(); } catch(e){} }, 1500); });
+  H.peer.on('disconnected', () => { status('No signal', 'off'); showErr("This device lost its connection. The game carries on by itself as soon as it's back."); });
   H.peer.on('error', e => {
-    if (e.type === 'unavailable-id') { if (++H.tries < 5) setTimeout(openHost, 3000); else { H.tries = 0; startHost(true); } }
-    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { status('Offline', 'off'); showErr("Can't reach the connection service. Check the internet — retrying…"); setTimeout(openHost, 4000); }
+    if (e.type === 'taken') { H.dead = true; status('Open in another tab', 'off'); if (window.Night) Night.taken(); return; }
+    status('Offline', 'off'); showErr("The connection library didn't load. Refresh the page.");
   });
+  setTimeout(() => { if (H.peer === me && !me.open && !me.destroyed) showErr("Can't reach the connection service yet. Check this device's internet. Still trying…"); }, 12000);
 }
 function onHostData(c, d){
-  if (!d || typeof d !== 'object') return;
-  const p = H.conns.get(c.peer) || { conn: c, name: '', role: 'player' }; H.conns.set(c.peer, p);
+  if (!d || typeof d !== 'object' || H.dead) return;
+  let p = H.conns.get(c.peer); if (!p || p.conn !== c) { p = { conn: c, id: '', name: '', role: '' }; H.conns.set(c.peer, p); }
   if (d.t === 'hello') {
     p.role = d.role === 'tv' ? 'tv' : 'player';
     if (p.role === 'player') {
-      let n = clean(d.name).slice(0, 20) || 'Player';
-      if ([...H.conns.entries()].some(([id, q]) => id !== c.peer && q.role === 'player' && q.name === n && q.conn.open)) n += ' 2';
-      p.name = n;
+      p.id = typeof d.pid === 'string' && /^\w{4,24}$/.test(d.pid) ? d.pid : c.peer;
+      const base = clean(d.name).slice(0, 20) || 'Player'; let n = base, k = 2;
+      while (Object.entries(G.who).some(([id, w]) => id !== p.id && w === n)) n = base + ' ' + k++;   // two Daves: "Dave" and "Dave 2", each with their own points
+      if (!(G.who[p.id] && G.who[p.id].replace(/ \d+$/, '') === base)) G.who[p.id] = n;
+      p.name = G.who[p.id]; const t = window.Night ? Night.teamOf(p.id) : null; if (t != null) G.team[p.id] = t;
+      saveG();
     }
     renderHost(); broadcast(); return;
   }
-  if (d.t === 'guess' && p.role === 'player' && G.phase === 'ask' && d.round === G.round) {
+  if (d.t === 'guess' && p.role === 'player' && p.id && G.phase === 'ask' && d.round === G.round && d.ask === G.ask) {
     const lat = +d.lat, lng = +d.lng;
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90) return;
-    G.guesses[p.name] = { lat, lng: ((lng + 540) % 360) - 180, at: Date.now() };
+    G.guesses[p.id] = { lat, lng: ((lng + 540) % 360 + 360) % 360 - 180, at: Date.now() };
     commit();
   }
 }
-function stateFor(p){
-  const pl = cur(), rev = G.phase === 'reveal', live = G.phase === 'ask' || rev;
-  const s = { t: 'state', phase: G.phase, round: G.round, total: H.pool.length, board: boardList(), names: allNames(),
-    img: live && pl ? pl.src : null, file: live && pl ? pl.file : '', answered: Object.keys(G.guesses).length, players: online().length, reveal: null };
+/* one message for every screen: each phone finds itself in it by its own id */
+function stateMsg(){
+  const pl = cur(), rev = G.phase === 'reveal', live = G.phase === 'ask' || rev, next = H.pool[G.order[(G.oi + 1) % (G.order.length || 1)]];
+  const s = { t: 'state', phase: G.phase, round: G.round, ask: G.ask, board: boardList(), ids: Object.keys(G.who), who: G.who, team: G.team, teams: teamBoard(),
+    img: live && pl ? pl.src : null, file: live && pl ? pl.file : '', soon: G.phase === 'idle' ? (pl ? pl.src : null) : rev && next ? next.src : null,
+    locked: Object.keys(G.guesses), players: online().length, reveal: null };
   if (rev && pl) {
     const r = G.res[G.round] || {};
-    s.reveal = { name: pl.name, lat: pl.lat, lng: pl.lng, guesses: Object.entries(G.guesses).map(([n, g]) => ({ n, lat: g.lat, lng: g.lng, km: r[n] ? r[n].km : km(pl, g), pts: r[n] ? r[n].pts : 0 })).sort((a, b) => a.km - b.km) };
+    s.reveal = { name: pl.name, lat: pl.lat, lng: pl.lng, guesses: Object.entries(G.guesses).map(([id, g]) => ({ id, lat: +g.lat.toFixed(4), lng: +g.lng.toFixed(4), km: +(r[id] ? r[id].km : km(pl, g)).toFixed(3), pts: r[id] ? r[id].pts : 0 })).sort((a, b) => a.km - b.km) };
   }
-  if (p.role === 'player') { const g = G.guesses[p.name]; s.me = { name: p.name, locked: !!g }; }
   return s;
 }
-function broadcast(){ for (const p of H.conns.values()) { try { if (p.conn.open) p.conn.send(stateFor(p)); } catch(e){} } }
+function broadcast(){ if (H.peer && !H.dead) H.peer.share(stateMsg()); }
 function commit(){ saveG(); renderHost(); broadcast(); }
-$('#hAsk').addEventListener('click', () => { G.phase = 'ask'; G.guesses = {}; delete G.res[G.round]; commit(); });
-$('#hReveal').addEventListener('click', () => {
-  const pl = cur(), r = {};
-  for (const [n, g] of Object.entries(G.guesses)) { const d = km(pl, g); r[n] = { km: d, pts: points(d) }; }
-  G.res[G.round] = r; G.phase = 'reveal'; G.used.push(pl.name); commit();
+/* anything that would throw away pins already dropped asks twice */
+let sure = { b: '', t: 0 };
+function confirmTap(id, text, back){
+  if (sure.b === id && Date.now() - sure.t < 3500) { sure = { b: '', t: 0 }; return true; }
+  sure = { b: id, t: Date.now() }; $(id).textContent = text; setTimeout(() => { if (sure.b === id && Date.now() - sure.t >= 3400) { sure = { b: '', t: 0 }; $(id).textContent = back; } }, 3500); return false;
+}
+$('#hAsk').addEventListener('click', () => {
+  if (!cur() || tooSoon()) return;
+  if (G.phase === 'ask' && Object.keys(G.guesses).length && !confirmTap('#hAsk', 'Tap again to clear all pins', 'Clear pins & resend')) return;
+  if (G.phase === 'reveal' && !confirmTap('#hAsk', 'Tap again to replay this place', 'Play this place again')) return;
+  G.phase = 'ask'; G.ask++; G.guesses = {}; delete G.res[G.round]; commit();
 });
-$('#hNext').addEventListener('click', () => { G.oi = (G.oi + 1) % G.order.length; G.round++; G.phase = 'idle'; G.guesses = {}; commit(); });
+$('#hReveal').addEventListener('click', () => {
+  if (G.phase !== 'ask' || !cur() || tooSoon()) return;
+  const pl = cur(), r = {};
+  for (const [id, g] of Object.entries(G.guesses)) { const d = km(pl, g); r[id] = { km: d, pts: points(d) }; }
+  G.res[G.round] = r; G.phase = 'reveal'; if (!G.used.includes(pl.name)) G.used.push(pl.name); commit();
+});
+$('#hNext').addEventListener('click', () => {
+  if (!cur() || tooSoon()) return;
+  if (G.phase === 'ask' && Object.keys(G.guesses).length && !confirmTap('#hNext', 'Tap again to skip, no points', 'Next place →')) return;
+  if (G.phase === 'reveal') G.round++; else if (G.phase === 'ask') { delete G.res[G.round]; }   // a skipped place doesn't use up a round
+  G.oi = (G.oi + 1) % G.order.length; G.phase = 'idle'; G.guesses = {}; commit();
+});
 let resetArm = 0;
 $('#hReset').addEventListener('click', () => {
   if (Date.now() - resetArm > 3000) { resetArm = Date.now(); $('#hReset').textContent = 'Tap again to confirm'; setTimeout(() => $('#hReset').textContent = 'New game (scores to 0)', 3000); return; }
-  G = { order: shuffle(H.pool.map((_, i) => i)), oi: 0, phase: 'idle', round: 1, res: {}, guesses: {}, used: [] }; $('#hReset').textContent = 'New game (scores to 0)'; commit();
+  const o = G; G = freshG(); Object.assign(G, { code: o.code, used: o.used, who: o.who, team: o.team, ask: o.ask, order: o.order, names: o.names, oi: o.order.length ? (o.oi + (o.phase === 'idle' ? 0 : 1)) % o.order.length : 0 });
+  $('#hReset').textContent = 'New game (scores to 0)'; resetArm = 0; commit();
 });
 $('#copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('#hLink').textContent); $('#copy').textContent = 'Copied!'; } catch(e) { $('#copy').textContent = 'Copy the link below'; }
   setTimeout(() => $('#copy').textContent = 'Copy join link', 1600);
 });
-function boardHTML(rows, names, me){
-  return rows.map(r => `<li class="${r.n === me ? 'me' : ''}${r.on ? '' : ' off'}"><span class="sw" style="background:${colorOf(r.n, names)}"></span><span class="nm">${esc(r.n)}</span>${r.r != null ? `<span class="rd">+${esc(fmtPts(r.r))}</span>` : ''}<span class="pts">${esc(fmtPts(r.s))}</span></li>`).join('') || '<li class="note">No players yet</li>';
+function boardHTML(S, me){
+  return S.board.map(r => `<li class="${r.id === me ? 'me' : ''}${r.on ? '' : ' off'}"><span class="sw" style="background:${colorOf(r.id, S)}"></span><span class="nm">${esc(r.n)}</span>${r.r != null ? `<span class="rd">+${esc(fmtPts(r.r))}</span>` : ''}<span class="pts">${esc(fmtPts(r.s))}</span></li>`).join('') || '<li class="note">No players yet</li>';
 }
+const teamsHTML = (S, mine) => S.teams ? `<ul class="board teamsb">${S.teams.slice().sort((a, b) => b.s - a.s).map(t => `<li class="${t.i === mine ? 'me' : ''}"><span class="sw" style="background:${TEAMC[t.i] || '#777'}"></span><span class="nm">${esc(t.n)}</span>${t.r != null ? `<span class="rd">+${esc(fmtPts(t.r))}</span>` : ''}<span class="pts">${esc(fmtPts(t.s))}</span></li>`).join('')}</ul><p class="note" style="margin:4px 0 12px">Team score: the average of the team's guesses each round.</p>` : '';
 function renderHost(){
-  const pl = cur(), ready = !!pl;
-  setPhoto('#h', ready ? pl.src : null, ready ? `Round ${G.round}` : '', H.pool.length ? '' : 'Loading places…');
+  const pl = cur(), ready = !!pl, S = stateMsg();
+  if (ready || H.pool.length) setPhoto('#h', ready ? pl.src : null, ready ? `Round ${G.round}` : '', ''); else if (!$('#hEmpty').textContent) setPhoto('#h', null, '', 'Loading places…');
   $('#hCredit').innerHTML = ready ? creditHTML(pl.file) : '';
   $('#hAns').textContent = ready ? pl.name : '—';
-  $('#hAsk').disabled = !ready; $('#hAsk').textContent = G.phase === 'ask' ? 'Clear pins & resend' : 'Send to phones';
-  $('#hReveal').disabled = G.phase !== 'ask'; $('#hNext').disabled = !ready;
-  const pl2 = online(), got = Object.keys(G.guesses);
-  $('#hCount').textContent = G.phase === 'ask' ? `${got.length} of ${pl2.length} locked in${pl2.filter(n => !got.includes(n)).length ? ' · waiting on ' + pl2.filter(n => !got.includes(n)).join(', ') : ''}` : G.phase === 'reveal' ? 'Revealed on every screen. Tap Next place when ready.' : `${pl2.length} player${pl2.length === 1 ? '' : 's'} connected. Tap Send to phones to start the round.`;
-  $('#hBoard').innerHTML = boardHTML(boardList(), allNames(), '');
+  $('#hAsk').disabled = !ready; if (sure.b !== '#hAsk') $('#hAsk').textContent = G.phase === 'ask' ? 'Clear pins & resend' : G.phase === 'reveal' ? 'Play this place again' : 'Send to phones';
+  $('#hAsk').classList.toggle('pri', G.phase === 'idle'); $('#hNext').classList.toggle('pri', G.phase === 'reveal');
+  $('#hReveal').disabled = G.phase !== 'ask'; $('#hNext').disabled = !ready; if (sure.b !== '#hNext') $('#hNext').textContent = 'Next place →';
+  const on = online(), wait = on.filter(id => !G.guesses[id]).map(id => G.who[id]);
+  $('#hCount').textContent = G.phase === 'ask' ? `${Object.keys(G.guesses).length} of ${on.length} locked in${wait.length ? ' · waiting on ' + wait.join(', ') : ' · everyone is in!'}` : G.phase === 'reveal' ? 'Revealed on every screen. Tap Next place when ready.' : `${on.length} player${on.length === 1 ? '' : 's'} connected. Tap Send to phones to start the round.`;
+  $('#hTeams').innerHTML = teamsHTML(S, null); $('#hBoard').innerHTML = boardHTML(S, '');
   const showMap = G.phase === 'reveal' && ready;
   $('#hMap').classList.toggle('hide', !showMap);
-  if (showMap) { if (!H.map) H.map = makeMap($('#hMap'), true); drawReveal(H.map, stateFor({ role: 'tv' }).reveal, allNames()); }
+  if (showMap) { if (!H.map) H.map = makeMap($('#hMap'), true); drawReveal(H.map, S); }
 }
 
 /* ===================== PLAYER / TV ===================== */
-const P = { code: '', name: '', role: 'player', conn: null, S: null, retry: null, tries: 0, map: null, pin: null, pinRound: 0, lastRound: 0, lastPhase: '' };
+const P = { code: '', name: '', pid: '', role: 'player', conn: null, up: false, S: null, retry: null, tries: 0, map: null, pin: null, sent: null, key: '', pre: '' };
 function startClient(code, name, role){
-  P.code = code; P.name = name; P.role = role;
+  P.code = code; P.name = name; P.role = role; P.pid = window.Night ? Night.phoneId() : 'p' + Math.random().toString(36).slice(2, 11);
   if (role === 'player') store.set('bz-geo-name', name);
   show(role === 'tv' ? '#vTV' : '#vPlay');
   if (role === 'tv') document.body.classList.add('tv');
   history.replaceState(null, '', location.pathname + '?room=' + code + (role === 'tv' ? '#tv' : '#play'));
-  try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch(e){}
+  if (window.Night) Night.awake();
   if (role === 'player') {
     P.map = makeMap($('#pMap'), false);
     if (P.map) P.map.on('click', e => {
-      const S = P.S; if (!S || S.phase !== 'ask' || (S.me && S.me.locked)) return;
+      const S = P.S; if (!S || S.phase !== 'ask' || P.sent || S.locked.includes(P.pid)) return;
       const ll = e.latlng;
-      if (P.pin) P.pin.setLatLng(ll); else P.pin = L.marker(ll, { icon: pinIcon(colorOf((S.me && S.me.name) || P.name, S.names || [])) }).addTo(P.map);
-      P.pinRound = S.round; $('#pLock').disabled = false;
+      if (P.pin) P.pin.setLatLng(ll); else P.pin = L.marker(ll, { icon: pinIcon(colorOf(P.pid, S)) }).addTo(P.map);
+      renderLock();
     });
   } else P.map = makeMap($('#tMap'), true);
   status('Connecting…');
   if (typeof Peer === 'undefined') { showErr("The connection library didn't load. Refresh the page."); return; }
-  H.peer = new Peer(peerOpts());
-  H.peer.on('open', connect);
-  H.peer.on('disconnected', () => setTimeout(() => { try { if (H.peer && !H.peer.destroyed) H.peer.reconnect(); } catch(e){} }, 1500));
+  H.peer = new Peer();
+  H.peer.on('open', connect); H.peer.on('hostup', connect);
+  H.peer.on('disconnected', () => { P.up = false; status('No signal', 'off'); renderLock(); });
+  H.peer.on('reconnected', () => { if (P.conn && P.conn.open) { P.up = true; status('Live · room ' + P.code, 'on'); renderLock(); } else connect(); });
   H.peer.on('error', e => {
-    if (e.type === 'peer-unavailable') { status('Looking for room…', 'off'); retry(); }
-    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { status('Offline', 'off'); retry(); }
+    if (e.type !== 'peer-unavailable') { status('Offline', 'off'); return; }
+    status(P.S ? 'Waiting for the host…' : 'Looking for room…', 'off'); retry();
   });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (!P.conn || !P.conn.open) && H.peer && H.peer.open) connect(); });
 }
-function retry(){ if (P.retry) return; P.retry = setTimeout(() => { P.retry = null; if (H.peer && H.peer.open) connect(); }, Math.min(2000 + P.tries++ * 500, 6000)); }
+function retry(){ if (P.retry) return; P.retry = setTimeout(() => { P.retry = null; connect(); }, P.tries++ ? Math.min(700 * P.tries, 3000) : 150 + Math.random() * 350); }
 function connect(){
-  if (P.conn) { try { P.conn.close(); } catch(e){} }
-  const c = H.peer.connect(PREFIX + P.code, { reliable: true }); P.conn = c;
-  c.on('open', () => { P.tries = 0; status('Live · room ' + P.code, 'on'); c.send({ t: 'hello', name: P.name, role: P.role }); });
-  c.on('data', d => { if (d && d.t === 'state') { P.S = d; P.role === 'tv' ? renderTV() : renderPlay(); } });
-  c.on('close', () => { if (P.conn !== c) return; status('Reconnecting…'); retry(); });
-  c.on('error', () => {});
+  if (P.conn && P.conn.open) return;
+  clearTimeout(P.retry); P.retry = null;
+  const old = P.conn, c = P.conn = H.peer.connect(PREFIX + P.code); if (old) old.close();
+  c.on('open', () => {
+    if (P.conn !== c) return;
+    P.tries = 0; P.up = true; status('Live · room ' + P.code, 'on'); c.send({ t: 'hello', name: P.name, role: P.role, pid: P.pid });
+    if (P.sent) c.send(P.sent);                                        // locked in just as the signal dropped: send it again (the host only takes it if the round is still open)
+    renderLock();
+  });
+  c.on('data', d => { if (P.conn === c && d && d.t === 'state' && Array.isArray(d.board) && Array.isArray(d.locked)) { P.S = d; P.role === 'tv' ? renderTV() : renderPlay(); } });
+  c.on('close', () => { if (P.conn !== c) return; P.up = false; status('Reconnecting…'); renderLock(); retry(); });
 }
 $('#pLock').addEventListener('click', () => {
-  const S = P.S; if (!S || !P.pin || !P.conn || !P.conn.open) return;
+  const S = P.S; if (!S || S.phase !== 'ask' || !P.pin || P.sent || !P.conn || !P.conn.open) return;
   const ll = P.pin.getLatLng().wrap();
-  P.conn.send({ t: 'guess', round: S.round, lat: ll.lat, lng: ll.lng });
-  $('#pLock').disabled = true; $('#pLock').textContent = 'Locked in ✓';
+  P.sent = { t: 'guess', round: S.round, ask: S.ask, lat: ll.lat, lng: ll.lng }; P.conn.send(P.sent); renderLock();
   try { navigator.vibrate && navigator.vibrate(40); } catch(e){}
 });
+/* the button always shows what the host actually has */
+function renderLock(){
+  const S = P.S, b = $('#pLock'); if (P.role !== 'player' || !S) return;
+  const ask = S.phase === 'ask', locked = S.locked.includes(P.pid);
+  b.classList.toggle('hide', !ask); $('#pHint').classList.toggle('hide', !ask || locked || !!P.sent);
+  b.disabled = !ask || locked || !!P.sent || !P.pin || !P.up;
+  b.textContent = locked ? 'Locked in ✓ · waiting for the reveal' : !P.up ? 'Reconnecting…' : P.sent ? 'Locking in…' : 'Lock in my guess';
+}
 function renderPlay(){
   const S = P.S; if (!S) return;
-  const me = (S.me && S.me.name) || P.name, ask = S.phase === 'ask', rev = S.phase === 'reveal';
-  $('#pWho').textContent = `Playing as ${me} · room ${P.code}`;
+  const me = S.who[P.pid] || P.name, ask = S.phase === 'ask', rev = S.phase === 'reveal', mt = S.teams ? S.team[P.pid] : null;
+  $('#pWho').textContent = `Playing as ${me}${mt != null && S.teams[mt] ? ' · ' + S.teams[mt].n : ''} · room ${P.code}`;
   setPhoto('#p', S.img, S.img ? `Round ${S.round}` : '', 'Waiting for the next place…');
-  const newRound = S.round !== P.lastRound || (S.phase !== P.lastPhase && ask);
-  if (newRound && ask) {
+  if (S.soon && S.soon !== P.pre) { P.pre = S.soon; const im = new Image(); im.src = S.soon; }    // load the next photo ahead of time
+  const key = S.round + '|' + S.ask;
+  if (ask && key !== P.key) {                                          // a new place (or the host cleared the pins): start with a clean map
+    P.key = key; P.sent = null;
     if (P.pin) { P.pin.remove(); P.pin = null; }
-    if (P.map && P.map._bzGroup) { P.map._bzGroup.remove(); P.map._bzGroup = null; }
-    if (P.map) { setLabels(P.map, false); P.map.setView([25, 0], 1.5); }
-    $('#pLock').textContent = 'Lock in my guess';
+    clearReveal(P.map); if (P.map) P.map.setView([25, 0], 1.5);
   }
-  P.lastRound = S.round; P.lastPhase = S.phase;
-  const locked = S.me && S.me.locked;
-  $('#pLock').classList.toggle('hide', !ask);
-  $('#pLock').disabled = !ask || locked || !P.pin;
-  if (locked) $('#pLock').textContent = 'Locked in ✓ · waiting for the reveal';
-  $('#pHint').classList.toggle('hide', !ask || locked);
-  const r = $('#pRes'), mine = rev && S.reveal ? S.reveal.guesses.find(g => g.n === me) : null;
+  if (!ask) P.sent = null;
+  const r = $('#pRes'), mine = rev && S.reveal ? S.reveal.guesses.find(g => g.id === P.pid) : null;
   r.classList.toggle('hide', !rev);
   if (rev && S.reveal) {
     r.innerHTML = `It was <b>${esc(S.reveal.name)}</b><span class="big">${mine ? '+' + esc(fmtPts(mine.pts)) : 'No guess'}</span>${mine ? esc(fmtKm(mine.km)) + ' away' : ''}`;
     if (P.pin) { P.pin.remove(); P.pin = null; }
-    setLabels(P.map, true); drawReveal(P.map, S.reveal, S.names);
+    drawReveal(P.map, S);
   }
   setTimeout(() => P.map && P.map.invalidateSize(), 50);
-  $('#pBoard').innerHTML = boardHTML(S.board, S.names, me);
+  renderLock();
+  $('#pTeams').innerHTML = teamsHTML(S, mt); $('#pBoard').innerHTML = boardHTML(S, P.pid);
 }
 function renderTV(){
   const S = P.S; if (!S) return;
@@ -470,10 +526,13 @@ function renderTV(){
   setPhoto('#t', S.img, S.img ? `Round ${S.round}` : '', 'Waiting for the next place…');
   $('#tCredit').innerHTML = S.img ? creditHTML(S.file) : '';
   $('#tAns').classList.toggle('hide', !rev); if (rev) $('#tAnsN').textContent = S.reveal.name;
-  $('#tSub').textContent = S.phase === 'ask' ? `${S.answered} of ${S.players} locked in` : rev ? (S.reveal.guesses[0] ? `Closest: ${S.reveal.guesses[0].n}, ${fmtKm(S.reveal.guesses[0].km)} away` : 'Nobody guessed') : '';
-  if (rev) drawReveal(P.map, S.reveal, S.names);
-  $('#tBoard').innerHTML = boardHTML(S.board, S.names, '');
+  const first = rev && S.reveal.guesses[0];
+  $('#tSub').textContent = S.phase === 'ask' ? `${S.locked.length} of ${S.players} locked in` : rev ? (first ? `Closest: ${S.who[first.id] || 'Player'}, ${fmtKm(first.km)} away` : 'Nobody guessed') : '';
+  if (rev) drawReveal(P.map, S);
+  $('#tTeams').innerHTML = teamsHTML(S, null); $('#tBoard').innerHTML = boardHTML(S, '');
 }
+/* many phones ask for the same photo at once: if one is refused, wait a moment and try again */
+for (const id of ['#pImg', '#tImg', '#hImg']) $(id).addEventListener('error', () => { const im = $(id), u = im.getAttribute('src'); if (!u) return; im._n = im._u === u ? (im._n || 0) + 1 : 1; im._u = u; if (im._n <= 4) setTimeout(() => { if (im.getAttribute('src') === u) { im.removeAttribute('src'); im.src = u; } }, 600 * im._n + Math.random() * 500); });
 
 /* ===================== start ===================== */
 $('#goPlay').addEventListener('click', () => {
