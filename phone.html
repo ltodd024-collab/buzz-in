@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buzz In · Host phone</title>
+<meta name="theme-color" content="#e3262f">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
+--line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
+--red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0);--ok:#1f9d55}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#1a1517;--muted:#6b6265;--line:#ebe4e5;--card:#f7f2f2;--teal:#0f6d70}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+button{font:inherit}
+.top{background:var(--red);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;flex:none}
+.top h1{font:400 20px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
+.chip{background:rgba(0,0,0,.22);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#ddd}.dot.on{background:#7dffb0}.dot.off{background:#ffb3b3}
+main{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:560px;margin:0 auto;padding:12px 14px 16px}
+section,.fill{flex:1 0 auto;display:flex;flex-direction:column;gap:10px}
+.hide{display:none!important}
+h2{font:400 30px/1.08 "Bowlby One",Impact,sans-serif;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h3{margin:6px 0 0;font-size:15px}
+.note{color:var(--muted);font-size:14px;margin:0}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;padding:20px 4px}
+.mid p{margin:0;color:var(--muted)}
+.btn{min-height:46px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:9px 14px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn:disabled{opacity:.35}.btn:focus-visible,.cat:focus-visible,.tm:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.xl{min-height:clamp(74px,14vh,118px);font:400 clamp(20px,6vw,27px)/1.1 "Bowlby One",Impact,sans-serif;border-radius:18px}
+.end{margin-top:auto;display:grid;gap:10px;padding-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+/* clocks and teams */
+.tm{border:3px solid transparent;border-radius:13px;color:#fff;padding:7px 9px;text-align:left;opacity:.72;font-weight:700;font-size:13px;line-height:1.2;overflow-wrap:anywhere;touch-action:manipulation}
+.tm.on{opacity:1;border-color:var(--gold)}.tm.out{opacity:.22;filter:grayscale(1)}
+.tm b{display:block;font:400 23px/1.1 "Bowlby One",Impact,sans-serif;font-variant-numeric:tabular-nums}.tm.low b{color:var(--gold)}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cat{min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;padding:8px 10px;text-align:left;line-height:1.2;touch-action:manipulation}
+.cat small{display:block;font-weight:400;font-size:12px;opacity:.8}.cat.on{background:var(--red);border-color:var(--red);color:#fff}
+/* picture and answer */
+.pic{height:clamp(110px,25vh,250px);background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex:none}
+.pic img{max-width:100%;max-height:100%;object-fit:contain}.pic.wide{background:#111;height:clamp(130px,27vh,280px)}.pic.wide img{width:100%;height:100%;object-fit:cover}
+.pic .tx{background:#1a1517;color:#fff;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;font:400 26px/1.1 "Bowlby One",Impact,sans-serif;overflow-wrap:anywhere}
+.pic .tx small{font:400 13px Archivo,sans-serif;opacity:.75;margin-top:6px}
+.ans{background:var(--gold);color:#2a1d00;border-radius:14px;padding:9px 14px 12px}
+.ans span{display:block;font-size:13px;font-weight:700}
+.ans b{display:block;font:400 clamp(25px,8vw,38px)/1.08 "Bowlby One",Impact,sans-serif;overflow-wrap:anywhere;text-wrap:balance}
+.turn{margin:0;font-weight:700;text-align:center;min-height:1.45em}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:10px;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--line);font-weight:600}.list li span:last-child{color:var(--muted);font-weight:400;white-space:nowrap}
+@media(max-height:620px){.xl{min-height:64px}.pic{height:20vh}main{padding-top:8px}section,.fill{gap:7px}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Host phone</h1><span class="chip"><span class="dot" id="dot"></span><span id="conn">Connecting…</span></span></header>
+<main>
+  <section id="vMsg"><div class="mid"><h2 id="mT">Connecting…</h2><p id="mS">Looking for the host screen.</p></div></section>
+
+  <!-- CATEGORY SHOWDOWN -->
+  <section id="vShow" class="hide">
+    <div class="three" id="tms"></div>
+    <div class="fill" id="sSet">
+      <p class="note" id="sFirst"></p>
+      <h3>Pick a category</h3>
+      <div class="cats" id="cats"></div>
+      <div class="end"><p class="note" id="sNote" style="text-align:center"></p><button class="btn pri xl" id="sGo">Start round</button></div>
+    </div>
+    <div class="fill" id="sMid">
+      <div class="mid"><h2 id="midT"></h2><p id="midS"></p></div>
+      <div class="end"><button class="btn pri xl" id="midB"></button><button class="btn" id="midE">End round</button></div>
+    </div>
+    <div class="fill" id="sLive">
+      <div class="pic"><img id="sImg" alt=""><div class="tx" id="sTx"></div></div>
+      <div class="ans"><span>Answer</span><b id="sAns"></b></div>
+      <p class="turn" id="sTurn"></p>
+      <div class="end">
+        <div class="two"><button class="btn ok xl" id="bRight">✓ Correct</button><button class="btn pri xl" id="bPass">✗ Pass</button></div>
+        <div class="two"><button class="btn" id="bPause">Pause</button><button class="btn" id="bEnd">End round</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHERE IN THE WORLD? -->
+  <section id="vGeo" class="hide">
+    <div class="pic wide"><img id="gImg" alt=""></div>
+    <div class="ans"><span id="gLab">Answer</span><b id="gAns"></b></div>
+    <p id="gSub" style="margin:0;font-weight:600"></p>
+    <ul class="list" id="gTop"></ul>
+    <div class="end"><button class="btn pri xl" id="gMain"></button><div class="two"><button class="btn" id="gA"></button><button class="btn" id="gB"></button></div></div>
+  </section>
+</main>
+
+<script src="mqtt.min.js?v=20"></script>
+<script src="relay.js?v=20"></script>
+<script src="peer-mqtt.js?v=20"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };
+const COLORS = ['#2364d2', '#e0701a', '#178a4a'];
+const show = (id, on) => $(id).classList.toggle('hide', !on);
+const put = (id, h) => { const el = $(id); if (el._h !== h) { el._h = h; el.innerHTML = h; } };     // only when it changes, so a tap never lands on a button that was just swapped out
+const pic = (id, src) => { const im = $(id); if (src) { if (im.getAttribute('src') !== src) im.src = src; } else im.removeAttribute('src'); im.classList.toggle('hide', !src); };
+
+/* ---------- link to the host screen (see hostphone.js) ---------- */
+const fromLink = (location.hash.slice(1).match(/^\w{10,}$/) || [])[0], KEY = fromLink || store.get('bz-hp-key') || '';
+if (KEY) store.set('bz-hp-key', KEY);
+let ID = store.get('bz-hp-id'); if (!ID) { ID = 'h' + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); store.set('bz-hp-id', ID); }
+let peer = null, conn = null, up = false, no = false, S = null, at = 0, lost = performance.now(), tries = 0, tm = null, hold = 0;
+function status(t, c){ $('#conn').textContent = t; $('#dot').className = 'dot ' + c; }
+function retry(){ if (tm) return; tm = setTimeout(() => { tm = null; connect(); }, tries++ ? Math.min(700 * tries, 3000) : 200); }
+function connect(){
+  if (!KEY || (conn && conn.open)) return;
+  clearTimeout(tm); tm = null;
+  const old = conn, c = conn = peer.connect('hostphone-' + KEY); if (old) old.close();
+  c.on('open', () => { if (conn !== c) return; tries = 0; up = true; c.send({ t: 'hi', id: ID }); draw(); });
+  c.on('data', m => {
+    if (conn !== c || !m || typeof m !== 'object') return;
+    if (m.t === 'no') { no = true; draw(); }
+    else if (m.t === 'hs') { no = false; if (!S || S.g !== m.g || S.i !== m.i || S.busy !== m.busy || S.phase !== m.phase || S.ask !== m.ask) hold = 0; S = m; at = performance.now(); draw(); }
+  });
+  c.on('close', () => { if (conn !== c) return; up = false; lost = performance.now(); draw(); retry(); });
+}
+if (KEY && typeof Peer !== 'undefined') {
+  peer = new Peer();
+  peer.on('open', connect); peer.on('hostup', connect);
+  peer.on('disconnected', () => { up = false; lost = performance.now(); draw(); });
+  peer.on('reconnected', () => { if (conn && conn.open) { up = true; draw(); } else connect(); });
+  peer.on('error', () => retry());
+}
+/* one tap, one action: the buttons wait until the host screen has answered (or a second has gone by) */
+function send(o, quick){
+  if (!up || !conn || !conn.open || (!quick && hold > performance.now())) return;
+  if (!quick) hold = performance.now() + 1000;
+  conn.send(Object.assign({ t: 'do' }, o)); try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
+  draw(); setTimeout(draw, 1050);
+}
+/* anything that throws something away asks twice */
+let arm = { id: '', t: 0 };
+const armed = id => arm.id === id && Date.now() - arm.t < 3000;
+function twice(id, fn){ if (armed(id)) { arm = { id: '', t: 0 }; fn(); } else { arm = { id, t: Date.now() }; draw(); setTimeout(draw, 3050); } }
+
+/* ---------- screens ---------- */
+function draw(){
+  const live = up && !no, fine = S && !no && (up || performance.now() - lost < 4000), v = !KEY ? 'msg' : fine ? S.g : 'msg';
+  status(live && S ? 'Connected' : no ? 'Not this phone' : 'Looking…', live && S ? 'on' : 'off');
+  show('#vMsg', v === 'msg'); show('#vShow', v === 'show'); show('#vGeo', v === 'geo');
+  if (v === 'msg') {
+    const [t, s] = !KEY ? ['Scan the code first', 'On the host screen, open Category Showdown or Where in the World?, tap Connect your phone, and scan the code with this phone.']
+      : typeof Peer === 'undefined' ? ["Couldn't load", 'Check the internet and refresh this page.']
+      : no ? ['Another phone is hosting', 'On the host screen, tap Use a different phone, then scan the new code with this one.']
+      : ['Waiting for the host screen', 'This wakes up by itself when the host screen opens Category Showdown or Where in the World?. Keep this page open.'];
+    $('#mT').textContent = t; $('#mS').textContent = s; return;
+  }
+  const off = !live || hold > performance.now();
+  v === 'show' ? drawShow(off) : drawGeo(off);
+}
+function drawShow(off){
+  const m = S, set = m.phase === 'setup', play = m.phase === 'live', mid = !set && !play;
+  show('#sSet', set); show('#sMid', mid); show('#sLive', play); teams();
+  if (set) {
+    $('#sFirst').textContent = `${m.names[m.turn]} goes first. Tap a team to change that.`;
+    put('#cats', (m.cats || []).map(([k, n, c]) => `<button class="cat${k === m.key ? ' on' : ''}" data-c="${esc(k)}">${esc(n)}<small>${esc(c)} cards</small></button>`).join(''));
+    $('#sNote').textContent = m.key ? m.note : ''; $('#sGo').disabled = off || !m.can;
+  } else if (mid) {
+    const p = m.phase;
+    $('#midT').textContent = p === 'ready' ? m.cat : p === 'paused' ? 'Paused' : m.done ? m.done.title : '';
+    $('#midS').textContent = p === 'ready' ? m.readySub : p === 'paused' ? `${m.first} is up.` : m.done ? m.done.sub : '';
+    $('#midB').textContent = p === 'ready' ? 'Start the clock' : p === 'paused' ? 'Continue' : 'Next round'; $('#midB').disabled = off;
+    show('#midE', p !== 'done'); $('#midE').textContent = armed('end') ? 'Tap again to end it' : 'End round'; $('#midE').disabled = off;
+  } else {
+    pic('#sImg', m.card && m.card.src); show('#sTx', !!(m.card && m.card.q)); if (m.card && m.card.q) put('#sTx', `${esc(m.card.q)}<small>${esc(m.card.p)}</small>`);
+    $('#sAns').textContent = m.a;
+    $('#sTurn').textContent = m.busy && m.label ? (/right/.test(m.label.cls) ? '✓ Correct' : /is out/.test(m.label.text) ? m.label.text : 'Passed: next card coming') : `${m.names[m.turn]} is up`;
+    $('#bRight').disabled = $('#bPass').disabled = off || m.busy; $('#bPause').disabled = off;
+    $('#bEnd').disabled = off; $('#bEnd').textContent = armed('end') ? 'Tap again to end it' : 'End round';
+  }
+  for (const u of m.soon || []) if (!drawShow.got.has(u)) { drawShow.got.add(u); new Image().src = u; }
+}
+drawShow.got = new Set();
+function teams(){
+  const m = S, k = m.clocks, el = Math.min((performance.now() - at) / 1000, up ? 5 : 1.5);
+  put('#tms', m.names.map((n, i) => {
+    const out = k && !k.alive[i]; let t = k ? +k.t[i] || 0 : 0; if (k && k.run && k.on === i) t = Math.max(0, t - el);
+    return `<button class="tm${m.turn === i && !out ? ' on' : ''}${out ? ' out' : ''}${k && !out && t <= 10 ? ' low' : ''}" data-t="${i}" style="background:${COLORS[i]}"${k ? ' disabled' : ''}>${esc(n)}<b>${k ? (out ? 'OUT' : t.toFixed(1)) : esc(m.wins[i]) + (m.wins[i] === 1 ? ' win' : ' wins')}</b></button>`;
+  }).join(''));
+}
+setInterval(() => { if (S && S.g === 'show' && S.clocks && S.clocks.run && !$('#vShow').classList.contains('hide')) teams(); }, 100);
+setInterval(() => { if (!up) draw(); }, 1000);
+const card = () => ({ i: S.i, on: S.turn });
+$('#tms').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b && S.phase === 'setup') send({ do: 'first', v: +b.dataset.t }, true); });
+$('#cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) send({ do: 'cat', v: b.dataset.c }, true); });
+$('#sGo').addEventListener('click', () => send({ do: 'go' }));
+$('#midB').addEventListener('click', () => send({ do: { ready: 'start', paused: 'resume', done: 'next' }[S.phase] || '' }));
+$('#bRight').addEventListener('click', () => send({ do: 'right', ...card() }));
+$('#bPass').addEventListener('click', () => send({ do: 'pass', ...card() }));
+$('#bPause').addEventListener('click', () => send({ do: 'pause' }));
+for (const id of ['#midE', '#bEnd']) $(id).addEventListener('click', () => twice('end', () => send({ do: 'end' })));
+
+const fmtKm = d => d < 1 ? `${Math.round(d * 1000)} m` : d < 100 ? `${d.toFixed(1)} km` : `${Math.round(d).toLocaleString()} km`;
+function drawGeo(off){
+  const m = S, idle = m.phase === 'idle', ask = m.phase === 'ask', rev = m.phase === 'reveal';
+  pic('#gImg', m.img); $('#gLab').textContent = idle ? 'Next place (only on this phone)' : ask ? 'Answer (only on this phone)' : 'It was'; $('#gAns').textContent = m.a || 'Loading places…';
+  $('#gSub').textContent = idle ? `Round ${m.round} · ${m.on} player${m.on === 1 ? '' : 's'} connected` : ask ? `${m.inn} of ${m.on} locked in${m.wait.length ? ' · waiting on ' + m.wait.join(', ') : ' · everyone is in!'}` : m.top && m.top.length ? 'Closest' : 'Nobody guessed.';
+  put('#gTop', rev && m.top ? m.top.map(t => `<li><span>${esc(t.n)}</span><span>${esc(fmtKm(t.km))} · +${esc(Number(t.pts).toLocaleString())}</span></li>`).join('') : '');
+  const M = $('#gMain'), A = $('#gA'), B = $('#gB');
+  M.textContent = idle ? 'Send to phones' : ask ? 'Reveal' : 'Next place →'; M.className = 'btn xl ' + (ask ? 'ok' : 'pri'); M.disabled = off || !m.ready;
+  show('#gA', !idle); A.textContent = armed('gA') ? 'Tap again to do it' : ask ? 'Clear pins & resend' : 'Play it again'; A.disabled = off;
+  show('#gB', !rev); B.textContent = armed('gB') ? 'Tap again to skip' : 'Skip this place'; B.disabled = off || !m.ready;
+}
+const spot = () => ({ round: S.round, ask: S.ask, phase: S.phase });
+$('#gMain').addEventListener('click', () => send({ do: S.phase === 'idle' ? 'ask' : S.phase === 'ask' ? 'reveal' : 'next', ...spot() }));
+$('#gA').addEventListener('click', () => { const go = () => send({ do: 'ask', ...spot() }); S.phase === 'ask' && !S.inn ? go() : twice('gA', go); });
+$('#gB').addEventListener('click', () => { const go = () => send({ do: 'next', ...spot() }); S.phase === 'ask' && S.inn ? twice('gB', go) : go(); });
+
+/* pictures: if one is refused, wait a moment and try again */
+for (const id of ['#sImg', '#gImg']) $(id).addEventListener('error', () => { const im = $(id), u = im.getAttribute('src'); if (!u) return; im._n = im._u === u ? (im._n || 0) + 1 : 1; im._u = u; if (im._n <= 4) setTimeout(() => { if (im.getAttribute('src') === u) { im.removeAttribute('src'); im.src = u; } }, 600 * im._n); });
+
+/* keep this phone awake while it's hosting */
+let lock = null;
+async function awake(){ if (document.visibilityState !== 'visible' || (lock && !lock.released) || !navigator.wakeLock) return; try { lock = await navigator.wakeLock.request('screen'); } catch(e) { lock = null; } }
+document.addEventListener('visibilitychange', awake); document.addEventListener('pointerdown', awake, { passive: true }); awake();
+/* back on screen (unlocked, or this tab picked over another one): take the job back and get the latest */
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && up && conn && conn.open) conn.send({ t: 'hi', id: ID }); });
+window.addEventListener('hashchange', () => location.reload());        // a new code scanned into this same tab
+draw();
+}
+</script>
+</body>
+</html>

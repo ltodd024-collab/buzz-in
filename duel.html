@@ -53,11 +53,9 @@ h3{margin:18px 0 8px;font-size:16px}
 .clocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .clock.out{opacity:.25;filter:grayscale(1)}
 .clock.out .ct{font-size:clamp(22px,4vw,34px)}
-.hostAns{display:flex;align-items:center;gap:12px;background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:10px 14px}
-.hostAns .hl{font-size:13px;font-weight:700;color:var(--muted);text-transform:none}
-.hostAns .hv{flex:1;font:400 clamp(20px,3vw,28px)/1.1 "Bowlby One",Impact,sans-serif;overflow-wrap:anywhere}
-.hostAns .hs{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;min-height:44px}
-.hostAns .hs input{width:20px;height:20px;accent-color:var(--red)}
+/* the host's phone has the answers and the buttons: this screen is just clocks and a big picture */
+body.hp #vDuel .acts,body.hp #hostAns,body.hp #ctl{display:none}
+body.hp #vDuel .pic{aspect-ratio:auto;height:min(70vh,62vw);max-height:none}
 .clock{border-radius:16px;padding:12px 14px;color:#fff;opacity:.45;transition:opacity .15s}
 .clock.on{opacity:1;box-shadow:0 0 0 4px var(--gold)}
 .clock .cn{font-weight:700;overflow-wrap:anywhere}
@@ -127,6 +125,7 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
         <button class="btn small" id="copyLink">Copy link</button>
       </div>
     </div>
+    <div id="hpBox"></div>
     <h3>Next round</h3>
     <p class="note" id="pairNote"></p>
     <h3>Pick a category</h3>
@@ -134,11 +133,12 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
     <div class="row">
       <label>Clock <select id="secs"><option>30</option><option selected>45</option><option>60</option></select> seconds each</label>
       <label>Pass costs <select id="pen"><option>2</option><option selected>3</option><option>5</option></select> seconds</label>
+      <label><input type="checkbox" id="flash" style="width:20px;height:20px;accent-color:var(--red)"> Show what it was after each card</label>
     </div>
     <p class="note" id="loadNote">&nbsp;</p>
     <div class="row">
       <button class="btn pri" id="go" disabled>Start round</button>
-      <button class="btn small" id="check" disabled>Check the deck</button>
+      <button class="btn small" id="check" disabled>Check the deck (shows answers)</button>
     </div>
     <details style="margin-top:22px"><summary style="font-weight:700;cursor:pointer;min-height:32px">Player names &amp; scores</summary>
       <div class="names" id="names" style="margin-top:10px"></div>
@@ -160,8 +160,8 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
       <button class="btn ok" id="right">✓ Correct</button>
       <button class="btn pri" id="pass">✗ Pass</button>
     </div>
-    <div class="hostAns" id="hostAns"><span class="hl">Answer</span><span class="hv" id="hostAnsV">—</span><label class="hs"><input type="checkbox" id="showAns"> Show</label></div>
-    <div class="row"><button class="btn small" id="pause">Pause</button><button class="btn small" id="quit">End round early</button><span class="note"><b>C</b> or space = correct · <b>P</b> = pass</span></div>
+    <div id="hostAns"></div>
+    <div class="row" id="ctl"><button class="btn small" id="pause">Pause</button><button class="btn small" id="quit">End round early</button><span class="note"><b>C</b> or space = correct · <b>P</b> = pass</span></div>
   </section>
 
   <!-- CHECK -->
@@ -191,11 +191,12 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
 </main>
 <footer class="note">Pictures load from Wikipedia and Wikimedia Commons, freely licensed images only. In "Check pictures," tap a name to see the image's source and license.</footer>
 
-<script src="mqtt.min.js?v=19"></script>
-<script src="relay.js?v=19"></script>
-<script src="peer-mqtt.js?v=19"></script>
-<script src="hub.js?v=19"></script>
-<script src="qrcode.js?v=19"></script>
+<script src="mqtt.min.js?v=20"></script>
+<script src="relay.js?v=20"></script>
+<script src="peer-mqtt.js?v=20"></script>
+<script src="hub.js?v=20"></script>
+<script src="qrcode.js?v=20"></script>
+<script src="hostphone.js?v=20"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -223,7 +224,6 @@ let S;
 try { S = JSON.parse(store.get('bz-duel') || 'null'); } catch(e) { S = null; }
 if (!S || !Array.isArray(S.players)) S = { players: [{ n: 'Player 1', w: 0 }, { n: 'Player 2', w: 0 }, { n: 'Player 3', w: 0 }], turn: 0, removed: {}, used: {} };
 const save = () => { if (!GM.dead) store.set('bz-duel', JSON.stringify(S)); };
-if (S.showAns == null) S.showAns = true;
 /* A new room code is a new night: wins go back to 0 (used cards and removed pictures are remembered).
    With exactly three teams, each clock belongs to a team and takes its name from the lobby. */
 function seat(code){
@@ -288,18 +288,18 @@ $('#resetWins').addEventListener('click', () => {
 function renderCats(){
   $('#cats').innerHTML = Object.entries(DECKS).map(([k, d]) => `<button class="cat${k === cat ? ' sel' : ''}" data-c="${k}">${esc(d.name)}<small>${DECKS[k].text ? 'Name only · ' + DECKS[k].items.length + ' cards' : cache[k] ? playable(k).length + ' pictures' : DECKS[k].items.length + ' items'}</small></button>`).join('');
 }
-$('#cats').addEventListener('click', async e => {
-  const b = e.target.closest('[data-c]'); if (!b) return;
-  cat = b.dataset.c; renderCats(); $('#go').disabled = $('#check').disabled = true;
-  $('#loadNote').textContent = 'Loading pictures…';
+$('#cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) pickCat(b.dataset.c); });
+async function pickCat(k){
+  cat = k; renderCats(); $('#go').disabled = $('#check').disabled = true;
+  $('#loadNote').textContent = 'Loading pictures…'; sync();
   try {
-    await loadDeck(cat);
+    await loadDeck(k); if (cat !== k) return;
     const n = playable(cat).length;
     $('#loadNote').textContent = n ? `${n} ${DECKS[cat].text ? 'cards' : 'pictures'} ready for ${DECKS[cat].name}.` : 'No pictures came back for this category.';
     $('#go').disabled = $('#check').disabled = !n; sync();
   } catch(err) { $('#loadNote').textContent = "Couldn't reach Wikipedia for pictures. Check the internet connection and tap the category again."; }
-  renderCats();
-});
+  renderCats(); sync();
+}
 
 /* ---------- check pictures ---------- */
 function openCheck(){
@@ -372,12 +372,10 @@ $('#img').addEventListener('error', () => {
 });
 // the clock waits (3 seconds at most) until the picture is actually up
 const waiting = () => { const im = $('#img'); return !!(D && D.stage === 'live' && !current().q && !(im.complete && im.naturalWidth) && Date.now() - (D.shown || 0) < 3000); };
-function renderAns(){
-  $('#showAns').checked = !!S.showAns;
-  const live = D && $('#ready').classList.contains('hide') && $('#done').classList.contains('hide');
-  $('#hostAnsV').textContent = !live ? '—' : S.showAns ? current().a : 'Hidden';
-}
-$('#showAns').addEventListener('change', () => { S.showAns = $('#showAns').checked; save(); renderAns(); });
+const inPlay = () => !!(D && $('#ready').classList.contains('hide') && $('#done').classList.contains('hide'));
+function renderAns(){ if (HP) HP.ans(inPlay() ? current().a : '—'); }
+$('#flash').checked = !!S.flash;
+$('#flash').addEventListener('change', () => { S.flash = $('#flash').checked; save(); });
 function renderClocks(){
   $('#clocks').innerHTML = [0, 1, 2].map(p => {
     const out = !D.alive[p];
@@ -419,7 +417,7 @@ function correct(){
   if (!D || !D.run || D.busy) return;
   // freeze all clocks, show the answer in green for 1 second, then the next player gets a new picture
   pauseClock(); D.busy = true; D.hold = true; setBtns();
-  const me = D, l = $('#label'); l.textContent = '✓ ' + current().a; l.className = 'label right'; sync();
+  const me = D, l = $('#label'); l.textContent = S.flash ? '✓ ' + current().a : '✓ Correct'; l.className = 'label right'; sync();
   setTimeout(() => {
     if (D !== me || !D.busy) return;
     l.classList.add('hide'); D.busy = D.hold = false; D.i++; D.on = nextAlive(D.on); showPic(); renderClocks(); runClock(); keepRound();
@@ -429,7 +427,7 @@ function pass(){
   if (!D || !D.run || D.busy) return;
   // same player keeps going; their clock keeps running while the answer shows
   D.busy = true; setBtns();
-  const me = D, card = D.i, who = D.on, l = $('#label'); l.textContent = current().a; l.className = 'label pass'; sync();
+  const me = D, card = D.i, who = D.on, l = $('#label'); l.textContent = S.flash ? current().a : 'Pass'; l.className = 'label pass'; sync();
   setTimeout(() => {
     if (D !== me || !D.busy || D.i !== card || D.on !== who || !D.alive[who]) return;
     l.classList.add('hide'); D.busy = false; D.i++; showPic(); setBtns(); sync(); keepRound();
@@ -448,7 +446,7 @@ function finish(w, lastOut){
   pauseClock(); D.busy = true; D.stage = 'done'; dropRound();
   if (w != null) S.players[w].w++;
   S.turn++; save();
-  $('#label').textContent = current().a; $('#label').className = 'label';
+  $('#label').textContent = S.flash ? current().a : ''; $('#label').className = S.flash ? 'label' : 'label hide';
   $('#done').classList.remove('hide');
   $('#doneTitle').textContent = w == null ? 'Round ended' : `${S.players[w].n} wins!`;
   const second = lastOut != null ? S.players[lastOut].n : '';
@@ -461,7 +459,8 @@ let quitArm = 0;
 $('#quit').addEventListener('click', () => {
   if (!D) return;
   if (D.stage === 'live' && Date.now() - quitArm > 3000) { quitArm = Date.now(); $('#quit').textContent = 'Tap again to end it'; setTimeout(() => { $('#quit').textContent = 'End round early'; }, 3000); return; }
-  quitArm = 0; $('#quit').textContent = 'End round early'; if ($('#done').classList.contains('hide') && $('#ready').classList.contains('hide')) { S.turn++; save(); } pauseClock(); backToSetup(); });
+  quitArm = 0; $('#quit').textContent = 'End round early'; endRound(); });
+function endRound(){ if (inPlay()) { S.turn++; save(); } pauseClock(); backToSetup(); }
 $('#nextDuel').addEventListener('click', backToSetup);
 function backToSetup(){
   if (D) cancelAnimationFrame(D.raf);
@@ -495,7 +494,7 @@ function snap(){
     done: done ? { title: $('#doneTitle').textContent, sub: $('#doneSub').textContent } : null,
     readySub: $('#readySub').textContent };
 }
-function sync(){ if (GM.peer && !GM.dead) GM.peer.share(snap()); }   // one message for every screen; one that misses it asks again
+function sync(){ if (GM.dead) return; if (GM.peer) GM.peer.share(snap()); if (HP) HP.push(); }   // one message for every screen; one that misses it asks again
 function updCount(){ const n = GM.conns.size, on = GM.peer && GM.peer.open && !GM.peer.disconnected; status(on ? `${window.Night && Night.state() ? '' : `Room ${GM.code} · `}${n} screen${n === 1 ? '' : 's'}` : GM.peer && GM.peer.disconnected ? 'No signal' : 'Connecting…', on ? 'on' : 'off'); }
 function startGM(fresh){
   const ns = (window.Night && Night.state()) || null, saved = store.get('bz-duel-code') || '';
@@ -524,6 +523,29 @@ function openGM(){
   });
 }
 setInterval(() => { if (D && D.run) { sync(); keepRound(); } }, 1000);
+
+/* ---------- the host's phone: gets the answer and the buttons ---------- */
+let HP = null;
+function hpState(){
+  const s = snap(); delete s.t;
+  return Object.assign(s, { g: 'show', turn: D ? D.on : firstUp(), i: D ? D.i : -1, busy: !!(D && D.busy), a: inPlay() ? current().a : '', note: $('#loadNote').textContent.trim(), can: !D && !$('#go').disabled,
+    key: cat, cats: D ? null : Object.entries(DECKS).map(([k, d]) => [k, d.name, d.items.length]) });
+}
+function hpAct(m){
+  if (GM.dead) return;
+  const now = D && m.i === D.i && m.on === D.on;            // a tap meant for a card that's already gone does nothing
+  if (m.do === 'right' && now) correct();
+  else if (m.do === 'pass' && now) pass();
+  else if (m.do === 'pause') pauseRound();
+  else if (m.do === 'resume') resumeRound();
+  else if (m.do === 'start') $('#startClock').click();
+  else if (m.do === 'end' && D) endRound();
+  else if (m.do === 'next' && D && D.stage === 'done') backToSetup();
+  else if (!D && m.do === 'cat' && DECKS[m.v]) pickCat(m.v);
+  else if (!D && m.do === 'first' && [0, 1, 2].includes(m.v)) { S.turn = m.v; save(); renderPlayers(); }
+  else if (!D && m.do === 'go' && !$('#go').disabled) startDuel();
+  else HP.push();
+}
 $('#copyLink').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('#scrLink').textContent); $('#copyLink').textContent = 'Copied!'; } catch(e) { $('#copyLink').textContent = 'Copy the link above'; }
   setTimeout(() => $('#copyLink').textContent = 'Copy link', 1600);
@@ -596,7 +618,11 @@ $('#joinGo').addEventListener('click', () => { const c = $('#joinCode').value.to
 
 const scrParam = (new URLSearchParams(location.search).get('screen') || '').toUpperCase();
 if (validCode(scrParam)) startScreen(scrParam);
-else { startGM(false); renderPlayers(); renderNames(); renderCats(); restoreRound(); }
+else {
+  startGM(false);
+  HP = HostPhone({ state: hpState, act: hpAct, before: () => pauseRound() }); HP.box($('#hpBox')); HP.row($('#hostAns'));
+  renderPlayers(); renderNames(); renderCats(); restoreRound(); renderAns();
+}
 }
 </script>
 </body>

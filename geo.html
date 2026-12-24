@@ -62,8 +62,11 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 .qr{background:#fff;border-radius:10px;padding:6px;width:112px;height:112px}.qr svg{width:100%;height:100%;display:block}
 .code{font:400 30px/1 "Bowlby One",Impact,sans-serif;letter-spacing:.08em;margin:2px 0 4px}
 .link{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:0}
-.read{background:var(--card);border-radius:14px;padding:12px 14px;margin:12px 0}
-.read b{display:block;font-size:13px;color:var(--muted)}
+#hAnsRow{margin:12px 0}#hAnsRow.open{border:0;background:var(--gold);color:#2a1d00}#hAnsRow.open .hl{color:inherit}
+/* the host's phone has the answer and the buttons: this screen is just the photo, the map and the scores */
+body.hp #hActs,body.hp #hAnsRow:not(.open),body.hp #hLink,body.hp #hTvNote{display:none}
+@media(min-width:821px){body.hp .band{max-width:1500px}body.hp .host{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}body.hp #hPhoto{aspect-ratio:auto;height:min(70vh,56vw)}body.hp #hMap{height:62vh}body.hp #hCount{font-size:20px;color:var(--ink);font-weight:600}
+body.hp .rev #hPhoto,body.hp .rev #hCredit{display:none}body.hp .rev #hAnsRow{margin-top:0}}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
 .acts .btn{min-height:56px}
 .board{list-style:none;margin:0;padding:0}
@@ -114,8 +117,8 @@ body.tv .band{max-width:1600px}
       <div>
         <div class="photo" id="hPhoto"><span class="tag" id="hTag"></span><div class="empty" id="hEmpty">Loading places…</div><img id="hImg" alt="" class="hide"></div>
         <p class="credit" id="hCredit"></p>
-        <div class="read"><b>Answer (only you see this until the reveal)</b><span id="hAns" style="font-weight:700;font-size:18px">—</span></div>
-        <div class="acts">
+        <div id="hAnsRow"></div>
+        <div class="acts" id="hActs">
           <button class="btn pri" id="hAsk" disabled>Send to phones</button>
           <button class="btn ok" id="hReveal" disabled>Reveal</button>
           <button class="btn" id="hNext" disabled>Next place →</button>
@@ -129,7 +132,8 @@ body.tv .band{max-width:1600px}
           <div><h3 style="margin:0">Room code</h3><p class="code" id="hCode">····</p><button class="btn small" id="copy">Copy join link</button></div>
         </div>
         <p class="link" id="hLink"></p>
-        <p class="note" style="margin:0">TV: open this page on the TV, enter the code and tap <b>TV screen</b>.</p>
+        <p class="note" id="hTvNote" style="margin:0">TV: open this page on the TV, enter the code and tap <b>TV screen</b>.</p>
+        <div id="hpBox"></div>
         <div><h3>Scores</h3><div id="hTeams"></div><ul class="board" id="hBoard"></ul></div>
         <button class="btn small" id="hReset">New game (scores to 0)</button>
       </aside>
@@ -164,13 +168,14 @@ body.tv .band{max-width:1600px}
   </section>
 </main>
 
-<script src="mqtt.min.js?v=19"></script>
-<script src="relay.js?v=19"></script>
-<script src="peer-mqtt.js?v=19"></script>
-<script src="hub.js?v=19"></script>
-<script src="qrcode.js?v=19"></script>
-<script src="leaflet.js?v=19"></script>
-<script src="topojson-client.min.js?v=19"></script>
+<script src="mqtt.min.js?v=20"></script>
+<script src="relay.js?v=20"></script>
+<script src="peer-mqtt.js?v=20"></script>
+<script src="hub.js?v=20"></script>
+<script src="qrcode.js?v=20"></script>
+<script src="hostphone.js?v=20"></script>
+<script src="leaflet.js?v=20"></script>
+<script src="topojson-client.min.js?v=20"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-geo-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', MAXPTS = 5000;
@@ -320,6 +325,7 @@ async function startHost(fresh){
   $('#hCode').textContent = H.code; $('#hLink').textContent = url;
   try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
   history.replaceState(null, '', location.pathname + '#host');
+  if (!HP) { HP = HostPhone({ state: hpState, act: hpAct, change: () => renderHost() }); HP.box($('#hpBox')); HP.row($('#hAnsRow')); }
   openHost(); renderHost(); broadcast();
   for (let n = 0; ; n++) {
     try { H.pool = await loadPlaces(); if (H.pool.length) break; throw new Error('none'); }
@@ -384,7 +390,7 @@ function stateMsg(){
   }
   return s;
 }
-function broadcast(){ if (H.peer && !H.dead) H.peer.share(stateMsg()); }
+function broadcast(){ if (H.dead) return; if (H.peer) H.peer.share(stateMsg()); if (HP) HP.push(); }
 function commit(){ saveG(); renderHost(); broadcast(); }
 /* anything that would throw away pins already dropped asks twice */
 let sure = { b: '', t: 0 };
@@ -392,24 +398,38 @@ function confirmTap(id, text, back){
   if (sure.b === id && Date.now() - sure.t < 3500) { sure = { b: '', t: 0 }; return true; }
   sure = { b: id, t: Date.now() }; $(id).textContent = text; setTimeout(() => { if (sure.b === id && Date.now() - sure.t >= 3400) { sure = { b: '', t: 0 }; $(id).textContent = back; } }, 3500); return false;
 }
-$('#hAsk').addEventListener('click', () => {
+function ask(sure1){
   if (!cur() || tooSoon()) return;
-  if (G.phase === 'ask' && Object.keys(G.guesses).length && !confirmTap('#hAsk', 'Tap again to clear all pins', 'Clear pins & resend')) return;
-  if (G.phase === 'reveal' && !confirmTap('#hAsk', 'Tap again to replay this place', 'Play this place again')) return;
+  if (!sure1 && G.phase === 'ask' && Object.keys(G.guesses).length && !confirmTap('#hAsk', 'Tap again to clear all pins', 'Clear pins & resend')) return;
+  if (!sure1 && G.phase === 'reveal' && !confirmTap('#hAsk', 'Tap again to replay this place', 'Play this place again')) return;
   G.phase = 'ask'; G.ask++; G.guesses = {}; delete G.res[G.round]; commit();
-});
-$('#hReveal').addEventListener('click', () => {
+}
+function reveal(){
   if (G.phase !== 'ask' || !cur() || tooSoon()) return;
   const pl = cur(), r = {};
   for (const [id, g] of Object.entries(G.guesses)) { const d = km(pl, g); r[id] = { km: d, pts: points(d) }; }
   G.res[G.round] = r; G.phase = 'reveal'; if (!G.used.includes(pl.name)) G.used.push(pl.name); commit();
-});
-$('#hNext').addEventListener('click', () => {
+}
+function nextPlace(sure1){
   if (!cur() || tooSoon()) return;
-  if (G.phase === 'ask' && Object.keys(G.guesses).length && !confirmTap('#hNext', 'Tap again to skip, no points', 'Next place →')) return;
+  if (!sure1 && G.phase === 'ask' && Object.keys(G.guesses).length && !confirmTap('#hNext', 'Tap again to skip, no points', 'Next place →')) return;
   if (G.phase === 'reveal') G.round++; else if (G.phase === 'ask') { delete G.res[G.round]; }   // a skipped place doesn't use up a round
   G.oi = (G.oi + 1) % G.order.length; G.phase = 'idle'; G.guesses = {}; commit();
-});
+}
+$('#hAsk').addEventListener('click', () => ask()); $('#hReveal').addEventListener('click', reveal); $('#hNext').addEventListener('click', () => nextPlace());
+
+/* ---------- the host's phone: gets the answer and the buttons ---------- */
+let HP = null;
+function hpState(){
+  const s = stateMsg(), pl = cur(), on = online();
+  return { g: 'geo', phase: G.phase, round: G.round, ask: G.ask, ready: !!pl, a: pl ? pl.name : '', img: pl ? pl.src : '', on: on.length, inn: on.filter(id => G.guesses[id]).length, wait: on.filter(id => !G.guesses[id]).map(id => G.who[id]), teams: s.teams,
+    top: s.reveal ? s.reveal.guesses.slice(0, 5).map(g => ({ n: G.who[g.id] || 'Player', km: g.km, pts: g.pts })) : null };
+}
+function hpAct(m){
+  if (H.dead) return;
+  const now = m.round === G.round && m.ask === G.ask && m.phase === G.phase;    // a tap meant for an earlier moment does nothing
+  if (m.do === 'ask' && now) ask(true); else if (m.do === 'reveal' && now) reveal(); else if (m.do === 'next' && now) nextPlace(true); else HP.push();
+}
 let resetArm = 0;
 $('#hReset').addEventListener('click', () => {
   if (Date.now() - resetArm > 3000) { resetArm = Date.now(); $('#hReset').textContent = 'Tap again to confirm'; setTimeout(() => $('#hReset').textContent = 'New game (scores to 0)', 3000); return; }
@@ -425,18 +445,18 @@ function boardHTML(S, me){
 }
 const teamsHTML = (S, mine) => S.teams ? `<ul class="board teamsb">${S.teams.slice().sort((a, b) => b.s - a.s).map(t => `<li class="${t.i === mine ? 'me' : ''}"><span class="sw" style="background:${TEAMC[t.i] || '#777'}"></span><span class="nm">${esc(t.n)}</span>${t.r != null ? `<span class="rd">+${esc(fmtPts(t.r))}</span>` : ''}<span class="pts">${esc(fmtPts(t.s))}</span></li>`).join('')}</ul><p class="note" style="margin:4px 0 12px">Team score: the average of the team's guesses each round.</p>` : '';
 function renderHost(){
-  const pl = cur(), ready = !!pl, S = stateMsg();
-  if (ready || H.pool.length) setPhoto('#h', ready ? pl.src : null, ready ? `Round ${G.round}` : '', ''); else if (!$('#hEmpty').textContent) setPhoto('#h', null, '', 'Loading places…');
-  $('#hCredit').innerHTML = ready ? creditHTML(pl.file) : '';
-  $('#hAns').textContent = ready ? pl.name : '—';
+  const pl = cur(), ready = !!pl, S = stateMsg(), hp = !!(HP && HP.on), soon = hp && G.phase === 'idle';   // the host's phone shows the next place first: here it stays a surprise until it's sent
+  if (ready || H.pool.length) setPhoto('#h', ready && !soon ? pl.src : null, ready ? `Round ${G.round}` : '', soon ? 'Next place coming up…' : ''); else if (!$('#hEmpty').textContent) setPhoto('#h', null, '', 'Loading places…');
+  $('#hCredit').innerHTML = ready && !soon ? creditHTML(pl.file) : '';
+  if (HP) HP.ans(ready ? pl.name : '—', G.phase === 'reveal' && ready, 'It was');
   $('#hAsk').disabled = !ready; if (sure.b !== '#hAsk') $('#hAsk').textContent = G.phase === 'ask' ? 'Clear pins & resend' : G.phase === 'reveal' ? 'Play this place again' : 'Send to phones';
   $('#hAsk').classList.toggle('pri', G.phase === 'idle'); $('#hNext').classList.toggle('pri', G.phase === 'reveal');
   $('#hReveal').disabled = G.phase !== 'ask'; $('#hNext').disabled = !ready; if (sure.b !== '#hNext') $('#hNext').textContent = 'Next place →';
   const on = online(), wait = on.filter(id => !G.guesses[id]).map(id => G.who[id]);
-  $('#hCount').textContent = G.phase === 'ask' ? `${Object.keys(G.guesses).length} of ${on.length} locked in${wait.length ? ' · waiting on ' + wait.join(', ') : ' · everyone is in!'}` : G.phase === 'reveal' ? 'Revealed on every screen. Tap Next place when ready.' : `${on.length} player${on.length === 1 ? '' : 's'} connected. Tap Send to phones to start the round.`;
+  $('#hCount').textContent = G.phase === 'ask' ? `${Object.keys(G.guesses).length} of ${on.length} locked in${wait.length ? ' · waiting on ' + wait.join(', ') : ' · everyone is in!'}` : G.phase === 'reveal' ? 'Revealed on every screen.' + (hp ? '' : ' Tap Next place when ready.') : `${on.length} player${on.length === 1 ? '' : 's'} connected.` + (hp ? '' : ' Tap Send to phones to start the round.');
   $('#hTeams').innerHTML = teamsHTML(S, null); $('#hBoard').innerHTML = boardHTML(S, '');
   const showMap = G.phase === 'reveal' && ready;
-  $('#hMap').classList.toggle('hide', !showMap);
+  $('#hMap').classList.toggle('hide', !showMap); $('#vHost').classList.toggle('rev', showMap);
   if (showMap) { if (!H.map) H.map = makeMap($('#hMap'), true); drawReveal(H.map, S); }
 }
 
