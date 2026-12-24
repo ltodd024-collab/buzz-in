@@ -286,8 +286,9 @@ $('#tSeg').addEventListener('click', e => {
   const b = e.target.closest('[data-n]'); if (!b) return;
   const n = +b.dataset.n, T = clone(Night.T), changed = T.n !== n || !T.set;
   T.set = true; T.n = n;
-  // a different number of teams: the ones that stay keep their names
-  if (changed) { T.names = T.names.some(Boolean) ? Array.from({ length: n }, (_, i) => T.names[i] || '') : startNames(n); T.phase = 'set'; T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; for (const id in T.a) if (T.a[id] >= n) delete T.a[id]; }
+  // a different number of teams: the ones that stay keep their names (but two teams for three families means new names)
+  const fams = famNames.length && T.names.join('|') === famNames.join('|');
+  if (changed) { T.names = T.names.some(Boolean) && !(fams && n < famNames.length) ? Array.from({ length: n }, (_, i) => T.names[i] || '') : startNames(n); T.phase = 'set'; T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; for (const id in T.a) if (T.a[id] >= n) delete T.a[id]; }
   Night.setT(T); if (n >= 2 && !T.pick && changed) shuffle();
 });
 $('#tRepick').addEventListener('click', () => { const T = clone(Night.T); T.a = {}; T.names = startNames(T.n); T.phase = 'set'; T.sug = {}; T.votes = {}; T.re = {}; T.dec = {}; Night.setT(T); });
