@@ -119,7 +119,8 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
     <label class="lab" for="code">Room code</label>
     <input class="txt" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=21" style="color:var(--muted)">Hosting? Go to the host's home screen →</a></p>
+    <p class="note" id="hostWay" hidden style="margin-top:48px;text-align:center"><a href="host.html?v=21" style="color:var(--muted)">Hosting? Go to the host's home screen →</a></p>
+    <script>try{if(localStorage.getItem('bz-pack-pass'))document.getElementById('hostWay').hidden=false}catch(e){}</script><!-- only on the device where the questions are unlocked: players don't get a way to the list of games -->
   </section>
 
   <!-- host: the home screen. Every game is its own button -->
