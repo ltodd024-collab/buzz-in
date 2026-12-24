@@ -191,12 +191,12 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
 </main>
 <footer class="note">Pictures load from Wikipedia and Wikimedia Commons, freely licensed images only. In "Check pictures," tap a name to see the image's source and license.</footer>
 
-<script src="mqtt.min.js?v=20"></script>
-<script src="relay.js?v=20"></script>
-<script src="peer-mqtt.js?v=20"></script>
-<script src="hub.js?v=20"></script>
-<script src="qrcode.js?v=20"></script>
-<script src="hostphone.js?v=20"></script>
+<script src="mqtt.min.js?v=21"></script>
+<script src="relay.js?v=21"></script>
+<script src="peer-mqtt.js?v=21"></script>
+<script src="hub.js?v=21"></script>
+<script src="qrcode.js?v=21"></script>
+<script src="hostphone.js?v=21"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -392,12 +392,14 @@ function runClock(){ if (D.paused) { D.want = true; return; } D.run = true; D.la
 function pauseClock(){ D.run = false; cancelAnimationFrame(D.raf); setBtns(); }
 function tick(now){
   if (!D || !D.run) return;
-  const dt = (now - D.last) / 1000; D.last = now;
+  cancelAnimationFrame(D.raf); const dt = Math.max(0, now - D.last) / 1000; D.last = Math.max(now, D.last);
   if (dt > 2) { pauseRound('This screen was away, so the clocks stopped.'); return; }   // never take time off for a screen that was asleep
   if (dt > 0 && (D.busy || !waiting())) D.t[D.on] -= dt;
   if (D.t[D.on] <= 0) { D.t[D.on] = 0; return eliminate(D.on); }
   renderClocks(); D.raf = requestAnimationFrame(tick);
 }
+/* a browser can stop drawing this page (covered window, some built-in browsers): the clocks still have to run */
+if (window.BuzzRelay) BuzzRelay.every(100, () => { if (D && D.run && performance.now() - D.last > 90) tick(performance.now()); });
 $('#startClock').addEventListener('click', () => { if (!D || D.stage !== 'ready') return; D.stage = 'live'; $('#ready').classList.add('hide'); showPic(); runClock(); keepRound(); });
 function pauseRound(why){
   if (!D || D.stage !== 'live' || D.paused) return;
