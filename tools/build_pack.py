@@ -52,6 +52,8 @@ def parse(xml_text):
                 cur = None
                 m = re.match(r'Round (\d+)', t)
                 rnd = int(m.group(1)) if m else (99 if t.startswith('Tie') else 0)
+                if rnd == 99:                                 # the tie-breaker table sits right under its own big heading
+                    cur = {'title': 'Tie-breakers', 'cat': '', 'num': None, 'clues': {}}
             elif cur is not None:
                 m = re.match(r'(Category|Topic):\s*(.*)$', t)
                 if m and real(m.group(2).split(' — ')[0]):

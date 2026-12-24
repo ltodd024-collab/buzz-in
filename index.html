@@ -513,9 +513,11 @@ function renderQ(){
         <ol class="clues">${[...CLUES].map((L, i) => `<li class="${i === now ? 'now' : ''}"><b>${L}</b>${esc(q.clues[L] || '(no clue written)')}</li>`).join('')}</ol>${ans(q.a)}`;
     } else {
       const note = q.note ? q.note.charAt(0).toUpperCase() + q.note.slice(1) : '';
-      const fq = famQ(), at = fq ? famTeams()[fq.f] : null;
-      html = `${fq || q.c ? `<p class="qcat">${esc([fq && 'Team ' + fq.f, q.c].filter(Boolean).join(' · '))}</p>` : ''}<p class="qtext">${esc(q.q)}</p>${ans(q.a)}${note && !hideA ? `<p class="qnote">Bonus: ${esc(note)}</p>` : ''}`
-        + (fq ? `<label class="famrow">Team ${esc(fq.f)} is <select id="famSel" data-f="${esc(fq.f)}">${G.teams.map((t, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${esc(t.n)}</option>`).join('')}<option value=""${at == null ? ' selected' : ''}>everyone (buzz in)</option></select></label>` : '');
+      const fq = famQ(), at = fq ? famTeams()[fq.f] : null, tie = curSeg().tie;
+      const top = !tie ? '' : `<p class="qcat">It's a tie! · ${n}</p>${G.fmt === 'r1' ? '<p class="qnote">Playing Round 2 next? Tap Switch game at the top and pick it: the scores carry on. Or settle it now:</p>' : ''}`;
+      html = `${top}${fq || q.c ? `<p class="qcat">${esc([fq && 'Team ' + fq.f, q.c].filter(Boolean).join(' · '))}</p>` : ''}<p class="qtext">${esc(q.q)}</p>${ans(q.a)}${note && !hideA ? `<p class="qnote">Bonus: ${esc(note)}</p>` : ''}`
+        + (fq ? `<label class="famrow">Team ${esc(fq.f)} is <select id="famSel" data-f="${esc(fq.f)}">${G.teams.map((t, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${esc(t.n)}</option>`).join('')}<option value=""${at == null ? ' selected' : ''}>everyone (buzz in)</option></select></label>` : '')
+        + (tie ? '<div class="lockrow"><button class="mini" id="pkEnd">Leave it as a tie</button></div>' : '');
     }
   }
   box.classList.toggle('hide', !html);
