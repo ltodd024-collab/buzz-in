@@ -4,7 +4,7 @@
    messages, and the host also re-sends them to any phone that says it's behind, so a phone that
    joins late, reloads or wakes up goes straight to the right place. */
 (function () {
-  const ROOT = 'buzzin-ltg/v3/night/', VER = '21';
+  const ROOT = 'buzzin-ltg/v3/night/', VER = '22';
   const GAMES = {
     /* page: which page the game runs on. Both trivia rounds are Buzz In, so players' phones stay put between them. */
     lobby: { n: 'Home', page: 'lobby', host: 'night.html#host', play: 'night.html' },

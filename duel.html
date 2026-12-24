@@ -54,7 +54,13 @@ h3{margin:18px 0 8px;font-size:16px}
 .clock.out{opacity:.25;filter:grayscale(1)}
 .clock.out .ct{font-size:clamp(22px,4vw,34px)}
 /* the host's phone has the answers and the buttons: this screen is just clocks and a big picture */
-body.hp #vDuel .acts,body.hp #hostAns,body.hp #ctl{display:none}
+body.hp #vDuel .acts,body.hp #hostAns,body.hp #ctl,body.hp #startClock,body.hp #resume,body.hp #nextDuel{display:none}
+/* ...and between rounds it's the crowd version too: teams, "Get ready" and the code for late phones. The set-up is one tap away */
+#crowd,#showSet,#hideSet,body.hp:not(.hpset) footer{display:none}
+body.hp:not(.hpset) #vSetup>*:not(#crowd):not(#joinbox):not(#showSet),body.hp:not(.hpset) #scrNote,body.hp:not(.hpset) #scrLink,body.hp:not(.hpset) #copyLink{display:none}
+body.hp:not(.hpset) #crowd{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:40vh;background:var(--card);border-radius:18px;margin:14px 0;padding:24px}
+#crowd b{font:400 clamp(34px,6vw,76px)/1.05 "Bowlby One",Impact,sans-serif}#crowd p{margin:0;font-size:clamp(16px,2vw,24px);color:var(--muted)}
+body.hp:not(.hpset) #showSet,body.hp.hpset #hideSet{display:block;margin:12px 0}body.hp:not(.hpset) #showSet{opacity:.55;margin-left:auto}
 body.hp #vDuel .pic{aspect-ratio:auto;height:min(70vh,62vw);max-height:none}
 .clock{border-radius:16px;padding:12px 14px;color:#fff;opacity:.45;transition:opacity .15s}
 .clock.on{opacity:1;box-shadow:0 0 0 4px var(--gold)}
@@ -115,6 +121,8 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
 
   <!-- SETUP -->
   <section id="vSetup">
+    <button class="btn small" id="hideSet">Back to the crowd version</button>
+    <div id="crowd"><b>Get ready</b><p>The next round is coming up.</p></div>
     <div class="joinbox2" id="joinbox">
       <div class="qr" id="qr"></div>
       <div>
@@ -144,6 +152,7 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
       <div class="names" id="names" style="margin-top:10px"></div>
       <div class="row"><button class="btn small" id="resetWins">Reset wins</button></div>
     </details>
+    <button class="btn small" id="showSet">Set-up</button>
   </section>
 
   <!-- DUEL -->
@@ -191,12 +200,12 @@ footer{padding:20px max(4vw,14px) 30px;max-width:1200px;margin:0 auto}
 </main>
 <footer class="note">Pictures load from Wikipedia and Wikimedia Commons, freely licensed images only. In "Check pictures," tap a name to see the image's source and license.</footer>
 
-<script src="mqtt.min.js?v=21"></script>
-<script src="relay.js?v=21"></script>
-<script src="peer-mqtt.js?v=21"></script>
-<script src="hub.js?v=21"></script>
-<script src="qrcode.js?v=21"></script>
-<script src="hostphone.js?v=21"></script>
+<script src="mqtt.min.js?v=22"></script>
+<script src="relay.js?v=22"></script>
+<script src="peer-mqtt.js?v=22"></script>
+<script src="hub.js?v=22"></script>
+<script src="qrcode.js?v=22"></script>
+<script src="hostphone.js?v=22"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -375,6 +384,7 @@ const waiting = () => { const im = $('#img'); return !!(D && D.stage === 'live' 
 const inPlay = () => !!(D && $('#ready').classList.contains('hide') && $('#done').classList.contains('hide'));
 function renderAns(){ if (HP) HP.ans(inPlay() ? current().a : '—'); }
 $('#flash').checked = !!S.flash;
+$('#showSet').addEventListener('click', () => document.body.classList.add('hpset')); $('#hideSet').addEventListener('click', () => { document.body.classList.remove('hpset'); scrollTo(0, 0); });
 $('#flash').addEventListener('change', () => { S.flash = $('#flash').checked; save(); });
 function renderClocks(){
   $('#clocks').innerHTML = [0, 1, 2].map(p => {
@@ -622,7 +632,7 @@ const scrParam = (new URLSearchParams(location.search).get('screen') || '').toUp
 if (validCode(scrParam)) startScreen(scrParam);
 else {
   startGM(false);
-  HP = HostPhone({ state: hpState, act: hpAct, before: () => pauseRound() }); HP.box($('#hpBox')); HP.row($('#hostAns'));
+  HP = HostPhone({ state: hpState, act: hpAct, before: () => pauseRound(), code: () => GM.code, name: 'Category Showdown', dead: () => GM.dead }); HP.box($('#hpBox')); HP.row($('#hostAns'));
   renderPlayers(); renderNames(); renderCats(); restoreRound(); renderAns();
 }
 }

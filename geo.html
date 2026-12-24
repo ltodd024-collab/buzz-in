@@ -168,14 +168,14 @@ body.tv .band{max-width:1600px}
   </section>
 </main>
 
-<script src="mqtt.min.js?v=21"></script>
-<script src="relay.js?v=21"></script>
-<script src="peer-mqtt.js?v=21"></script>
-<script src="hub.js?v=21"></script>
-<script src="qrcode.js?v=21"></script>
-<script src="hostphone.js?v=21"></script>
-<script src="leaflet.js?v=21"></script>
-<script src="topojson-client.min.js?v=21"></script>
+<script src="mqtt.min.js?v=22"></script>
+<script src="relay.js?v=22"></script>
+<script src="peer-mqtt.js?v=22"></script>
+<script src="hub.js?v=22"></script>
+<script src="qrcode.js?v=22"></script>
+<script src="hostphone.js?v=22"></script>
+<script src="leaflet.js?v=22"></script>
+<script src="topojson-client.min.js?v=22"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-geo-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', MAXPTS = 5000;
@@ -325,7 +325,7 @@ async function startHost(fresh){
   $('#hCode').textContent = H.code; $('#hLink').textContent = url;
   try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
   history.replaceState(null, '', location.pathname + '#host');
-  if (!HP) { HP = HostPhone({ state: hpState, act: hpAct, change: () => renderHost() }); HP.box($('#hpBox')); HP.row($('#hAnsRow')); }
+  if (!HP) { HP = HostPhone({ state: hpState, act: hpAct, change: () => renderHost(), code: () => H.code, name: 'Where in the World?', dead: () => H.dead }); HP.box($('#hpBox')); HP.row($('#hAnsRow')); }
   openHost(); renderHost(); broadcast();
   for (let n = 0; ; n++) {
     try { H.pool = await loadPlaces(); if (H.pool.length) break; throw new Error('none'); }

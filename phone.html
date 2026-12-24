@@ -34,6 +34,7 @@ h3{margin:6px 0 0;font-size:15px}
 .btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
 .btn:disabled{opacity:.35}.btn:focus-visible,.cat:focus-visible,.tm:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .xl{min-height:clamp(74px,14vh,118px);font:400 clamp(20px,6vw,27px)/1.1 "Bowlby One",Impact,sans-serif;border-radius:18px}
+.yn{min-height:clamp(96px,21vh,190px);font-size:clamp(34px,12vw,54px)}.yn small{display:block;font:600 14px/1.3 Archivo,system-ui,sans-serif;margin-top:4px}
 .end{margin-top:auto;display:grid;gap:10px;padding-top:6px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -60,7 +61,7 @@ h3{margin:6px 0 0;font-size:15px}
 <body>
 <header class="top"><h1>Host phone</h1><span class="chip"><span class="dot" id="dot"></span><span id="conn">Connecting…</span></span></header>
 <main>
-  <section id="vMsg"><div class="mid"><h2 id="mT">Connecting…</h2><p id="mS">Looking for the host screen.</p></div></section>
+  <section id="vMsg"><div class="mid"><h2 id="mT">Connecting…</h2><p id="mS">Looking for the game screen.</p><div id="mB" style="display:grid;gap:10px;margin-top:10px"></div></div></section>
 
   <!-- CATEGORY SHOWDOWN -->
   <section id="vShow" class="hide">
@@ -80,7 +81,7 @@ h3{margin:6px 0 0;font-size:15px}
       <div class="ans"><span>Answer</span><b id="sAns"></b></div>
       <p class="turn" id="sTurn"></p>
       <div class="end">
-        <div class="two"><button class="btn ok xl" id="bRight">✓ Correct</button><button class="btn pri xl" id="bPass">✗ Pass</button></div>
+        <div class="two"><button class="btn ok xl yn" id="bRight">Yes<small>they got it</small></button><button class="btn pri xl yn" id="bPass">No<small>pass, next card</small></button></div>
         <div class="two"><button class="btn" id="bPause">Pause</button><button class="btn" id="bEnd">End round</button></div>
       </div>
     </div>
@@ -96,9 +97,9 @@ h3{margin:6px 0 0;font-size:15px}
   </section>
 </main>
 
-<script src="mqtt.min.js?v=21"></script>
-<script src="relay.js?v=21"></script>
-<script src="peer-mqtt.js?v=21"></script>
+<script src="mqtt.min.js?v=22"></script>
+<script src="relay.js?v=22"></script>
+<script src="peer-mqtt.js?v=22"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -110,25 +111,45 @@ const put = (id, h) => { const el = $(id); if (el._h !== h) { el._h = h; el.inne
 const pic = (id, src) => { const im = $(id); if (src) { if (im.getAttribute('src') !== src) im.src = src; } else im.removeAttribute('src'); im.classList.toggle('hide', !src); };
 
 /* ---------- link to the host screen (see hostphone.js) ---------- */
-const fromLink = (location.hash.slice(1).match(/^\w{10,}$/) || [])[0], KEY = fromLink || store.get('bz-hp-key') || '';
+const FIND = 'buzzin-ltg/v3/hostphone/';
+let KEY = (location.hash.slice(1).match(/^\w{10,}$/) || [])[0] || store.get('bz-hp-key') || '';      // from the code that was scanned, or from last time; without one it looks for the screen itself
 if (KEY) store.set('bz-hp-key', KEY);
 let ID = store.get('bz-hp-id'); if (!ID) { ID = 'h' + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); store.set('bz-hp-id', ID); }
-let peer = null, conn = null, up = false, no = false, S = null, at = 0, lost = performance.now(), tries = 0, tm = null, hold = 0;
+let peer = null, conn = null, up = false, no = false, S = null, at = 0, lost = performance.now(), tries = 0, tm = null, hold = 0, take = false, to = '';
 function status(t, c){ $('#conn').textContent = t; $('#dot').className = 'dot ' + c; }
 function retry(){ if (tm) return; tm = setTimeout(() => { tm = null; connect(); }, tries++ ? Math.min(700 * tries, 3000) : 200); }
 function connect(){
-  if (!KEY || (conn && conn.open)) return;
+  if (!KEY || (conn && conn.open && to === KEY)) return;
   clearTimeout(tm); tm = null;
-  const old = conn, c = conn = peer.connect('hostphone-' + KEY); if (old) old.close();
-  c.on('open', () => { if (conn !== c) return; tries = 0; up = true; c.send({ t: 'hi', id: ID }); draw(); });
+  const old = conn, c = conn = peer.connect('hostphone-' + KEY); to = KEY; if (old) old.close();
+  c.on('open', () => { if (conn !== c) return; tries = 0; up = true; hi(); draw(); });
   c.on('data', m => {
     if (conn !== c || !m || typeof m !== 'object') return;
     if (m.t === 'no') { no = true; draw(); }
-    else if (m.t === 'hs') { no = false; if (!S || S.g !== m.g || S.i !== m.i || S.busy !== m.busy || S.phase !== m.phase || S.ask !== m.ask) hold = 0; S = m; at = performance.now(); draw(); }
+    else if (m.t === 'hs') { no = false; seen.clear(); if (!S || S.g !== m.g || S.i !== m.i || S.busy !== m.busy || S.phase !== m.phase || S.ask !== m.ask) hold = 0; S = m; at = performance.now(); draw(); }
   });
   c.on('close', () => { if (conn !== c) return; up = false; lost = performance.now(); draw(); retry(); });
 }
-if (KEY && typeof Peer !== 'undefined') {
+const hi = () => { conn.send(take ? { t: 'hi', id: ID, take: true } : { t: 'hi', id: ID }); take = false; };
+
+/* which screens are open right now? Each one answers; with just one, go straight in */
+const seen = new Map(); let finder = null, soon = null;
+const there = () => [...seen.values()].filter(x => performance.now() - x.at < 5000).sort((a, b) => b.mine - a.mine || b.free - a.free);
+const busy = () => up && conn && conn.open && S && !no;
+function ask(){ if (finder && !busy() && document.visibilityState === 'visible') finder.pub(FIND + 'ask', { k: 'ask', from: ID }); }
+function go(k, mine){ KEY = k; store.set('bz-hp-key', k); take = !!mine; no = false; S = null; if (conn && conn.open && to === k) hi(); else { clearTimeout(tm); tm = null; tries = 0; connect(); } draw(); }
+function choose(){
+  soon = null; if (busy() || no) return draw();
+  const l = there(), m = l.filter(x => x.mine), one = m.length === 1 ? m[0] : l.length === 1 ? l[0] : null;
+  if (one && (one.mine || one.free) && !(one.key === to && conn && !conn._closed)) go(one.key); else draw();
+}
+if (typeof Peer !== 'undefined') {
+  finder = BuzzRelay([FIND + ID], (topic, m) => {
+    if (!m || m.k !== 'here' || !/^\w{10,40}$/.test(m.key || '')) return;
+    seen.set(m.key, { key: m.key, code: String(m.code || '').slice(0, 8), game: String(m.game || '').slice(0, 40), mine: !!m.mine, free: !!m.free, at: performance.now() });
+    if (!busy() && !soon) soon = setTimeout(choose, 700);
+  }, n => { if (n) ask(); });
+  BuzzRelay.every(1500, ask);
   peer = new Peer();
   peer.on('open', connect); peer.on('hostup', connect);
   peer.on('disconnected', () => { up = false; lost = performance.now(); draw(); });
@@ -149,15 +170,16 @@ function twice(id, fn){ if (armed(id)) { arm = { id: '', t: 0 }; fn(); } else { 
 
 /* ---------- screens ---------- */
 function draw(){
-  const live = up && !no, fine = S && !no && (up || performance.now() - lost < 4000), v = !KEY ? 'msg' : fine ? S.g : 'msg';
+  const live = up && !no, fine = S && !no && (up || performance.now() - lost < 4000), v = fine ? S.g : 'msg';
   status(live && S ? 'Connected' : no ? 'Not this phone' : 'Looking…', live && S ? 'on' : 'off');
   show('#vMsg', v === 'msg'); show('#vShow', v === 'show'); show('#vGeo', v === 'geo');
   if (v === 'msg') {
-    const [t, s] = !KEY ? ['Scan the code first', 'On the host screen, open Category Showdown or Where in the World?, tap Connect your phone, and scan the code with this phone.']
-      : typeof Peer === 'undefined' ? ["Couldn't load", 'Check the internet and refresh this page.']
-      : no ? ['Another phone is hosting', 'On the host screen, tap Use a different phone, then scan the new code with this one.']
-      : ['Waiting for the host screen', 'This wakes up by itself when the host screen opens Category Showdown or Where in the World?. Keep this page open.'];
-    $('#mT').textContent = t; $('#mS').textContent = s; return;
+    const l = there(), other = no || (l.length === 1 && !l[0].mine && !l[0].free);
+    const [t, s, b] = typeof Peer === 'undefined' ? ["Couldn't load", 'Check the internet and refresh this page.', []]
+      : other ? ['Another phone is hosting', 'Want this one to get the answers instead?', [['', 'Use this phone']]]
+      : l.length > 1 ? ['Which screen?', 'More than one is open. Tap the one the crowd is looking at.', l.map(x => [x.key, `${x.game || 'Screen'} · ${x.code}`])]
+      : ['Looking for the game screen', 'On the computer or TV, open Category Showdown or Where in the World?. This phone connects by itself, so keep this page open.', []];
+    $('#mT').textContent = t; $('#mS').textContent = s; put('#mB', b.map(([k, x]) => `<button class="btn pri xl" data-use="${esc(k)}">${esc(x)}</button>`).join('')); return;
   }
   const off = !live || hold > performance.now();
   v === 'show' ? drawShow(off) : drawGeo(off);
@@ -178,7 +200,7 @@ function drawShow(off){
   } else {
     pic('#sImg', m.card && m.card.src); show('#sTx', !!(m.card && m.card.q)); if (m.card && m.card.q) put('#sTx', `${esc(m.card.q)}<small>${esc(m.card.p)}</small>`);
     $('#sAns').textContent = m.a;
-    $('#sTurn').textContent = m.busy && m.label ? (/right/.test(m.label.cls) ? '✓ Correct' : /is out/.test(m.label.text) ? m.label.text : 'Passed: next card coming') : `${m.names[m.turn]} is up`;
+    $('#sTurn').textContent = m.busy && m.label ? (/right/.test(m.label.cls) ? '✓ Got it' : /is out/.test(m.label.text) ? m.label.text : 'Passed: next card coming') : `${m.names[m.turn]} is up`;
     $('#bRight').disabled = $('#bPass').disabled = off || m.busy; $('#bPause').disabled = off;
     $('#bEnd').disabled = off; $('#bEnd').textContent = armed('end') ? 'Tap again to end it' : 'End round';
   }
@@ -193,7 +215,8 @@ function teams(){
   }).join(''));
 }
 setInterval(() => { if (S && S.g === 'show' && S.clocks && S.clocks.run && !$('#vShow').classList.contains('hide')) teams(); }, 100);
-setInterval(() => { if (!up) draw(); }, 1000);
+setInterval(() => { if (!busy()) draw(); }, 1000);
+$('#mB').addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (!b) return; const l = there(); go(b.dataset.use || (l[0] && l[0].key) || KEY, true); });
 const card = () => ({ i: S.i, on: S.turn });
 $('#tms').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b && S.phase === 'setup') send({ do: 'first', v: +b.dataset.t }, true); });
 $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) send({ do: 'cat', v: b.dataset.c }, true); });
@@ -228,7 +251,7 @@ let lock = null;
 async function awake(){ if (document.visibilityState !== 'visible' || (lock && !lock.released) || !navigator.wakeLock) return; try { lock = await navigator.wakeLock.request('screen'); } catch(e) { lock = null; } }
 document.addEventListener('visibilitychange', awake); document.addEventListener('pointerdown', awake, { passive: true }); awake();
 /* back on screen (unlocked, or this tab picked over another one): take the job back and get the latest */
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && up && conn && conn.open) conn.send({ t: 'hi', id: ID }); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (up && conn && conn.open && !no) hi(); else ask(); } });
 window.addEventListener('hashchange', () => location.reload());        // a new code scanned into this same tab
 draw();
 }
