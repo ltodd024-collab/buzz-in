@@ -27,7 +27,7 @@ button,input{font:inherit}
 .btn{min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 16px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .btn.pri{background:var(--red);border-color:var(--red);color:#fff}
 .btn:disabled{opacity:.35;cursor:default}
-.btn:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.btn:focus-visible,.picks button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 .small{min-height:40px;padding:6px 12px;font-size:14px;border-width:1.5px}
 .note{color:var(--muted);font-size:14px}
 .warn{background:var(--card);border-left:4px solid var(--red);padding:12px 14px;border-radius:8px;margin:0 0 14px}
@@ -48,6 +48,12 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px}
 .seg button{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:400 22px var(--disp);cursor:pointer;touch-action:manipulation}
 .seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.picks button{text-align:left;min-height:74px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);padding:12px 14px;cursor:pointer;touch-action:manipulation;font-size:13px;font-weight:600;line-height:1.3}
+.picks b{display:block;font:400 18px/1.1 var(--disp);margin-bottom:4px}
+.picks button:disabled{opacity:.35;cursor:default}
+.picks button.done{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px}
 .mix{display:flex;flex-wrap:wrap;gap:8px}
 .mix button{min-height:40px;border-radius:99px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:700;font-size:14px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
 .mix button[aria-pressed=false]{border-color:var(--line);color:var(--muted);text-decoration:line-through;font-weight:400}
@@ -115,7 +121,7 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 </style>
 </head>
 <body>
-<header class="top"><h1>Face Off</h1><span class="chip"><span class="dot" id="dot"></span><span id="conn">Ready</span></span><a href="./" class="hide">Host menu</a></header>
+<header class="top"><h1>Face Off</h1><span class="chip"><span class="dot" id="dot"></span><span id="conn">Ready</span></span><a href="./" class="hide">Home</a></header>
 <main class="band">
   <p class="warn hide" id="err"></p>
 
@@ -136,14 +142,14 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
     <div class="host">
       <div>
         <div id="hSetup">
-          <h2>Face Off</h2>
-          <p style="margin:0 0 6px">Every phone plays the same quick game at the same moment. It runs by itself once you start.</p>
-          <h3 style="margin-top:18px">How many games?</h3>
-          <div class="seg" id="hTotal"><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="15">15</button></div>
-          <h3 style="margin-top:20px">In the mix <span class="note" style="font-weight:400">(tap one to leave it out)</span></h3>
-          <div class="mix" id="hMix"></div>
-          <div class="row" style="max-width:360px"><button class="btn pri" id="hStart" style="min-height:60px;font-size:19px">Start</button></div>
+          <h2>Pick a game</h2>
+          <p style="margin:0 0 14px">Tap one and every phone plays it at the same moment.</p>
+          <div class="picks" id="hPick"></div>
           <p class="note" id="hReady"></p>
+          <h3 style="margin-top:24px">Or let a mix run by itself</h3>
+          <div class="seg" id="hTotal"><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="15">15</button></div>
+          <div class="row" style="max-width:360px;margin-top:10px"><button class="btn pri" id="hStart" style="min-height:56px;font-size:18px">Start the mix</button></div>
+          <details style="margin-top:14px"><summary>Leave some out of the mix</summary><div class="mix" id="hMix" style="margin-top:10px"></div></details>
         </div>
         <div id="hLive" class="hide">
           <div class="show" id="hShow"><p class="k" id="hK"></p><div class="g" id="hG"></div><p class="r" id="hR"></p></div>
@@ -151,6 +157,7 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
           <ul class="who" id="hWho"></ul>
           <p class="note" id="hNote" style="margin:12px 0 0"></p>
           <div class="acts"><button class="btn pri" id="hGo"></button><button class="btn" id="hPause"></button></div>
+          <div class="hide" id="hNext"><h3 style="margin-top:22px">Pick the next game</h3><div class="picks" id="hPick2"></div></div>
           <div class="row"><button class="btn small" id="hEnd">End this match</button></div>
         </div>
       </div>
@@ -177,11 +184,11 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 <!-- PLAYER, during a game -->
 <div class="stage hide" id="stage"><div class="shead"><span id="sRound"></span><span id="sTeam"></span></div><div class="sbody" id="sBody"></div></div>
 
-<script src="mqtt.min.js?v=17"></script>
-<script src="relay.js?v=17"></script>
-<script src="peer-mqtt.js?v=17"></script>
-<script src="hub.js?v=17"></script>
-<script src="qrcode.js?v=17"></script>
+<script src="mqtt.min.js?v=18"></script>
+<script src="relay.js?v=18"></script>
+<script src="peer-mqtt.js?v=18"></script>
+<script src="hub.js?v=18"></script>
+<script src="qrcode.js?v=18"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -213,28 +220,28 @@ const since = t => performance.now() - t;
 const inTime = (c, t) => { const v = Math.round(since(t)); c.win(v, (v / 1000).toFixed(3) + ' s'); };   // what's on screen is exactly what's scored, so equal-looking results always tie
 const COLS = { RED: '#ff5a4f', GREEN: '#2fd47a', PINK: '#ff7fd8', WHITE: '#ffffff' };
 const GAMES = [
-  { id: 'draw', name: 'Quick Draw', rule: "Wait for your screen to turn white, then tap. Too early and you're out.", best: 'Fastest', max: 8,
+  { id: 'draw', name: 'Quick Draw', tip: 'Tap when it turns white', rule: "Wait for your screen to turn white, then tap. Too early and you're out.", best: 'Fastest', max: 8,
     play(c){
       let live = false, t = 0;
       c.html(big('Wait'));
       c.tap = () => { if (!live || !t || since(t) < 90) return c.out('Too early'); inTime(c, t); };
       c.later(() => { live = true; c.state('go'); c.html(big('TAP!')); requestAnimationFrame(() => { t = performance.now(); }); c.later(() => c.out('Too slow'), 3000); }, 1500 + c.R() * 3500);
     } },
-  { id: 'odd', name: 'Odd One Out', rule: "Find the one that's different and tap it. A wrong tap and you're out.", best: 'Fastest', max: 12,
+  { id: 'odd', name: 'Odd One Out', tip: 'Spot the different one', rule: "Find the one that's different and tap it. A wrong tap and you're out.", best: 'Fastest', max: 12,
     play(c){
       const pr = [['O', 'Q'], ['E', 'F'], ['M', 'N'], ['P', 'R'], ['V', 'U'], ['8', 'B'], ['C', 'G'], ['X', 'K']][c.Ri(8)], flip = c.Ri(2), odd = c.ri(20), t = performance.now();
       c.html('<div class="grid">' + Array.from({ length: 20 }, (_, i) => `<span class="cell"${i === odd ? ' data-ok="1"' : ''}>${pr[(i === odd ? 1 : 0) ^ flip]}</span>`).join('') + '</div>');
       c.tap = e => { const el = e.target.closest('.cell'); if (!el) return; el.dataset.ok ? inTime(c, t) : c.out('Tapped the wrong one'); };
       c.later(() => c.out('Ran out of time'), 12000);
     } },
-  { id: 'count', name: 'Count It', rule: 'Tap exactly the number shown. Nothing counts for you, so keep track in your head.', best: 'Closest', max: 3,
+  { id: 'count', name: 'Count It', tip: 'Tap an exact number of times', rule: 'Tap exactly the number shown. Nothing counts for you, so keep track in your head.', best: 'Closest', max: 3,
     play(c){
       const goal = 8 + c.Ri(7); let n = 0;
       c.html(`<div class="sub">Tap exactly</div><div class="big">${goal} times</div><div class="sub">You have 3 seconds</div>`);
       c.tap = () => { n++; };
       c.later(() => n ? c.win(Math.abs(n - goal), `${n} taps, wanted ${goal}`) : c.out('Never tapped'), 3000);
     } },
-  { id: 'balloon', name: 'Balloon', rule: 'It pumps by itself. Tap to lock it in. Biggest wins, but it pops without warning.', best: 'Biggest', hi: true, max: 21,
+  { id: 'balloon', name: 'Balloon', tip: 'Stop before it pops', rule: 'It pumps by itself. Tap to lock it in. Biggest wins, but it pops without warning.', best: 'Biggest', hi: true, max: 21,
     play(c){
       const pop = 35 + c.r() * 65, room = Math.min(innerWidth * .8, innerHeight * .5, 320) - 60; let size = 0, rate = 0, until = 0;
       c.html('<div class="balloonbox"><div class="balloon"></div></div><div class="sub">Tap to lock it in</div>');
@@ -247,7 +254,7 @@ const GAMES = [
       });
       c.tap = () => { const v = Math.round(size * 10) / 10; c.win(v, `Size ${v.toFixed(1)}`); };
     } },
-  { id: 'colour', name: 'Colour Match', rule: "Tap when the word and its colour are the same. Tap a mismatch and you're out.", best: 'Fastest', max: 18,
+  { id: 'colour', name: 'Colour Match', tip: 'Word and colour agree', rule: "Tap when the word and its colour are the same. Tap a mismatch and you're out.", best: 'Fastest', max: 18,
     play(c){
       const names = Object.keys(COLS); let n = 0, when = 3 + c.Ri(6), match = false, first = 0, seen = 0, ended = 0, prev = '';
       const step = () => {
@@ -263,7 +270,7 @@ const GAMES = [
       step();
       c.tap = () => match || (ended && since(ended) < 160) ? inTime(c, first) : c.out('Tapped a mismatch');   // a finger already on its way still counts
     } },
-  { id: 'centre', name: 'Dead Centre', rule: 'Tap to stop the ball. Closest to the middle line wins.', best: 'Closest', max: 8,
+  { id: 'centre', name: 'Dead Centre', tip: 'Stop the ball in the middle', rule: 'Tap to stop the ball. Closest to the middle line wins.', best: 'Closest', max: 8,
     play(c){
       const t0 = performance.now(); let x = -1;
       c.html('<div class="track"><i class="mid"></i><b class="ball"></b></div><div class="sub">Tap to stop it</div>');
@@ -272,7 +279,7 @@ const GAMES = [
       c.tap = () => { const v = Math.round(Math.abs(x) * 1000) / 10; c.win(v, v ? `${v.toFixed(1)}% off` : 'Dead centre!'); };
       c.later(() => c.out('Never stopped it'), 8000);
     } },
-  { id: 'timer', name: 'Blind Timer', rule: 'The clock hides after a moment. Tap when you think it hits the target.', best: 'Closest', max: 11,
+  { id: 'timer', name: 'Blind Timer', tip: 'Count seconds in your head', rule: 'The clock hides after a moment. Tap when you think it hits the target.', best: 'Closest', max: 11,
     play(c){
       const goal = 4 + c.Ri(5), t0 = performance.now();
       c.html(`<div class="sub">Tap at</div><div class="big">${goal}.0 s</div><div class="clock">0.0</div>`);
@@ -281,7 +288,7 @@ const GAMES = [
       c.tap = () => { const t = Math.round(since(t0) / 10) / 100; c.win(Math.round(Math.abs(t - goal) * 100) / 100, `${t.toFixed(2)} s, wanted ${goal}`); };
       c.later(() => c.out('Never tapped'), (goal + 3) * 1000);
     } },
-  { id: 'pop', name: 'Pop the Dot', rule: 'Tap the dot each time it jumps. Pop five as fast as you can.', best: 'Fastest', max: 12,
+  { id: 'pop', name: 'Pop the Dot', tip: 'Chase it, five times', rule: 'Tap the dot each time it jumps. Pop five as fast as you can.', best: 'Fastest', max: 12,
     play(c){
       const t0 = performance.now(); let left = 5, px = .5, py = .5;
       const place = () => { let x, y, k = 0; do { x = c.r(); y = c.r(); } while (Math.hypot(x - px, y - py) < .35 && ++k < 30); px = x; py = y; c.html(`<div class="field"><b class="spot" style="left:calc((100% - 88px) * ${x.toFixed(3)});top:calc((100% - 88px) * ${y.toFixed(3)})">${left}</b></div>`); };
@@ -289,7 +296,7 @@ const GAMES = [
       c.tap = e => { if (!e.target.closest('.spot')) return; if (--left) place(); else inTime(c, t0); };
       c.later(() => c.out('Ran out of time'), 12000);
     } },
-  { id: 'light', name: 'Red Light', rule: "Tap as many times as you can on green. Tap on red and you're out.", best: 'Most taps', hi: true, max: 11,
+  { id: 'light', name: 'Red Light', tip: 'Tap on green, stop on red', rule: "Tap as many times as you can on green. Tap on red and you're out.", best: 'Most taps', hi: true, max: 11,
     play(c){
       let n = 0, red = false, at = 0; const t0 = performance.now();
       const phase = r => {
@@ -299,7 +306,7 @@ const GAMES = [
       phase(false);
       c.tap = () => { if (red) { if (since(at) > 200) c.out('Tapped on red'); return; } n++; const s = c.el.querySelector('.sub'); if (s) s.textContent = n + ' taps'; };   // 0.2 s for a finger already on its way down
     } },
-  { id: 'bigger', name: 'Bigger', rule: "Tap the bigger one. Tap the smaller one and you're out.", best: 'Fastest', max: 7,
+  { id: 'bigger', name: 'Bigger', tip: 'Which number is bigger?', rule: "Tap the bigger one. Tap the smaller one and you're out.", best: 'Fastest', max: 7,
     play(c){
       let a, b, la, lb; const t = performance.now(), d = () => 2 + c.Ri(8);
       if (c.Ri(2)) { a = 12 + c.Ri(80); b = a + (1 + c.Ri(9)) * (c.Ri(2) ? 1 : -1); la = a; lb = b; }
@@ -309,7 +316,7 @@ const GAMES = [
       c.tap = e => { const el = e.target.closest('.cell'); if (!el) return; el.dataset.ok ? inTime(c, t) : c.out('Tapped the smaller one'); };
       c.later(() => c.out('Ran out of time'), 7000);
     } },
-  { id: 'says', name: 'Do As It Says', rule: 'Tap the side it tells you to. If it says not to tap, keep your hands off.', best: 'Fastest', max: 9,
+  { id: 'says', name: 'Do As It Says', tip: 'Left, right or hands off', rule: 'Tap the side it tells you to. If it says not to tap, keep your hands off.', best: 'Fastest', max: 9,
     play(c){
       let want = null, t = 0, steps = 0, dont = 0;
       const step = () => {
@@ -321,7 +328,7 @@ const GAMES = [
       step();
       c.tap = e => { const el = e.target.closest('.cell'); if (!el) return; if (!want) return c.out('Tapped on "Do not tap"'); el.dataset.side === want ? inTime(c, t) : c.out('Tapped the wrong side'); };
     } },
-  { id: 'code', name: 'Flash Code', rule: 'A number flashes up for a moment. Remember it, then tap it.', best: 'Fastest', max: 9,
+  { id: 'code', name: 'Flash Code', tip: 'Remember the number', rule: 'A number flashes up for a moment. Remember it, then tap it.', best: 'Fastest', max: 9,
     play(c){
       const code = String(1000 + c.ri(9000)), opts = [code]; let t = 0;
       while (opts.length < 3) { const i = c.ri(4), f = code.slice(0, i) + (+code[i] + 1 + c.ri(9)) % 10 + code.slice(i + 1); if (f[0] !== '0' && !opts.includes(f)) opts.push(f); }
@@ -339,7 +346,7 @@ const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(
 const H = { code: '', peer: null, conns: new Map(), act: 0, dead: false, soon: 0, tick: Date.now(), beeped: 0 };
 /* Everything is kept by phone id, so a player who reloads or drops off keeps their points.
    got = this game's results so far {id: {ok, v, x, z}} · on = phones that have started it · res[n] = {id: {p: points, k: place, x: text}} */
-const freshG = () => ({ v: 1, code: '', phase: 'idle', total: 10, off: [], n: 0, run: 0, g: 0, seed: 0, t0: 0, nextAt: 0, paused: false, got: {}, on: {}, res: {}, gs: {}, idle: {}, bag: [], last: -1, who: {}, team: {} });
+const freshG = () => ({ v: 1, code: '', phase: 'idle', free: false, total: 10, off: [], n: 0, run: 0, g: 0, seed: 0, t0: 0, nextAt: 0, paused: false, got: {}, on: {}, res: {}, gs: {}, idle: {}, bag: [], last: -1, who: {}, team: {} });
 let G;
 try { G = JSON.parse(store.get('bz-face') || 'null'); } catch(e) { G = null; }
 if (!G || G.v !== 1 || !G.res) G = freshG(); else G = Object.assign(freshG(), G);
@@ -365,8 +372,15 @@ function boardList(){
 
 /* ---- the match ---- */
 function startMatch(){
-  Object.assign(G, { phase: 'idle', n: 0, res: {}, gs: {}, got: {}, on: {}, idle: {}, bag: [], paused: false });
+  Object.assign(G, blank(), { free: false });
   nextGame();
+}
+const blank = () => ({ phase: 'idle', n: 0, res: {}, gs: {}, got: {}, on: {}, idle: {}, bag: [], paused: false });
+/* the host picks each game: scores add up until they ask for the final scores */
+function playOne(i){
+  if (!GAMES[i] || !online().length) return;
+  if (!G.free || G.phase === 'idle' || G.phase === 'final') Object.assign(G, blank(), { free: true });
+  deal(i);
 }
 function nextGame(){
   if (G.n >= G.total) { G.phase = 'final'; G.paused = false; tone(523, .2); tone(659, .2, .15); tone(784, .45, .3); return commit(); }
@@ -376,7 +390,10 @@ function nextGame(){
     G.bag = mix.slice(); for (let i = G.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [G.bag[i], G.bag[j]] = [G.bag[j], G.bag[i]]; }
     if (G.bag.length > 1 && G.bag[G.bag.length - 1] === G.last) G.bag.reverse();
   }
-  G.g = G.last = G.bag.pop(); G.gs[++G.n] = G.g; G.run = Math.max(Date.now(), G.run + 1); G.seed = Math.floor(Math.random() * 2 ** 31);
+  deal(G.bag.pop());
+}
+function deal(i){
+  G.g = G.last = i; G.gs[++G.n] = i; G.run = Math.max(Date.now(), G.run + 1); G.seed = Math.floor(Math.random() * 2 ** 31);
   G.got = {}; G.on = {}; G.phase = 'play'; G.t0 = Date.now(); H.allIn = 0;
   tone(440, .12); tone(660, .16, .13); commit();
 }
@@ -405,7 +422,7 @@ function tick(){
     const inn = Object.keys(G.got).length, wait = waiting().length;
     if (inn && !wait && t - G.t0 > INTRO) { if (!H.allIn) H.allIn = t; if (t - H.allIn > 700) return scoreGame(); } else H.allIn = 0;
     if (t - G.t0 > INTRO + GAMES[G.g].max * 1000 + 4500) return scoreGame();
-  } else if (G.phase === 'result' && !G.paused) { if (t >= G.nextAt) return nextGame(); }
+  } else if (G.phase === 'result' && !G.paused && !G.free) { if (t >= G.nextAt) return nextGame(); }
   if (G.phase === 'result' || G.phase === 'play') renderLive();
 }
 
@@ -467,7 +484,7 @@ function onHostData(c, d){
 /* one message for every phone: each one finds itself in it by its own id */
 function stateMsg(){
   const r = G.phase === 'result' ? G.res[G.n] || {} : {}, top = Object.entries(r).filter(([, x]) => x.k === 1);
-  return { t: 'state', phase: G.phase, n: G.n, total: G.total, run: G.run, g: G.g, seed: G.seed, intro: INTRO, paused: G.paused,
+  return { t: 'state', phase: G.phase, n: G.n, total: G.free ? 0 : G.total, run: G.run, g: G.g, seed: G.seed, intro: INTRO, paused: G.paused,
     done: Object.keys(G.got), players: online().length, res: r, best: top.length ? { ids: top.map(([id]) => id).slice(0, 4), more: Math.max(0, top.length - 4), x: top[0][1].x } : null,
     ids: Object.keys(G.who), who: G.who, team: G.team, teams: teamBoard(), board: boardList() };
 }
@@ -489,6 +506,8 @@ function render(){
   $('#hSetup').classList.toggle('hide', !setup); $('#hLive').classList.toggle('hide', setup);
   for (const b of $('#hTotal').children) b.setAttribute('aria-pressed', String(+b.dataset.n === G.total));
   set($('#hMix'), GAMES.map(g => `<button type="button" data-id="${g.id}" aria-pressed="${!G.off.includes(g.id)}">${g.name}</button>`).join(''));
+  const tiles = GAMES.map((x, i) => `<button type="button" data-i="${i}"${on ? '' : ' disabled'}${!setup && Object.values(G.gs).includes(i) ? ' class="done"' : ''}><b>${x.name}</b>${x.tip}</button>`).join('');
+  set($(setup ? '#hPick' : '#hPick2'), tiles); $('#hNext').classList.toggle('hide', !(G.free && (G.phase === 'result' || G.phase === 'final')));
   $('#hStart').disabled = !on; $('#hReady').textContent = on ? `${on} phone${on === 1 ? '' : 's'} ready.` : 'Waiting for phones to join…';
   set($('#hTeams'), teamsHTML(S, null)); set($('#hBoard'), boardHTML(S, ''));
   if (!setup) renderLive(S);
@@ -498,28 +517,28 @@ function renderLive(S){
   show.classList.toggle('gold', G.phase === 'final');
   if (G.phase === 'play') {
     const ids = [...new Set([...online(), ...Object.keys(G.got)])], St = { ids: Object.keys(G.who), team: G.team, teams: window.Night && Night.teamsOn() ? Night.teamNames() : null };
-    $('#hK').textContent = `Game ${G.n} of ${G.total}`; $('#hG').textContent = g.name; $('#hR').textContent = g.rule;
+    $('#hK').textContent = G.free ? `Game ${G.n}` : `Game ${G.n} of ${G.total}`; $('#hG').textContent = g.name; $('#hR').textContent = g.rule;
     set($('#hTop'), '');
     set($('#hWho'), ids.map(id => { const x = G.got[id]; return `<li class="${x ? x.ok ? 'in' : 'out' : ''}" style="--c:${colorOf(id, St)}">${esc(G.who[id] || 'Player')}</li>`; }).join(''));
     $('#hNote').textContent = `${Object.keys(G.got).length} of ${ids.length} finished.${G.paused ? ' It will stop after this one.' : ''}`;
-    $('#hGo').textContent = 'Show results now'; $('#hGo').disabled = !Object.keys(G.got).length; $('#hPause').textContent = G.paused ? "Don't stop" : 'Stop after this one'; $('#hPause').classList.remove('hide');
+    $('#hGo').textContent = 'Show results now'; $('#hGo').disabled = !Object.keys(G.got).length; $('#hPause').textContent = G.paused ? "Don't stop" : 'Stop after this one'; $('#hPause').classList.toggle('hide', G.free);
   } else if (G.phase === 'result') {
     const r = Object.entries(G.res[G.n] || {}), good = r.filter(([, x]) => x.k).sort((a, b) => a[1].k - b[1].k), out = r.filter(([, x]) => !x.k), top = good.filter(([, x]) => x.k === 1), nm = id => G.who[id] || 'Player';
-    const St = { ids: Object.keys(G.who), team: G.team, teams: window.Night && Night.teamsOn() ? Night.teamNames() : null }, last = G.n >= G.total;
-    $('#hK').textContent = `Game ${G.n} of ${G.total} · ${g.name}`;
+    const St = { ids: Object.keys(G.who), team: G.team, teams: window.Night && Night.teamsOn() ? Night.teamNames() : null }, last = !G.free && G.n >= G.total;
+    $('#hK').textContent = `Game ${G.n}${G.free ? '' : ' of ' + G.total} · ${g.name}`;
     $('#hG').textContent = top.length ? top.slice(0, 3).map(([id]) => nm(id)).join(', ') + (top.length > 3 ? ` +${top.length - 3}` : '') : 'Nobody!';
     $('#hR').textContent = top.length ? `${g.best}: ${top[0][1].x}` : 'Everyone was out.';
     set($('#hTop'), good.slice(0, 5).map(([id, x]) => `<li><span class="n">${ord(x.k)}</span><span class="sw" style="background:${colorOf(id, St)}"></span><span class="nm">${esc(nm(id))}</span><span class="x">${esc(x.x)}</span><span>+${x.p}</span></li>`).join(''));
     set($('#hWho'), out.map(([id, x]) => `<li class="out" style="text-decoration:none">${esc(nm(id))}: ${esc(x.x.toLowerCase())}</li>`).join(''));
     const sec = Math.max(0, Math.ceil((G.nextAt - Date.now()) / 1000));
-    $('#hNote').textContent = G.paused ? 'Stopped. Carry on whenever you like.' : last ? `Final scores in ${sec}…` : `Next game in ${sec}…`;
-    $('#hGo').disabled = false; $('#hGo').textContent = last ? 'Final scores' : 'Next game now'; $('#hPause').textContent = G.paused ? 'Run by itself' : 'Stop here for a bit'; $('#hPause').classList.remove('hide');
+    $('#hNote').textContent = G.free ? '' : G.paused ? 'Stopped. Carry on whenever you like.' : last ? `Final scores in ${sec}…` : `Next game in ${sec}…`;
+    $('#hGo').disabled = false; $('#hGo').textContent = G.free ? 'Play it again' : last ? 'Final scores' : 'Next game now'; $('#hPause').textContent = G.free ? 'Final scores' : G.paused ? 'Run by itself' : 'Stop here for a bit'; $('#hPause').classList.remove('hide');
   } else if (G.phase === 'final') {
     const w = winners(S || stateMsg());
     $('#hK').textContent = 'Final'; $('#hG').textContent = w.title; $('#hR').textContent = [w.who, w.mvp ? `Top player: ${w.mvp.n}, ${w.mvp.s} points` : ''].filter(Boolean).join(' · ');
     set($('#hTop'), ''); set($('#hWho'), ''); $('#hNote').textContent = ''; $('#hGo').disabled = false; $('#hGo').textContent = 'New match'; $('#hPause').classList.add('hide');
   }
-  $('#hEnd').classList.toggle('hide', G.phase === 'final');
+  $('#hEnd').classList.toggle('hide', G.phase === 'final' || (G.free && G.phase === 'result'));
 }
 $('#hTotal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.total = +b.dataset.n; commit(); });
 $('#hMix').addEventListener('click', e => {
@@ -527,14 +546,15 @@ $('#hMix').addEventListener('click', e => {
   if (G.off.includes(id)) G.off = G.off.filter(x => x !== id); else if (G.off.length < GAMES.length - 1) G.off.push(id);
   commit();
 });
+for (const p of ['#hPick', '#hPick2']) $(p).addEventListener('click', e => { const b = e.target.closest('button'); if (b && !tooSoon()) { playOne(+b.dataset.i); window.scrollTo(0, 0); } });
 $('#hStart').addEventListener('click', () => { if (tooSoon() || !online().length) return; startMatch(); });
 $('#hGo').addEventListener('click', () => {
   if (tooSoon()) return;
   if (G.phase === 'play') { if (Object.keys(G.got).length) scoreGame(); }
-  else if (G.phase === 'result') { G.paused = false; nextGame(); }
-  else if (G.phase === 'final') { G.phase = 'idle'; G.res = {}; G.gs = {}; G.n = 0; G.got = {}; commit(); }
+  else if (G.phase === 'result') { G.paused = false; G.free ? deal(G.gs[G.n]) : nextGame(); }
+  else if (G.phase === 'final') { Object.assign(G, blank()); commit(); }
 });
-$('#hPause').addEventListener('click', () => { if (tooSoon()) return; G.paused = !G.paused; if (!G.paused) G.nextAt = Date.now() + 4000; commit(); });
+$('#hPause').addEventListener('click', () => { if (tooSoon()) return; if (G.free) { if (G.phase === 'result') { G.phase = 'final'; tone(523, .2); tone(659, .2, .15); tone(784, .45, .3); commit(); } return; } G.paused = !G.paused; if (!G.paused) G.nextAt = Date.now() + 4000; commit(); });
 let endArm = 0;
 $('#hEnd').addEventListener('click', () => {
   if (Date.now() - endArm > 3000) { endArm = Date.now(); $('#hEnd').textContent = 'Tap again to end it'; setTimeout(() => { $('#hEnd').textContent = 'End this match'; }, 3000); return; }
@@ -565,7 +585,7 @@ function begin(S){
   c.later(() => { c.going = true; send({ t: 'go', run: c.run }); g.play(c); }, S.intro);
   try { navigator.vibrate && navigator.vibrate(60); } catch(e){}
 }
-const head = S => { $('#sRound').textContent = P.up ? S ? `Game ${S.n} of ${S.total}` : '' : 'Reconnecting… your result is saved'; };
+const head = S => { $('#sRound').textContent = P.up ? S ? `Game ${S.n}${S.total ? ' of ' + S.total : ''}` : '' : 'Reconnecting… your result is saved'; };
 const send = m => !!(P.conn && P.conn.open && P.conn.send(m));
 function finish(c, ok, v, x){
   if (cur !== c || c.over) return;
@@ -634,7 +654,7 @@ function onState(){
     else if (r.k) { b = r.k === 1 ? '1st!' : `${ord(r.k)} of ${n}`; p = `+${r.p}`; s = r.x; }
     else { b = 'Out'; p = '+0'; s = r.x; }
     best = S.best ? `${GAMES[S.g].best}: ${S.best.ids.map(id => S.who[id] || 'Player').join(', ')}${S.best.more ? ` +${S.best.more}` : ''} (${S.best.x})` : 'Everyone was out!';
-    if (S.paused) best += '. Taking a break: the host starts the next one.';
+    if (S.paused || !S.total) best += S.total ? '. Taking a break: the host starts the next one.' : '. The host is picking the next game.';
   } else if (S.phase === 'final') {
     const w = winners(S); b = w.title; s = w.who; if (w.c) box.style.background = w.c; if (w.mvp) best = `Top player: ${w.mvp.n}, ${w.mvp.s} points`;
     const at = S.board.findIndex(x => x.id === P.pid); if (at >= 0) p = `You: ${ord(1 + S.board.filter(x => x.s > S.board[at].s).length)} of ${S.board.length}`;

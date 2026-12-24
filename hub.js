@@ -4,10 +4,10 @@
    messages, and the host also re-sends them to any phone that says it's behind, so a phone that
    joins late, reloads or wakes up goes straight to the right place. */
 (function () {
-  const ROOT = 'buzzin-ltg/v3/night/', VER = '17';
+  const ROOT = 'buzzin-ltg/v3/night/', VER = '18';
   const GAMES = {
     /* page: which page the game runs on. Both trivia rounds are Buzz In, so players' phones stay put between them. */
-    lobby: { n: 'Lobby', page: 'lobby', host: 'night.html#host', play: 'night.html' },
+    lobby: { n: 'Home', page: 'lobby', host: 'night.html#host', play: 'night.html' },
     buzz:  { n: 'Trivia · Round 1', page: 'buzz', host: 'index.html#host', play: 'index.html?room={c}#play', code: 'bz-host-code', name: 'bz-name' },
     buzz2: { n: 'Trivia · Round 2', page: 'buzz', host: 'index.html?round=2#host', play: 'index.html?room={c}#play', code: 'bz-host-code', name: 'bz-name' },
     show:  { n: 'Category Showdown', page: 'show', host: 'duel.html', play: 'duel.html?screen={c}', code: 'bz-duel-code' },
@@ -87,11 +87,11 @@
         if (Date.now() - a.at > 1300) { a.at = Date.now(); Night.up(a.m); }
       }
     },
-    /* Called by a game page when it starts hosting. The page's home link goes to the host menu, and a game
+    /* Called by a game page when it starts hosting. The page's home link goes to the host's home screen, and a game
        hosted on its own tells the join screen which game its code belongs to (a game night's lobby already does). */
     hostPage(code){
       Night.awake();
-      for (const a of document.querySelectorAll('.top a[href="./"], .top h1 a')) { a.href = 'host.html'; if (!a.closest('h1')) { a.textContent = 'Host menu'; a.classList.remove('hide'); } }
+      for (const a of document.querySelectorAll('.top a[href="./"], .top h1 a')) { a.href = 'night.html?v=' + VER + '#host'; if (!a.closest('h1')) { a.textContent = 'Home'; a.classList.remove('hide'); } }
       if (Night.state() || typeof BuzzRelay === 'undefined' || typeof mqtt === 'undefined' || !/^[A-Z]{4}$/.test(code || '')) return;
       if (Night._solo) Night._solo.end();
       const r = Night._solo = BuzzRelay([ROOT + code + '/hi'], () => tell(), () => {}), t = Date.now();

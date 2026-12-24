@@ -3,106 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Buzz In · Host</title>
-<meta name="theme-color" content="#e3262f">
+<title>Buzz In · Home</title>
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1517,#f6eff0);--muted:light-dark(#6b6265,#a99ea1);
---line:light-dark(#ebe4e5,#30272a);--card:light-dark(#f7f2f2,#1e181a);
---red:#e3262f;--gold:#ffc928;--teal:light-dark(#0f6d70,#3fb8b0)}
-@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#1a1517;--muted:#6b6265;--line:#ebe4e5;--card:#f7f2f2;--teal:#0f6d70}}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-.top{background:var(--red);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.top h1{font:400 24px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
-.top a{color:#fff;font-weight:700;font-size:14px}
-.band{padding:clamp(16px,3vw,34px) max(4vw,14px);max-width:980px;margin:0 auto}
-h2{font:400 clamp(26px,5vw,40px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 8px;text-wrap:balance}
-.note{color:var(--muted);font-size:14px}
-.hero{background:var(--card);border-radius:20px;padding:clamp(18px,3vw,28px);border:3px solid var(--red)}
-.hero p{margin:0 0 4px}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 18px;font-weight:700;text-decoration:none;flex:1 1 200px;text-align:center}
-.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
-.btn:focus-visible,.game:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
-.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
-.game{display:block;text-decoration:none;color:var(--ink);border:2px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;min-height:96px}
-.game:hover{border-color:var(--ink)}
-.game b{display:block;font:400 20px/1.1 "Bowlby One",Impact,sans-serif;margin-bottom:4px}
-.game span{color:var(--muted);font-size:14px}
-.joinurl{margin-top:30px;background:var(--card);border-radius:14px;padding:14px 16px}
-.joinurl b{font-size:18px;word-break:break-all}
-.hide{display:none!important}
-.unlocked.locked{background:var(--card);color:var(--ink)}
-.unlocked a{color:inherit}
-.unlocked{background:light-dark(#e3f6ea,#123322);color:light-dark(#137a42,#7fe0a6);border-radius:12px;padding:12px 14px;font-weight:700;margin:0 0 16px}
-</style>
-</head>
-<body>
-<header class="top">
-  <h1>Host menu</h1>
-  <a href="./">Player join screen</a>
-</header>
-<main class="band">
-  <p class="unlocked" id="unlocked"></p>
-  <section class="hero">
-    <h2>🎉 Game Night</h2>
-    <p>One code for the whole night. Set up teams, then pick any game. Everyone's phone follows you.</p>
-    <div class="row">
-      <a class="btn pri hide" id="cont" href="night.html?v=17#host">Continue night <span id="contCode" style="margin-left:6px;letter-spacing:.08em"></span></a>
-      <a class="btn" id="fresh" href="night.html?v=17#new">Start a new game night</a>
-    </div>
-  </section>
-
-  <h2 style="margin-top:34px" id="sHead">Single games</h2>
-  <p class="note" style="margin:0" id="sNote">Host one game on its own, with its own code and no lobby.</p>
-  <div class="games" id="singles">
-    <a class="game" data-g="buzz" href="index.html?v=17#host"><b>Trivia · Round 1</b><span>Phones are buzzers. Your questions Q1–Q28.</span></a>
-    <a class="game" data-g="buzz2" href="index.html?round=2&v=17#host"><b>Trivia · Round 2</b><span>Buzzers again, then each team gets its own questions. Scores carry on from Round 1.</span></a>
-    <a class="game" data-g="show" href="duel.html?v=17"><b>Category Showdown</b><span>3 at a time on the clock, Floor-style.</span></a>
-    <a class="game" data-g="geo" href="geo.html?v=17#host"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></a>
-    <a class="game" data-g="face" href="face.html?v=17#host"><b>Face Off</b><span>12 quick mini-games. Everyone plays at once on their own phone.</span></a>
-  </div>
-
-  <div class="row"><a class="btn" href="check.html?v=17#host">Check this device's connection</a></div>
-
-  <div class="joinurl">
-    <div class="note">Players join at</div>
-    <b id="joinUrl"></b>
-    <div class="note">or by scanning the QR code on your screen. They never see this page.</div>
-  </div>
-</main>
 <script>
-{
-const $ = s => document.querySelector(s);
-const ls = { get(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
-// one-tap unlock link for the question pack: host.html#pack=PASSWORD (the part after # never leaves the phone)
-const pk = location.hash.match(/^#pack=(.+)$/);
-if (pk) { ls.set('bz-pack-pass', decodeURIComponent(pk[1])); history.replaceState(null, '', location.pathname + location.search); }
-const open = !!ls.get('bz-pack-pass');
-$('#unlocked').classList.toggle('locked', !open);
-$('#unlocked').textContent = open ? '✓ Your question pack is unlocked on this device. The questions show on the Trivia host screen.' : "🔒 Your question pack is locked on this device. Open your unlock link here before you start, or type the password on the Trivia screen.";
-const code = ls.get('bz-night-code'), valid = /^[A-Z]{4}$/.test(code);
-if (valid) { $('#contCode').textContent = code; $('#cont').classList.remove('hide'); $('#fresh').classList.remove('pri'); }
-else $('#fresh').classList.add('pri');
-$('#joinUrl').textContent = (location.host + location.pathname.replace(/[^/]*$/, '')).replace(/\/$/, '');
-/* While a game night is running (used in the last few hours), these buttons are part of it: same code, and everyone's
-   phone follows. Otherwise each one is a game on its own. */
-const running = valid && Date.now() - (+ls.get('bz-night-at') || 0) < 5 * 3600e3;
-if (running) { $('#sHead').textContent = 'Go straight to a game'; $('#sNote').textContent = `Everyone in game night ${code} follows you there.`; }
-const CODES = { buzz: 'bz-host-code', buzz2: 'bz-host-code', show: 'bz-duel-code', geo: 'bz-geo-code', face: 'bz-face-code' };
-$('#singles').addEventListener('click', e => {
-  const a = e.target.closest('a'); if (!a) return;
-  try {
-    if (!running) { sessionStorage.removeItem('bz-night'); return; }
-    sessionStorage.setItem('bz-night', JSON.stringify({ c: code, r: 'host', now: { g: a.dataset.g, t: Date.now() } })); ls.set(CODES[a.dataset.g], code);
-  } catch (err) {}
-});
-window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
-}
+/* The host's home screen is night.html#host. This address sends you there, and also handles the one-tap unlock link
+   for the question pack: host.html#pack=PASSWORD (the part after # never leaves this device). */
+(() => {
+  const pk = location.hash.match(/^#pack=(.+)$/);
+  if (pk) try { localStorage.setItem('bz-pack-pass', decodeURIComponent(pk[1])); } catch (e) {}
+  location.replace('night.html?v=' + Date.now().toString(36) + '#host');
+})();
 </script>
-</body>
+</head>
+<body style="font:18px/1.5 system-ui,sans-serif;padding:24px"><a href="night.html#host">Open the host's home screen</a></body>
 </html>

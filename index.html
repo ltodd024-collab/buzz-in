@@ -19,6 +19,7 @@ button,input,select{font:inherit}
 .top{background:var(--red);color:#fff;padding:12px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{font:400 28px/1.05 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
 .top h1 a{color:inherit;text-decoration:none}
+.top>a{color:#fff;font-weight:700;font-size:14px}
 .chip{background:rgba(0,0,0,.22);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
 .dot{width:9px;height:9px;border-radius:50%;background:#ddd}.dot.on{background:#7dffb0}.dot.off{background:#ffb3b3}
 .band{padding:clamp(18px,3.5vw,44px) max(5vw,16px);max-width:1240px;margin:0 auto}
@@ -159,6 +160,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 <header class="top">
   <h1><a href="./">Buzz In</a></h1>
   <span class="chip"><span class="dot" id="dot"></span><span id="conn">Ready</span></span>
+  <a href="./" class="hide">Home</a>
 </header>
 
 <main class="band">
@@ -172,7 +174,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
     <label for="name">Your name</label>
     <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Tay">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=17" style="color:var(--muted)">Hosting? Host menu →</a></p>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=18" style="color:var(--muted)">Hosting? Go to the host's home screen →</a></p>
   </section>
 
   <section id="vPlay" class="play hide">
@@ -234,11 +236,11 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="mqtt.min.js?v=17"></script>
-<script src="relay.js?v=17"></script>
-<script src="peer-mqtt.js?v=17"></script>
-<script src="hub.js?v=17"></script>
-<script src="qrcode.js?v=17"></script>
+<script src="mqtt.min.js?v=18"></script>
+<script src="relay.js?v=18"></script>
+<script src="peer-mqtt.js?v=18"></script>
+<script src="hub.js?v=18"></script>
+<script src="qrcode.js?v=18"></script>
 <script>
 {
 const PREFIX = 'buzzin-ltg-';
@@ -473,8 +475,13 @@ async function unlockPack(pass, quiet){
     PK.msg = !window.crypto || !crypto.subtle ? "This browser can't unlock the pack. Try Chrome or Safari." : quiet ? 'The pack has a new password. Enter it to unlock.' : "That password didn't work. Check it and try again.";
   }
   renderQ();
-  if (PK.state === 'ok' && G && typeof broadcast === 'function') { if (curSeg().type === 'family' && !G.over && (G.phase === 'assigned') !== (assignedTeam() != null)) newQuestion(); saveGame(); renderHost(); broadcast(); }   // phones get this question's colours right away
+  if (PK.state === 'ok' && G && typeof broadcast === 'function') { packTeams(); if (curSeg().type === 'family' && !G.over && (G.phase === 'assigned') !== (assignedTeam() != null)) newQuestion(); saveGame(); renderHost(); broadcast(); }   // phones get this question's colours right away
   return PK.state === 'ok';
+}
+/* a game nobody has scored in yet, and no teams chosen on the home screen: start with the pack's own teams */
+function packTeams(){
+  const f = fams(); if (f.length < 2 || (window.Night && Night.teamsOn()) || G.over || G.qi || G.order.length || (G.log || []).length || !G.teams.every((t, i) => !t.s && t.n === 'Team ' + 'ABCDE'[i])) return;
+  G.teams = f.map(x => ({ n: 'Team ' + x.f, s: 0 })); syncSetup();
 }
 /* team colours: plain stripes, one per colour, labelled so colour-blind players can play too */
 const inkFor = h => { const v = parseInt(h.slice(1), 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255; return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#1a1517' : '#fff'; };

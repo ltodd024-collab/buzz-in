@@ -39,13 +39,13 @@ li .t{flex:1}li .t small{display:block;color:var(--muted)}
   <ul id="list"></ul>
   <button class="btn" id="again">Check again</button>
 </main>
-<script src="mqtt.min.js?v=17"></script>
-<script src="relay.js?v=17"></script>
+<script src="mqtt.min.js?v=18"></script>
+<script src="relay.js?v=18"></script>
 <script>
 {
 const $ = s => document.querySelector(s), host = location.hash === '#host';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-if (host) { $('#back').textContent = 'Host menu'; $('#back').href = 'host.html'; }
+if (host) { $('#back').textContent = 'Home'; $('#back').href = 'night.html#host'; }
 $('#again').addEventListener('click', () => location.reload());
 const R = { relay: null, pics: null, awake: null, store: null, pack: null }, t0 = Date.now();
 const row = (k, title, text) => { const v = R[k]; return v === undefined ? '' : `<li class="${v === null ? '' : v ? 'ok' : 'bad'}"><span class="i">${v === null ? '…' : v ? '✓' : '✗'}</span><span class="t"><b>${title}</b><small>${text}</small></span></li>`; };

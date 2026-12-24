@@ -38,16 +38,19 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 .land{max-width:520px}
 .host{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(18px,3vw,34px);align-items:start}
 @media (max-width:760px){.host{grid-template-columns:1fr}}
-.codebig{font:400 clamp(56px,14vw,110px)/1 "Bowlby One",Impact,sans-serif;letter-spacing:.08em;color:var(--red)}
+.codebig{font:400 clamp(38px,9vw,60px)/1 "Bowlby One",Impact,sans-serif;letter-spacing:.06em;color:var(--red);margin:2px 0 6px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
 .joinbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border-radius:16px;padding:14px}
 #qr{width:132px;background:#fff;border-radius:10px;padding:4px}#qr svg{display:block;width:100%;height:auto}
 .link{word-break:break-all;font-size:13px;color:var(--muted)}
-.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.game{text-align:left;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;cursor:pointer;color:var(--ink);min-height:96px}
-.game:hover{border-color:var(--ink)}
-.game b{display:block;font:400 20px/1.1 "Bowlby One",Impact,sans-serif;margin-bottom:4px}
-.game span{color:var(--muted);font-size:14px}
-.game.on{border-color:var(--red)}
+.games{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media (max-width:980px){.games{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.game{text-align:left;border:0;background:var(--g,var(--card));border-radius:18px;padding:18px;cursor:pointer;color:#fff;min-height:150px;display:flex;flex-direction:column;justify-content:flex-start;touch-action:manipulation}
+.game:nth-child(1){--g:#c81f28}.game:nth-child(2){--g:#8f1d4f}.game:nth-child(3){--g:#2256b8}.game:nth-child(4){--g:#14713d}.game:nth-child(5){--g:#a34a00}
+.game b{display:block;font:400 22px/1.08 "Bowlby One",Impact,sans-serif;margin-bottom:6px;text-wrap:balance}
+.game span{font-size:14px;line-height:1.35;font-weight:600}
+.game:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (max-width:600px){.games{grid-template-columns:1fr}.game{min-height:84px;padding:14px 16px}}
 .ppl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .ppl span{background:var(--card);border:1.5px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:600;font-size:15px}
 .wait{max-width:520px;text-align:center;margin:8vh auto 0}
@@ -55,11 +58,7 @@ label.lab{display:block;font-weight:700;margin:16px 0 6px}
 .pulse{width:18px;height:18px;border-radius:50%;background:var(--gold);margin:22px auto;animation:p 1.4s ease-in-out infinite}
 @keyframes p{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.15);opacity:1}}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
-.teams{margin:0 0 28px;border-radius:18px}
-.teams.ask{border:3px solid var(--red);padding:16px;background:var(--card)}
-.teams.ask h2{color:var(--red)}
-.teams.nudge{animation:nudge .5s ease-in-out 2}
-@keyframes nudge{50%{transform:scale(1.02);box-shadow:0 0 0 6px color-mix(in srgb,var(--red) 35%,transparent)}}
+.teams{border-radius:18px}
 .seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .seg button{flex:1 1 56px;min-height:54px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:400 20px/1 "Bowlby One",Impact,sans-serif;cursor:pointer;touch-action:manipulation}
 .seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -106,7 +105,6 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
 <header class="top">
   <h1>Game Night</h1>
   <span class="chip"><span class="dot" id="dot"></span><span id="stat">Not connected</span></span>
-  <a href="host.html?v=17" id="hostMenu" class="hide">Host menu</a>
 </header>
 
 <main class="band">
@@ -121,53 +119,51 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
     <label class="lab" for="code">Room code</label>
     <input class="txt" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em">
     <div class="row"><button class="btn pri" id="goPlay">Join</button></div>
-    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=17" style="color:var(--muted)">Hosting? Host menu →</a></p>
+    <p class="note" style="margin-top:48px;text-align:center"><a href="host.html?v=18" style="color:var(--muted)">Hosting? Go to the host's home screen →</a></p>
   </section>
 
-  <!-- host lobby -->
+  <!-- host: the home screen. Every game is its own button -->
   <section id="vHost" class="hide">
-    <div class="host">
+    <p class="warn hide" id="lockNote">🔒 Your trivia questions are locked on this device. Open your unlock link here before you start, or type the password on the Trivia screen.</p>
+    <h2>Pick a game</h2>
+    <p class="note" style="margin:0 0 14px">Tap one to open it. Guests join once and their phones come along to every game.</p>
+    <div class="games" id="games">
+      <button class="game" data-g="buzz"><b>Trivia · Round 1</b><span>Phones are buzzers. Your first round of questions.</span></button>
+      <button class="game" data-g="buzz2"><b>Trivia · Round 2</b><span>Buzzers, then each team's own questions. Scores carry on from Round 1.</span></button>
+      <button class="game" data-g="show"><b>Category Showdown</b><span>Three at a time on the clock. Name what's in the picture.</span></button>
+      <button class="game" data-g="geo"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></button>
+      <button class="game" data-g="face"><b>Face Off</b><span>12 quick mini-games. Everyone plays at once.</span></button>
+    </div>
+    <div class="host" style="margin-top:34px">
       <div>
-        <p class="note" style="margin:0">Room code</p>
-        <div class="codebig" id="hCode">····</div>
-        <div class="joinbox" style="margin-top:12px">
+        <h2>Join</h2>
+        <div class="joinbox">
           <div id="qr"></div>
-          <div><b>Scan to join</b><div class="note">or go to</div><div class="link" id="hLink"></div></div>
+          <div><p class="note" style="margin:0">Room code</p><div class="codebig" id="hCode">····</div><div class="link" id="hLink"></div></div>
         </div>
-        <h3 style="margin-top:20px"><span id="hCount">0</span> joined</h3>
+        <h3 style="margin-top:18px"><span id="hCount">0</span> joined</h3>
         <div class="ppl" id="ppl"><span class="note" style="border:0;background:none;padding:0">Waiting for phones…</span></div>
-        <div class="row"><button class="btn small" id="newCode">New code</button><button class="btn small" id="endNight">End game night</button></div>
       </div>
-      <div>
-        <div class="teams" id="teamsBox">
-          <div class="thead">
-            <h2 id="tHead">Teams</h2>
-            <select class="sel" id="tMode" aria-label="How teams are made"><option value="pick">Players pick</option><option value="rand">Random</option></select>
-            <button class="btn small" id="tShuffle">Shuffle</button>
-            <button class="btn small" id="tRepick">Everyone re-pick</button>
-          </div>
-          <div class="seg" id="tSeg" role="group" aria-label="Number of teams">
-            <button data-n="0">Solo</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button>
-          </div>
-          <p class="note" id="tHelp"></p>
-          <div class="tgrid" id="tGrid"></div>
-          <div class="steps" id="tSteps">
-            <button class="btn" id="tSug">1 · Suggest names</button>
-            <button class="btn" id="tVote">2 · Vote</button>
-            <button class="btn pri" id="tLock">3 · Lock in names</button>
-          </div>
+      <div class="teams" id="teamsBox">
+        <div class="thead">
+          <h2 id="tHead">Teams</h2>
+          <select class="sel" id="tMode" aria-label="How teams are made"><option value="pick">Players pick</option><option value="rand">Random</option></select>
+          <button class="btn small" id="tShuffle">Shuffle</button>
+          <button class="btn small" id="tRepick">Everyone re-pick</button>
         </div>
-        <h2>Pick a game</h2>
-        <p class="note" style="margin-top:0">Everyone's phone follows you. Switch any time with <b>Switch game</b> at the top of each game.</p>
-        <div class="games" id="games">
-          <button class="game" data-g="buzz"><b>Trivia · Round 1</b><span>Phones are buzzers. Your questions Q1–Q28.</span></button>
-          <button class="game" data-g="buzz2"><b>Trivia · Round 2</b><span>Buzzers again, then each team gets its own questions. Scores carry on from Round 1.</span></button>
-          <button class="game" data-g="show"><b>Category Showdown</b><span>3 at a time on the clock. Phones show the pictures and clocks.</span></button>
-          <button class="game" data-g="geo"><b>Where in the World?</b><span>Everyone drops a pin on the map.</span></button>
-          <button class="game" data-g="face"><b>Face Off</b><span>12 quick mini-games. Everyone plays at once on their own phone.</span></button>
+        <div class="seg" id="tSeg" role="group" aria-label="Number of teams">
+          <button data-n="0">Solo</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button>
+        </div>
+        <p class="note" id="tHelp"></p>
+        <div class="tgrid" id="tGrid"></div>
+        <div class="steps" id="tSteps">
+          <button class="btn" id="tSug">1 · Suggest names</button>
+          <button class="btn" id="tVote">2 · Vote</button>
+          <button class="btn pri" id="tLock">3 · Lock in names</button>
         </div>
       </div>
     </div>
+    <div class="row" style="margin-top:30px"><button class="btn small" id="newCode">Start fresh (new code, scores to 0)</button><a class="btn small" href="check.html?v=18#host">Check this device's connection</a></div>
   </section>
 
   <!-- player: pick a team -->
@@ -185,16 +181,16 @@ select.sel{min-height:44px;border-radius:12px;border:2px solid var(--line);backg
     <div class="big">You're in, <span id="wName"></span>!</div>
     <div class="myteam hide" id="wTeam"></div>
     <p id="wMsg">Waiting for the host to pick a game. Keep this page open.</p>
-    <p class="note hide" id="wHelp"><a href="check.html?v=17" style="color:inherit">Trouble? Check this phone's connection</a></p>
+    <p class="note hide" id="wHelp"><a href="check.html?v=18" style="color:inherit">Trouble? Check this phone's connection</a></p>
     <div class="pulse" aria-hidden="true"></div>
     <button class="btn small" id="leave">Leave</button>
   </section>
 </main>
 
-<script src="mqtt.min.js?v=17"></script>
-<script src="relay.js?v=17"></script>
-<script src="qrcode.js?v=17"></script>
-<script src="hub.js?v=17"></script>
+<script src="mqtt.min.js?v=18"></script>
+<script src="relay.js?v=18"></script>
+<script src="qrcode.js?v=18"></script>
+<script src="hub.js?v=18"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -215,7 +211,7 @@ function status(){
 }
 
 function hostView(st){
-  show('#vHost'); $('#hostMenu').classList.remove('hide');
+  show('#vHost'); $('.top h1').textContent = 'Home'; document.title = 'Buzz In · Home'; $('#lockNote').classList.toggle('hide', !!ls.get('bz-pack-pass'));
   const url = location.origin + location.pathname + '?room=' + st.c;
   $('#hCode').textContent = st.c; $('#hLink').textContent = url;
   try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){}
@@ -224,7 +220,6 @@ function hostView(st){
     $('#hCount').textContent = p.length;
     $('#ppl').innerHTML = p.length ? p.map(x => `<span>${esc(x.n)}</span>`).join('') : '<span class="note" style="border:0;background:none;padding:0">Waiting for phones…</span>';
     $('#ppl').classList.toggle('hide', Night.T.n >= 2 && p.length > 0);   // with teams on, the team boxes list everyone
-    for (const b of document.querySelectorAll('.game')) b.classList.toggle('on', b.dataset.g === Night.now);
     Night._hostAuto(); drawTeams(); status();
   };
   Night._loadT();
@@ -237,8 +232,9 @@ let famNames = [];
 const startNames = n => n >= 2 && n === famNames.length ? famNames.slice() : [];
 async function loadFamNames(){
   famNames = (await Night.packTeams()).map(f => 'Team ' + f);
-  const T = clone(Night.T), st = Night.state();
-  if (st && st.r === 'host' && T.set && T.phase === 'set' && !T.names.some(Boolean) && startNames(T.n).length) { T.names = startNames(T.n); Night.setT(T); }
+  const T = clone(Night.T), st = Night.state(); if (!st || st.r !== 'host') return;
+  if (!T.set && famNames.length >= 2) { T.set = true; T.n = famNames.length; }                     // a new night starts with those teams; tap another number to change it
+  if (T.set && T.phase === 'set' && !T.names.some(Boolean) && startNames(T.n).length) { T.names = startNames(T.n); Night.setT(T); }
 }
 const clone = o => JSON.parse(JSON.stringify(o));
 function shuffle(){
@@ -252,13 +248,12 @@ function shuffle(){
 function drawTeams(){
   const T = Night.T, online = new Set(Night.players().map(p => p.id));
   for (const b of document.querySelectorAll('#tSeg button')) b.classList.toggle('on', T.set && +b.dataset.n === T.n);
-  $('#teamsBox').classList.toggle('ask', !T.set);
-  $('#tHead').textContent = T.set ? 'Teams' : 'How many teams tonight?';
+  $('#tHead').textContent = T.set ? 'Teams' : 'How many teams?';
   $('#tMode').value = T.pick ? 'pick' : 'rand';
   $('#tMode').classList.toggle('hide', T.n < 2);
   $('#tShuffle').classList.toggle('hide', T.n < 2 || T.pick); $('#tRepick').classList.toggle('hide', T.n < 2 || !T.pick);
   $('#tSteps').classList.toggle('hide', T.n < 2);
-  $('#tHelp').textContent = !T.set ? "Pick this first. Everyone who joins gets asked to choose a team right away." :
+  $('#tHelp').textContent = !T.set ? "Tap a number and everyone who joins gets asked to choose a team right away." :
     T.n < 2 ? 'Playing solo: no teams. Tap a number to split everyone into teams.' :
     T.phase === 'suggest' ? 'Phones are open for name ideas. Each player can suggest one.' :
     T.phase === 'vote' && Object.keys(T.re || {}).length ? "Tied teams are revoting between their tied names. Tap Lock in names again when they're done. Still tied? Tap 🎲 or type a name." :
@@ -394,7 +389,6 @@ function playerDraw(st){
     Night.online && !Night.gotT && Date.now() - joinedAt > 9000 ? `Can't find room ${st.c} yet. Check the code with the host. Still trying…` :
     !Night.online || !Night.gotT ? 'Connecting to the room…' :
     Night.hostAt && Date.now() - Night.hostAt > 15000 && (!Night.now || Night.now === 'lobby') ? "The host's screen is away. Hang tight, it reconnects by itself." :
-    !T.set ? 'The host is setting up teams. Hang tight!' :
     T.n >= 2 && t == null ? 'The host is putting you on a team…' :
     Night.now && Night.now !== 'lobby' ? 'Joining ' + Night.GAMES[Night.now].n + '…' :
     'Waiting for the host to pick a game. Keep this page open.';
@@ -405,8 +399,8 @@ function waitView(st){
 }
 
 function startHost(fresh){
-  const saved = ls.get('bz-night-code') || '';
-  const c = !fresh && validCode(saved) ? saved : genCode();
+  const saved = ls.get('bz-night-code') || '', recent = Date.now() - (+ls.get('bz-night-at') || 0) < 14 * 3600e3;   // yesterday's room starts over by itself
+  const c = !fresh && validCode(saved) && recent ? saved : genCode();
   ls.set('bz-night-code', c);
   const st = { c, r: 'host', fresh: true };
   Night.leave(); Night.begin(st); Night._connect(st);
@@ -424,23 +418,13 @@ function startPlay(c, n){
 let codeArm = 0;
 $('#newCode').addEventListener('click', () => {                // a new code leaves everyone who already joined behind
   const b = $('#newCode');
-  if (Night.players().length && Date.now() - codeArm > 4000) { codeArm = Date.now(); b.textContent = 'Tap again: everyone re-joins'; setTimeout(() => { b.textContent = 'New code'; }, 4000); return; }
-  codeArm = 0; b.textContent = 'New code'; startHost(true);
-});
-let endArm = 0;
-$('#endNight').addEventListener('click', () => {               // ends it for everyone's phones too, so ask twice
-  const b = $('#endNight');
-  if (Date.now() - endArm > 4000) { endArm = Date.now(); b.textContent = 'Tap again to end'; setTimeout(() => { b.textContent = 'End game night'; }, 4000); return; }
-  Night.leave(); try { localStorage.removeItem('bz-night-code'); } catch (e) {} location.href = 'host.html';
+  if (Date.now() - codeArm > 4000) { codeArm = Date.now(); b.textContent = Night.players().length ? 'Tap again: everyone has to re-join' : 'Tap again to start fresh'; setTimeout(() => { b.textContent = 'Start fresh (new code, scores to 0)'; }, 4000); return; }
+  codeArm = 0; b.textContent = 'Start fresh (new code, scores to 0)'; startHost(true); window.scrollTo(0, 0);
 });
 $('#leave').addEventListener('click', () => { Night.leave(); history.replaceState(null, '', location.pathname); show('#vLand'); status(); });
 $('#games').addEventListener('click', e => {
   const b = e.target.closest('.game'); if (!b) return;
-  if (!Night.T.set) {                                        // no team count yet: ask for it instead of starting without teams
-    $('#tHelp').textContent = 'Pick how many teams first (or Solo). Then choose the game.';
-    $('#teamsBox').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('#teamsBox').classList.remove('nudge'); void $('#teamsBox').offsetWidth; $('#teamsBox').classList.add('nudge'); return;
-  }
-  b.querySelector('span').textContent = 'Sending everyone…'; Night.go(b.dataset.g);
+  b.querySelector('span').textContent = 'Opening…'; Night.go(b.dataset.g);
 });
 $('#goPlay').addEventListener('click', () => {
   const n = clean($('#name').value), c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, '');
@@ -456,8 +440,8 @@ const room = (new URLSearchParams(location.search).get('room') || '').toUpperCas
 $('#name').value = clean(ls.get('bz-name'));
 if (validCode(room)) $('#code').value = room;
 const st = Night.state(), savedName = clean(ls.get('bz-name'));
-if (location.hash === '#new') startHost(true);                                                   // host menu: start a new night
-else if (location.hash === '#host') { if (st && st.r === 'host') hostView(st); else startHost(false); }   // host menu: continue tonight's night
+if (location.hash === '#new') startHost(true);
+else if (location.hash === '#host') { if (st && st.r === 'host') hostView(st); else startHost(false); }   // the host's home screen: carries on with tonight's room
 else if (location.hash === '#join' && validCode(room) && savedName) {                             // from the join screen
   if (st && st.r === 'play' && st.c === room) waitView(st); else { if (st) Night.leave(); startPlay(room, savedName); }
 }
